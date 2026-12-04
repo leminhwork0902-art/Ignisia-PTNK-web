@@ -1,0 +1,201 @@
+import React from 'react';
+import { ArrowRight, Flame, HandHeart, Mail, ShieldCheck, Users } from 'lucide-react';
+import { FacebookIcon } from './SocialIcons';
+import { INTRO, RECRUIT_FORM_URL } from '../data/introContent';
+import { CLUB_CONFIG } from '../data/clubConfig';
+import { optimizeCloudinaryUrl } from '../lib/cloudinary';
+import { safeHttpUrl } from '../lib/socialUtil';
+import { useTr } from '../lib/tr';
+
+const PILLAR_ICONS = [HandHeart, ShieldCheck, Users];
+
+/** Trang "Giới thiệu" của CLB. Nội dung nằm ở src/data/introContent.js. */
+export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpenDonate }) {
+  const tr = useTr();
+  const L = (o) => (o ? tr(o.vi, o.en, o.zh) : '');
+  const fb = safeHttpUrl(clubConfig.socials?.facebook) || 'https://www.facebook.com/ignisiaptnk';
+  const email = String(clubConfig.socials?.email || 'ignisia@ptnk.edu.vn').trim();
+  const recruit = safeHttpUrl(RECRUIT_FORM_URL);
+  const tr1 = INTRO.transition;
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-12 px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+      <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
+        {INTRO.heroImage && (
+          <img
+            src={optimizeCloudinaryUrl(INTRO.heroImage, 'f_auto,q_auto,w_1400')}
+            alt=""
+            decoding="async"
+            className="h-40 w-full object-cover sm:h-56"
+          />
+        )}
+        <div className="p-6 sm:p-9">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-[#FF6B2C]">
+            <Flame className="h-3.5 w-3.5 fill-[#FF6B2C]" aria-hidden="true" />
+            {L(INTRO.eyebrow)}
+          </p>
+          <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">{L(INTRO.title)}</h2>
+          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">{L(INTRO.lead)}</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="intro-transition">
+        <p className="text-xs font-bold uppercase tracking-wider text-[#FF6B2C]">{L(tr1.eyebrow)}</p>
+        <h2 id="intro-transition" className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+          {L(tr1.title)}
+        </h2>
+        {tr1.image && (
+          <figure className="mt-5 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
+            <img
+              src={optimizeCloudinaryUrl(tr1.image, 'f_auto,q_auto,w_1400')}
+              alt={L(tr1.imageAlt)}
+              loading="lazy"
+              decoding="async"
+              className="w-full object-cover"
+            />
+            {tr1.caption && (
+              <figcaption className="border-t border-slate-100 px-5 py-3 text-xs font-medium italic text-slate-500">
+                {L(tr1.caption)}
+              </figcaption>
+            )}
+          </figure>
+        )}
+        <div className="mt-5 space-y-4 text-sm leading-relaxed text-slate-700 sm:text-base">
+          {tr1.paragraphs.map((p, i) => (
+            <p key={i}>{L(p)}</p>
+          ))}
+        </div>
+
+        {Array.isArray(INTRO.gallery) && INTRO.gallery.some((g) => g.image) && (
+          <div className="mt-8">
+            <h3 className="text-base font-extrabold text-slate-900 sm:text-lg">{L(INTRO.galleryTitle)}</h3>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {INTRO.gallery
+                .filter((g) => g.image)
+                .map((g, i) => (
+                  <figure
+                    key={i}
+                    className={`overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs ${i === 0 ? 'col-span-2 sm:col-span-3' : ''}`}
+                  >
+                    <img
+                      src={optimizeCloudinaryUrl(g.image, i === 0 ? 'f_auto,q_auto,w_1400' : 'f_auto,q_auto,w_700')}
+                      alt={L(g.caption)}
+                      loading="lazy"
+                      decoding="async"
+                      className={`w-full object-cover ${i === 0 ? 'max-h-[26rem]' : 'aspect-[4/3]'}`}
+                    />
+                    {g.caption && (
+                      <figcaption className="px-3 py-2 text-[11px] font-medium text-slate-500 sm:text-xs">{L(g.caption)}</figcaption>
+                    )}
+                  </figure>
+                ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-3">
+        {INTRO.pillars.map((p, i) => {
+          const Icon = PILLAR_ICONS[i % PILLAR_ICONS.length];
+          return (
+            <div key={i} className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs">
+              <span className="inline-flex rounded-2xl bg-orange-50 p-2.5 text-[#FF6B2C]">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-3 text-base font-extrabold text-slate-900">{L(p.title)}</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">{L(p.body)}</p>
+            </div>
+          );
+        })}
+      </section>
+
+      <section>
+        <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">{L(INTRO.departmentsTitle)}</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {INTRO.departments.map((d) => (
+            <div key={d.name} className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-white p-4">
+              {d.image ? (
+                <img src={optimizeCloudinaryUrl(d.image, 'f_auto,q_auto,w_160')} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+              ) : (
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-sm font-extrabold text-[#FF6B2C]">
+                  {d.name.slice(0, 2).toUpperCase()}
+                </span>
+              )}
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900" translate="no">
+                  {d.name}
+                </h3>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{L(d.body)}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {INTRO.generations.length > 0 && (
+        <section>
+          <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">{L(INTRO.generationsTitle)}</h2>
+          <ol className="mt-4 space-y-3 border-l-2 border-orange-200 pl-5">
+            {INTRO.generations.map((g) => (
+              <li key={g.name} className="relative">
+                <span className="absolute -left-[1.72rem] top-1.5 h-3 w-3 rounded-full bg-[#FF6B2C]" aria-hidden="true" />
+                <p className="text-sm font-extrabold text-slate-900">
+                  <span translate="no">{g.name}</span>
+                  {g.period && <span className="ml-2 text-xs font-semibold text-slate-500">{L(g.period)}</span>}
+                </p>
+                <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">{L(g.body)}</p>
+                {g.image && (
+                  <img src={optimizeCloudinaryUrl(g.image, 'f_auto,q_auto,w_700')} alt="" loading="lazy" className="mt-2 max-h-56 rounded-2xl object-cover" />
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <section className="rounded-3xl bg-gradient-to-br from-[#FF9A5A] via-[#FF7B39] to-[#F2561D] p-6 text-white sm:p-9">
+        <h2 className="text-xl font-extrabold sm:text-2xl">{L(INTRO.join.title)}</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-orange-50">{L(INTRO.join.body)}</p>
+        <div className="mt-5 flex flex-wrap gap-2.5">
+          {recruit && (
+            <a
+              href={recruit}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-[#FF6B2C] shadow-sm hover:bg-orange-50"
+            >
+              {tr('Đăng ký tham gia', 'Apply to join', '报名加入')}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
+          <a
+            href={fb}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/70 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/10"
+          >
+            <FacebookIcon className="h-3.5 w-3.5" />
+            Fanpage
+          </a>
+          {email && (
+            <a
+              href={`mailto:${email}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/70 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/10"
+            >
+              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+              <span translate="no">{email}</span>
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => onOpenDonate && onOpenDonate(null)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/85 px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-900"
+          >
+            <HandHeart className="h-3.5 w-3.5" aria-hidden="true" />
+            {tr('Ủng hộ quỹ chung', 'Donate to the fund', '支持公益基金')}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}

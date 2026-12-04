@@ -1,0 +1,84 @@
+/* Hàm dùng chung cho bài đăng mạng xã hội: nhận diện link, chuẩn hóa link, tạo khóa cố định. */
+
+export function safeHttpUrl(value) {
+  if (!value || typeof value !== 'string') return '';
+  try {
+    const u = new URL(value.trim());
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Ảnh chỉ nhận https (CSP của site: img-src https:). */
+export function safeImageUrl(value) {
+  const href = safeHttpUrl(value);
+  return href.startsWith('https://') ? href : '';
+}
+
+export function detectPlatform(url) {
+  const href = safeHttpUrl(url);
+  if (!href) return null;
+  const u = new URL(href);
+  const host = u.hostname.toLowerCase();
+  if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) return 'tiktok';
+  if (host === 'fb.watch') return 'facebook_video';
+  if (
+    host === 'facebook.com' ||
+    host.endsWith('.facebook.com') ||
+    host === 'fb.com' ||
+    host.endsWith('.fb.com')
+  ) {
+    const p = u.pathname.toLowerCase();
+    if (/\/(videos?|reels?|watch)(\/|$)/.test(p) || u.searchParams.has('v')) return 'facebook_video';
+    return 'facebook_post';
+  }
+  return null;
+}
+
+const KEEP_PARAMS = ['v', 'story_fbid', 'id', 'fbid', 'set'];
+
+/** Cùng một bài nhưng link khác kiểu (m.facebook.com, www, fbclid...) phải ra cùng một chuỗi. */
+export function normalizeSourceUrl(url) {
+  const href = safeHttpUrl(url);
+  if (!href) return '';
+  const u = new URL(href);
+  let host = u.hostname.toLowerCase().replace(/^(www|m|web|mbasic|touch)\./, '');
+  if (host === 'fb.com') host = 'facebook.com';
+  const keep = new URLSearchParams();
+  if (host === 'facebook.com') {
+    KEEP_PARAMS.forEach((k) => {
+      if (u.searchParams.has(k)) keep.set(k, u.searchParams.get(k));
+    });
+  }
+  const qs = keep.toString();
+  const path = u.pathname.replace(/\/+$/, '') || '/';
+  return `https://${host}${path}${qs ? `?${qs}` : ''}`;
+}
+
+function fnv1a(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(36);
+}
+
+/** Khóa gắn bình luận / tim vào bài. Có link gốc thì khóa theo link, để chuyển từ nhúng cũ sang bài mới không mất tương tác. */
+export function socialPostKey(post) {
+  const norm = normalizeSourceUrl(post?.source_url || post?.url || '');
+  if (norm) return `u${fnv1a(norm)}`;
+  return String(post?.id || '');
+}
+
+export function legacyKeyForUrl(url) {
+  const norm = normalizeSourceUrl(url);
+  return norm ? `u${fnv1a(norm)}` : '';
+}
+
+export function platformLabel(platform, tr) {
+  if (platform === 'tiktok') return 'TikTok';
+  if (platform === 'facebook_video') return tr('Video Facebook', 'Facebook video', 'Facebook 视频');
+  return tr('Bài viết Facebook', 'Facebook post', 'Facebook 帖子');
+}
