@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://ignisia-ptnk-web.vercel.app/sitemap.xml

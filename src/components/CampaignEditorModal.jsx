@@ -1,0 +1,1636 @@
+import React, { useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowUp,
+  Award,
+  BarChart3,
+  Calendar,
+  CalendarPlus,
+  CheckCircle2,
+  Copy,
+  DollarSign,
+  FileCheck2,
+  FileText,
+  Heading2,
+  ImagePlus,
+  Link2,
+  ListChecks,
+  Loader2,
+  PieChart,
+  Plus,
+  Save,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { CLUB_CONFIG } from '../data/clubConfig';
+import { optimizeCloudinaryUrl, uploadImageToCloudinary } from '../lib/cloudinary';
+
+const BLOCK_TYPES = [
+  { type: 'heading', label: 'Tiêu đề mục', icon: Heading2 },
+  { type: 'paragraph', label: 'Đoạn nội dung', icon: FileText },
+  { type: 'image', label: 'Hình ảnh', icon: ImagePlus },
+  { type: 'checklist', label: 'Danh sách / Quyền lợi', icon: ListChecks },
+  { type: 'timeline', label: 'Mốc thời gian', icon: Calendar },
+  { type: 'budget', label: 'Bảng giá / Gói ủng hộ', icon: DollarSign },
+];
+
+function createEmptyBlock(type) {
+  const id = `blk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  switch (type) {
+    case 'heading':
+      return { id, type: 'heading', text: '' };
+    case 'paragraph':
+      return { id, type: 'paragraph', title: '', text: '' };
+    case 'image':
+      return { id, type: 'image', url: '', caption: '' };
+    case 'checklist':
+      return { id, type: 'checklist', title: 'Chi tiết quyền lợi / Thành phần set', items: [''] };
+    case 'timeline':
+      return {
+        id,
+        type: 'timeline',
+        title: 'Lộ trình triển khai',
+        rows: [{ time: '', activity: '' }],
+      };
+    case 'budget':
+      return {
+        id,
+        type: 'budget',
+        title: 'Các gói ủng hộ / Bảng giá ấn phẩm',
+        rows: [{ item: '', amount: '' }],
+      };
+    default:
+      return { id, type: 'paragraph', title: '', text: '' };
+  }
+}
+
+const EMPTY_POST_REPORT = {
+  isVerified: false,
+  completedDate: '',
+  summary: '',
+  thankYouLetterUrl: '',
+  thankYouLetterCaption: '',
+  impactStats: [],
+  gallery: [],
+};
+
+const EMPTY_FORM = {
+  itemType: 'project',
+  isCompleted: false,
+  title: '',
+  code: '',
+  category: 'Trẻ em & Giáo dục',
+  location: '',
+  recipientOrg: `Quỹ Thiện nguyện ${CLUB_CONFIG.name}`,
+  registrationUrl: '',
+  goal: '',
+  raised: '0',
+  supporters: '0',
+  daysLeft: '30',
+  image: CLUB_CONFIG.banner,
+  summary: '',
+  storyTitle: '',
+  storyContent: '',
+  contentBlocks: [],
+  activities: [],
+  expenseBreakdown: [],
+  postReport: EMPTY_POST_REPORT,
+};
+
+export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, onSave }) {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [editorTab, setEditorTab] = useState('basic'); // 'basic' | 'story' | 'plan' | 'report'
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingBlockId, setUploadingBlockId] = useState('');
+  const [uploadingReportTarget, setUploadingReportTarget] = useState(''); // 'letter' | 'gallery'
+  const [uploadError, setUploadError] = useState('');
+
+  useEffect(() => {
+    setEditorTab('basic');
+    setUploadError('');
+    setUploadingImage(false);
+    setUploadingBlockId('');
+    setUploadingReportTarget('');
+
+    if (initialCampaign) {
+      const isMW =
+        initialCampaign.itemType === 'merch_workshop' ||
+        ['Ấn phẩm gây quỹ', 'Workshop', 'Merch & Workshop', 'Ấn phẩm'].includes(
+          initialCampaign.category
+        );
+      const ended = (Number(initialCampaign.daysLeft) || 0) <= 0;
+      const rawReport = initialCampaign.postReport || {};
+      const resolvedStats = Array.isArray(rawReport.impactStats)
+        ? rawReport.impactStats
+        : Array.isArray(rawReport.impactMetrics)
+          ? rawReport.impactMetrics
+          : [];
+      const resolvedGallery = Array.isArray(rawReport.gallery)
+        ? rawReport.gallery
+        : Array.isArray(rawReport.acceptancePhotos)
+          ? rawReport.acceptancePhotos
+          : [];
+
+      setForm({
+        ...EMPTY_FORM,
+        ...initialCampaign,
+        itemType: isMW ? 'merch_workshop' : 'project',
+        isCompleted: ended,
+        recipientOrg:
+          initialCampaign.recipientOrg || `Quỹ Thiện nguyện ${CLUB_CONFIG.name}`,
+        registrationUrl: initialCampaign.registrationUrl || '',
+        goal: String(initialCampaign.goal || ''),
+        raised: String(initialCampaign.raised || '0'),
+        supporters: String(initialCampaign.supporters || '0'),
+        daysLeft: ended ? '0' : String(initialCampaign.daysLeft || '30'),
+        contentBlocks: Array.isArray(initialCampaign.contentBlocks)
+          ? initialCampaign.contentBlocks
+          : [],
+        activities: Array.isArray(initialCampaign.activities)
+          ? initialCampaign.activities
+          : [],
+        expenseBreakdown: Array.isArray(initialCampaign.expenseBreakdown)
+          ? initialCampaign.expenseBreakdown
+          : [],
+        postReport: {
+          ...EMPTY_POST_REPORT,
+          ...rawReport,
+          isVerified: Boolean(rawReport.isVerified ?? rawReport.enabled),
+          thankYouLetterCaption:
+            rawReport.thankYouLetterCaption || rawReport.thankYouNote || '',
+          impactStats: resolvedStats,
+          gallery: resolvedGallery,
+        },
+      });
+    } else {
+      setForm(EMPTY_FORM);
+    }
+  }, [initialCampaign, isOpen]);
+
+  if (!isOpen) return null;
+
+  const isBusyUploading =
+    uploadingImage || Boolean(uploadingBlockId) || Boolean(uploadingReportTarget);
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError('');
+    setUploadingImage(true);
+    try {
+      const secureUrl = await uploadImageToCloudinary(file);
+      setForm((prev) => ({ ...prev, image: secureUrl }));
+    } catch (err) {
+      setUploadError(err.message || 'Không thể tải ảnh lên Cloudinary.');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleBlockImageUpload = async (blockId, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError('');
+    setUploadingBlockId(blockId);
+    try {
+      const secureUrl = await uploadImageToCloudinary(file);
+      updateBlock(blockId, { url: secureUrl });
+    } catch (err) {
+      setUploadError(err.message || 'Không thể tải ảnh minh họa lên Cloudinary.');
+    } finally {
+      setUploadingBlockId('');
+      e.target.value = '';
+    }
+  };
+
+  // --- Quản lý các khối nội dung động (+) trong Tab 2 ---
+  const addBlock = (type) => {
+    setForm((prev) => ({
+      ...prev,
+      contentBlocks: [...prev.contentBlocks, createEmptyBlock(type)],
+    }));
+  };
+
+  const updateBlock = (blockId, patch) => {
+    setForm((prev) => ({
+      ...prev,
+      contentBlocks: prev.contentBlocks.map((b) =>
+        b.id === blockId ? { ...b, ...patch } : b
+      ),
+    }));
+  };
+
+  const duplicateBlock = (index) => {
+    setForm((prev) => {
+      const target = prev.contentBlocks[index];
+      if (!target) return prev;
+      const copy = {
+        ...JSON.parse(JSON.stringify(target)),
+        id: `blk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      };
+      const next = [...prev.contentBlocks];
+      next.splice(index + 1, 0, copy);
+      return { ...prev, contentBlocks: next };
+    });
+  };
+
+  const moveBlock = (index, direction) => {
+    setForm((prev) => {
+      const nextIndex = index + direction;
+      if (nextIndex < 0 || nextIndex >= prev.contentBlocks.length) return prev;
+      const next = [...prev.contentBlocks];
+      const [moved] = next.splice(index, 1);
+      next.splice(nextIndex, 0, moved);
+      return { ...prev, contentBlocks: next };
+    });
+  };
+
+  const removeBlock = (blockId) => {
+    setForm((prev) => ({
+      ...prev,
+      contentBlocks: prev.contentBlocks.filter((b) => b.id !== blockId),
+    }));
+  };
+
+  // --- Quản lý Mốc hoạt động & Cơ cấu chi (Tab 3) ---
+  const addActivity = () => {
+    setForm((prev) => ({
+      ...prev,
+      activities: [...prev.activities, { date: '', title: '', desc: '' }],
+    }));
+  };
+
+  const updateActivity = (idx, field, value) => {
+    setForm((prev) => ({
+      ...prev,
+      activities: prev.activities.map((item, i) =>
+        i === idx ? { ...item, [field]: value } : item
+      ),
+    }));
+  };
+
+  const removeActivity = (idx) => {
+    setForm((prev) => ({
+      ...prev,
+      activities: prev.activities.filter((_, i) => i !== idx),
+    }));
+  };
+
+  const addExpenseItem = () => {
+    setForm((prev) => ({
+      ...prev,
+      expenseBreakdown: [...prev.expenseBreakdown, { label: '', amount: '' }],
+    }));
+  };
+
+  const updateExpenseItem = (idx, field, value) => {
+    setForm((prev) => ({
+      ...prev,
+      expenseBreakdown: prev.expenseBreakdown.map((item, i) =>
+        i === idx ? { ...item, [field]: value } : item
+      ),
+    }));
+  };
+
+  const removeExpenseItem = (idx) => {
+    setForm((prev) => ({
+      ...prev,
+      expenseBreakdown: prev.expenseBreakdown.filter((_, i) => i !== idx),
+    }));
+  };
+
+  // --- Quản lý Báo cáo Tổng kết & Nghiệm thu (Tab 4 - Chặng 3) ---
+  const updatePostReport = (patch) => {
+    setForm((prev) => ({
+      ...prev,
+      postReport: {
+        ...prev.postReport,
+        ...patch,
+      },
+    }));
+  };
+
+  const addImpactStat = () => {
+    updatePostReport({
+      impactStats: [
+        ...(form.postReport.impactStats || []),
+        { id: `stat-${Date.now()}`, value: '', label: '' },
+      ],
+    });
+  };
+
+  const updateImpactStat = (idx, field, value) => {
+    const next = (form.postReport.impactStats || []).map((st, i) =>
+      i === idx ? { ...st, [field]: value } : st
+    );
+    updatePostReport({ impactStats: next });
+  };
+
+  const removeImpactStat = (idx) => {
+    const next = (form.postReport.impactStats || []).filter((_, i) => i !== idx);
+    updatePostReport({ impactStats: next });
+  };
+
+  const handleThankYouLetterUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError('');
+    setUploadingReportTarget('letter');
+    try {
+      const secureUrl = await uploadImageToCloudinary(file);
+      updatePostReport({ thankYouLetterUrl: secureUrl, isVerified: true });
+    } catch (err) {
+      setUploadError(err.message || 'Không thể tải ảnh Thư cảm ơn lên Cloudinary.');
+    } finally {
+      setUploadingReportTarget('');
+      e.target.value = '';
+    }
+  };
+
+  const handleGalleryMultiUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setUploadError('');
+    setUploadingReportTarget('gallery');
+    try {
+      const uploadedItems = [];
+      for (const file of files) {
+        const secureUrl = await uploadImageToCloudinary(file);
+        uploadedItems.push({
+          id: `gal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          url: secureUrl,
+          caption: '',
+        });
+      }
+      updatePostReport({
+        gallery: [...(form.postReport.gallery || []), ...uploadedItems],
+        isVerified: true,
+      });
+    } catch (err) {
+      setUploadError(err.message || 'Lỗi tải ảnh nghiệm thu lên Cloudinary.');
+    } finally {
+      setUploadingReportTarget('');
+      e.target.value = '';
+    }
+  };
+
+  const addManualGalleryUrl = () => {
+    updatePostReport({
+      gallery: [
+        ...(form.postReport.gallery || []),
+        {
+          id: `gal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          url: '',
+          caption: '',
+        },
+      ],
+    });
+  };
+
+  const updateGalleryItem = (idx, field, value) => {
+    const next = (form.postReport.gallery || []).map((g, i) =>
+      i === idx ? { ...g, [field]: value } : g
+    );
+    updatePostReport({ gallery: next });
+  };
+
+  const removeGalleryItem = (idx) => {
+    const next = (form.postReport.gallery || []).filter((_, i) => i !== idx);
+    updatePostReport({ gallery: next });
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!form.title.trim() || isBusyUploading) return;
+
+    const cleanCode = (form.code || 'IGNISIA')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .toUpperCase();
+
+    const cleanedActivities = form.activities
+      .filter((a) => a.title.trim() || a.desc.trim())
+      .map((a) => ({
+        date: a.date.trim(),
+        title: a.title.trim(),
+        desc: a.desc.trim(),
+      }));
+
+    const cleanedExpenses = form.expenseBreakdown
+      .filter((ex) => ex.label.trim() && Number(ex.amount) > 0)
+      .map((ex) => ({
+        label: ex.label.trim(),
+        amount: Math.max(0, Number(ex.amount) || 0),
+      }));
+
+    const rawRep = form.postReport || EMPTY_POST_REPORT;
+    const cleanedStats = (rawRep.impactStats || [])
+      .filter((st) => st.value.trim() || st.label.trim())
+      .map((st) => ({
+        id: st.id || `stat-${Date.now()}`,
+        value: st.value.trim(),
+        label: st.label.trim(),
+      }));
+
+    const cleanedGallery = (rawRep.gallery || [])
+      .filter((g) => g.url && g.url.trim())
+      .map((g) => ({
+        id: g.id || `gal-${Date.now()}`,
+        url: g.url.trim(),
+        caption: (g.caption || '').trim(),
+      }));
+
+    const hasReportContent =
+      Boolean(rawRep.isVerified) ||
+      Boolean(rawRep.summary?.trim()) ||
+      Boolean(rawRep.thankYouLetterUrl?.trim()) ||
+      cleanedStats.length > 0 ||
+      cleanedGallery.length > 0;
+
+    const cleanedPostReport = hasReportContent
+      ? {
+          enabled: true,
+          isVerified: true,
+          completedDate: (rawRep.completedDate || '').trim(),
+          summary: (rawRep.summary || '').trim(),
+          thankYouLetterUrl: (rawRep.thankYouLetterUrl || '').trim(),
+          thankYouLetterCaption: (rawRep.thankYouLetterCaption || '').trim(),
+          thankYouNote: (rawRep.thankYouLetterCaption || '').trim(),
+          impactStats: cleanedStats,
+          impactMetrics: cleanedStats,
+          gallery: cleanedGallery,
+          acceptancePhotos: cleanedGallery,
+        }
+      : null;
+
+    const finalDaysLeft = form.isCompleted ? 0 : Math.max(1, Number(form.daysLeft) || 15);
+
+    onSave({
+      id: initialCampaign?.id || `camp-${Date.now()}`,
+      itemType: form.itemType,
+      title: form.title.trim(),
+      code: cleanCode || 'IGNISIA',
+      category: form.category.trim() || 'Cộng đồng',
+      location: form.location.trim() || 'TP. Hồ Chí Minh',
+      recipientOrg: form.recipientOrg.trim() || `Quỹ Thiện nguyện ${CLUB_CONFIG.name}`,
+      registrationUrl: form.registrationUrl.trim(),
+      goal: Math.max(0, Number(form.goal) || 0),
+      raised: Math.max(0, Number(form.raised) || 0),
+      supporters: Math.max(0, Number(form.supporters) || 0),
+      daysLeft: finalDaysLeft,
+      image: form.image.trim() || CLUB_CONFIG.banner,
+      summary: form.summary.trim(),
+      storyTitle: form.storyTitle.trim(),
+      storyContent: form.storyContent.trim(),
+      contentBlocks: form.contentBlocks,
+      activities: cleanedActivities,
+      expenseBreakdown: cleanedExpenses,
+      postReport: cleanedPostReport,
+    });
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+      <div className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white p-6 shadow-pop sm:p-7">
+        <button
+          onClick={onClose}
+          className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          aria-label="Đóng"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        <h3 className="text-xl font-bold text-slate-900">
+          {initialCampaign
+            ? 'Chỉnh sửa chiến dịch / Workshop / Merch'
+            : 'Tạo Dự án / Workshop / Merch mới'}
+        </h3>
+        <p className="mt-1 text-xs text-slate-500">
+          Ảnh được lưu trữ tối ưu qua Cloudinary CDN để tải cực nhanh và tiết kiệm dung lượng hệ thống.
+        </p>
+
+        {/* 4 Tabs điều hướng biểu mẫu */}
+        <div className="mt-4 flex flex-wrap gap-2 rounded-lg bg-slate-100 p-1.5 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setEditorTab('basic')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 transition ${
+              editorTab === 'basic'
+                ? 'bg-white text-ember'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <span>1. Thông tin &amp; Mục tiêu</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditorTab('story')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 transition ${
+              editorTab === 'story'
+                ? 'bg-white text-ember'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>
+              2. Câu chuyện &amp; Khối chi tiết{' '}
+              {form.contentBlocks.length > 0 ? `(+${form.contentBlocks.length})` : ''}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditorTab('plan')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 transition ${
+              editorTab === 'plan'
+                ? 'bg-white text-ember'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <PieChart className="h-3.5 w-3.5" />
+            <span>
+              3. Hoạt động &amp; Cơ cấu chi ({form.activities.length + form.expenseBreakdown.length})
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditorTab('report')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 transition ${
+              editorTab === 'report'
+                ? 'bg-moss-600 text-white'
+                : 'text-moss-700 hover:bg-moss-50'
+            }`}
+          >
+            <FileCheck2 className="h-3.5 w-3.5" />
+            <span>
+              4. Nghiệm thu &amp; Thư cảm ơn
+              {form.postReport?.gallery?.length > 0
+                ? ` (${form.postReport.gallery.length} ảnh)`
+                : ''}
+            </span>
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4 text-sm">
+          {/* TAB 1: THÔNG TIN CƠ BẢN */}
+          {editorTab === 'basic' && (
+            <div className="space-y-4">
+              <div className="grid gap-4 rounded-lg border border-ember-100 bg-ember-50/40 p-3.5 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700">
+                    Hiển thị ở thẻ *
+                  </label>
+                  <select
+                    value={form.itemType}
+                    onChange={(e) => {
+                      const nextType = e.target.value;
+                      setForm((prev) => ({
+                        ...prev,
+                        itemType: nextType,
+                        category:
+                          nextType === 'merch_workshop'
+                            ? 'Ấn phẩm gây quỹ'
+                            : 'Trẻ em & Giáo dục',
+                      }));
+                    }}
+                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-ember"
+                  >
+                    <option value="project">Dự án gây quỹ thiện nguyện</option>
+                    <option value="merch_workshop">Ấn phẩm &amp; Workshop gây quỹ</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700">
+                    Trạng thái hoạt động *
+                  </label>
+                  <select
+                    value={form.isCompleted ? 'completed' : 'active'}
+                    onChange={(e) => {
+                      const completed = e.target.value === 'completed';
+                      setForm((prev) => ({
+                        ...prev,
+                        isCompleted: completed,
+                        daysLeft: completed ? '0' : prev.daysLeft === '0' ? '30' : prev.daysLeft,
+                      }));
+                    }}
+                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-ember"
+                  >
+                    <option value="active">Đang mở / Đang gây quỹ (Mở nút VietQR)</option>
+                    <option value="completed">Đã diễn ra (Khóa nút chuyển khoản)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600">
+                  Tên chiến dịch / Workshop / Ấn phẩm *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  placeholder="VD: Xuân Yêu Thương 2026 / Workshop Làm Nến Thơm..."
+                  className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2.5 outline-none focus:border-ember"
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">Mã cú pháp CK *</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.code}
+                    onChange={(e) => setForm({ ...form, code: e.target.value })}
+                    placeholder="VD: XUANYT2026"
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 font-mono uppercase outline-none focus:border-ember"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">Danh mục</label>
+                  <input
+                    type="text"
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    placeholder="Trẻ em & Giáo dục / Workshop / Ấn phẩm gây quỹ"
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">
+                    Địa điểm thực hiện
+                  </label>
+                  <input
+                    type="text"
+                    value={form.location}
+                    onChange={(e) => setForm({ ...form, location: e.target.value })}
+                    placeholder="VD: TP. Hồ Chí Minh"
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">
+                    Tổ chức / Đơn vị tiếp nhận quỹ
+                  </label>
+                  <input
+                    type="text"
+                    value={form.recipientOrg}
+                    onChange={(e) => setForm({ ...form, recipientOrg: e.target.value })}
+                    placeholder="VD: Mái ấm Thiện Duyên / Quỹ Thiện nguyện IGNISIA PTNK"
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">
+                    Link Form đăng ký Workshop / Đặt Merch (nếu có)
+                  </label>
+                  <div className="relative mt-1">
+                    <Link2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="url"
+                      value={form.registrationUrl}
+                      onChange={(e) => setForm({ ...form, registrationUrl: e.target.value })}
+                      placeholder="https://forms.gle/..."
+                      className="w-full rounded-md border border-slate-200 py-2 pl-8 pr-3 text-xs outline-none focus:border-ember"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">Mục tiêu (VNĐ) *</label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    value={form.goal}
+                    onChange={(e) => setForm({ ...form, goal: e.target.value })}
+                    placeholder="20000000"
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">Đã nhận (VNĐ)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.raised}
+                    onChange={(e) => setForm({ ...form, raised: e.target.value })}
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">Lượt ủng hộ</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.supporters}
+                    onChange={(e) => setForm({ ...form, supporters: e.target.value })}
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">Số ngày còn lại</label>
+                  <input
+                    type="number"
+                    min="0"
+                    disabled={form.isCompleted}
+                    value={form.isCompleted ? '0' : form.daysLeft}
+                    onChange={(e) => setForm({ ...form, daysLeft: e.target.value })}
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember disabled:bg-slate-100"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600">
+                  Ảnh bìa chiến dịch (Dán link ảnh hoặc tải lên Cloudinary)
+                </label>
+                <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="text"
+                    value={form.image}
+                    onChange={(e) => setForm({ ...form, image: e.target.value })}
+                    placeholder="https://res.cloudinary.com/... hoặc /images/banner-ignisia.jpg"
+                    className="flex-1 rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                  />
+                  <label
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 ${
+                      uploadingImage ? 'pointer-events-none opacity-60' : ''
+                    }`}
+                  >
+                    {uploadingImage ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin text-ember" />
+                        <span>Đang tải Cloudinary...</span>
+                      </>
+                    ) : (
+                      <>
+                        <ImagePlus className="h-4 w-4 text-ember" />
+                        <span>Tải ảnh lên Cloudinary</span>
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={uploadingImage}
+                      onChange={handleImageUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {uploadError && (
+                  <div className="mt-2 flex items-start gap-1.5 rounded-md border border-wine-200 bg-wine-50 p-2.5 text-xs text-wine-700">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-wine-500" />
+                    <span>{uploadError}</span>
+                  </div>
+                )}
+
+                {form.image && (
+                  <div className="mt-2.5 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                    <img
+                      src={optimizeCloudinaryUrl(form.image, 'f_auto,q_auto,w_800')}
+                      alt="Xem trước ảnh bìa"
+                      className="h-36 w-full object-cover"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600">
+                  Tóm tắt ngắn hiển thị trên thẻ chiến dịch
+                </label>
+                <textarea
+                  rows={2}
+                  value={form.summary}
+                  onChange={(e) => setForm({ ...form, summary: e.target.value })}
+                  placeholder="1–2 câu tóm tắt ngắn gọn về đối tượng thụ hưởng và mục đích hoạt động..."
+                  className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: CÂU CHUYỆN CHI TIẾT + THANH CÔNG CỤ (+) */}
+          {editorTab === 'story' && (
+            <div className="flex gap-3">
+              <div className="min-w-0 flex-1 space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">
+                    Tiêu đề câu chuyện (Hiển thị đầu tab Câu chuyện)
+                  </label>
+                  <input
+                    type="text"
+                    value={form.storyTitle}
+                    onChange={(e) => setForm({ ...form, storyTitle: e.target.value })}
+                    placeholder="VD: Góp từng ngọn lửa nhỏ sưởi ấm mùa xuân vùng cao"
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2.5 outline-none focus:border-ember"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">
+                    Nội dung câu chuyện chi tiết (Nhấn Enter để xuống đoạn mới)
+                  </label>
+                  <textarea
+                    rows={6}
+                    value={form.storyContent}
+                    onChange={(e) => setForm({ ...form, storyContent: e.target.value })}
+                    placeholder="Viết bài giới thiệu đầy đủ về hoàn cảnh nhân vật/địa điểm, thông tin workshop/merch, kế hoạch trao quà và cam kết minh bạch..."
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2.5 leading-relaxed outline-none focus:border-ember"
+                  />
+                </div>
+
+                {/* Thanh công cụ + ngang cho màn hình nhỏ */}
+                <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2.5 sm:hidden">
+                  <span className="px-1 text-[11px] font-bold text-slate-500">+ Thêm khối:</span>
+                  {BLOCK_TYPES.map((bt) => {
+                    const Icon = bt.icon;
+                    return (
+                      <button
+                        key={bt.type}
+                        type="button"
+                        onClick={() => addBlock(bt.type)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:border-ember hover:text-ember"
+                      >
+                        <Icon className="h-3.5 w-3.5 text-ember" />
+                        <span>{bt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {uploadError && (
+                  <div className="flex items-start gap-1.5 rounded-md border border-wine-200 bg-wine-50 p-2.5 text-xs text-wine-700">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-wine-500" />
+                    <span>{uploadError}</span>
+                  </div>
+                )}
+
+                {form.contentBlocks.map((block, index) => (
+                  <div
+                    key={block.id}
+                    className="rounded-lg border border-slate-200 border-l-4 border-l-ember bg-slate-50/60 p-4"
+                  >
+                    <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-slate-200/70 pb-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-ember">
+                        Khối #{index + 1} •{' '}
+                        {BLOCK_TYPES.find((b) => b.type === block.type)?.label || 'Nội dung'}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => moveBlock(index, -1)}
+                          disabled={index === 0}
+                          className="rounded-lg p-1 text-slate-400 hover:bg-white disabled:opacity-30"
+                          title="Đưa lên"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveBlock(index, 1)}
+                          disabled={index === form.contentBlocks.length - 1}
+                          className="rounded-lg p-1 text-slate-400 hover:bg-white disabled:opacity-30"
+                          title="Đưa xuống"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => duplicateBlock(index)}
+                          className="rounded-lg p-1 text-slate-500 hover:bg-white hover:text-ember"
+                          title="Nhân bản khối"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeBlock(block.id)}
+                          className="rounded-lg p-1 text-slate-500 hover:bg-wine-50 hover:text-wine-600"
+                          title="Xóa khối"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {block.type === 'heading' && (
+                      <input
+                        type="text"
+                        value={block.text || ''}
+                        onChange={(e) => updateBlock(block.id, { text: e.target.value })}
+                        placeholder="Nhập tiêu đề mục (VD: Thông tin set ấn phẩm / Thể lệ Workshop)..."
+                        className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-ember"
+                      />
+                    )}
+
+                    {block.type === 'paragraph' && (
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          value={block.title || ''}
+                          onChange={(e) => updateBlock(block.id, { title: e.target.value })}
+                          placeholder="Tiêu đề đoạn (tùy chọn)..."
+                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                        />
+                        <textarea
+                          rows={3}
+                          value={block.text || ''}
+                          onChange={(e) => updateBlock(block.id, { text: e.target.value })}
+                          placeholder="Nhập nội dung chi tiết..."
+                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-ember"
+                        />
+                      </div>
+                    )}
+
+                    {block.type === 'image' && (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap gap-2">
+                          <input
+                            type="url"
+                            value={block.url || ''}
+                            onChange={(e) => updateBlock(block.id, { url: e.target.value })}
+                            placeholder="Dán link ảnh hoặc bấm Tải ảnh..."
+                            className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-ember"
+                          />
+                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-ember-200 bg-ember-50 px-3 py-1.5 text-xs font-bold text-ember hover:bg-ember-100">
+                            {uploadingBlockId === block.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Upload className="h-3.5 w-3.5" />
+                            )}
+                            <span>
+                              {uploadingBlockId === block.id ? 'Đang tải...' : 'Tải ảnh'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={Boolean(uploadingBlockId)}
+                              onChange={(e) => handleBlockImageUpload(block.id, e)}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+                        <input
+                          type="text"
+                          value={block.caption || ''}
+                          onChange={(e) => updateBlock(block.id, { caption: e.target.value })}
+                          placeholder="Chú thích ảnh (tùy chọn)..."
+                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-ember"
+                        />
+                      </div>
+                    )}
+
+                    {block.type === 'checklist' && (
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          value={block.title || ''}
+                          onChange={(e) => updateBlock(block.id, { title: e.target.value })}
+                          placeholder="Tiêu đề danh sách..."
+                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                        />
+                        {(block.items || []).map((item, idx) => (
+                          <div key={idx} className="flex items-center gap-2">
+                            <span className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-slate-300" />
+                            <input
+                              type="text"
+                              value={item}
+                              onChange={(e) => {
+                                const next = [...(block.items || [])];
+                                next[idx] = e.target.value;
+                                updateBlock(block.id, { items: next });
+                              }}
+                              placeholder={`Mục / Quyền lợi ${idx + 1}...`}
+                              className="flex-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-ember"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = (block.items || []).filter((_, i) => i !== idx);
+                                updateBlock(block.id, { items: next.length ? next : [''] });
+                              }}
+                              className="p-1 text-slate-400 hover:text-wine-500"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateBlock(block.id, { items: [...(block.items || []), ''] })
+                          }
+                          className="inline-flex items-center gap-1 text-xs font-bold text-ember hover:underline"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Thêm dòng</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {block.type === 'timeline' && (
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          value={block.title || ''}
+                          onChange={(e) => updateBlock(block.id, { title: e.target.value })}
+                          placeholder="Tiêu đề lộ trình..."
+                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                        />
+                        {(block.rows || []).map((row, idx) => (
+                          <div key={idx} className="grid grid-cols-12 gap-2">
+                            <input
+                              type="text"
+                              value={row.time}
+                              onChange={(e) => {
+                                const next = [...(block.rows || [])];
+                                next[idx] = { ...next[idx], time: e.target.value };
+                                updateBlock(block.id, { rows: next });
+                              }}
+                              placeholder="Thời gian"
+                              className="col-span-4 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                            />
+                            <input
+                              type="text"
+                              value={row.activity}
+                              onChange={(e) => {
+                                const next = [...(block.rows || [])];
+                                next[idx] = { ...next[idx], activity: e.target.value };
+                                updateBlock(block.id, { rows: next });
+                              }}
+                              placeholder="Nội dung diễn ra..."
+                              className="col-span-7 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-ember"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = (block.rows || []).filter((_, i) => i !== idx);
+                                updateBlock(block.id, {
+                                  rows: next.length ? next : [{ time: '', activity: '' }],
+                                });
+                              }}
+                              className="col-span-1 flex items-center justify-center text-slate-400 hover:text-wine-500"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateBlock(block.id, {
+                              rows: [...(block.rows || []), { time: '', activity: '' }],
+                            })
+                          }
+                          className="inline-flex items-center gap-1 text-xs font-bold text-ember hover:underline"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Thêm mốc</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {block.type === 'budget' && (
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          value={block.title || ''}
+                          onChange={(e) => updateBlock(block.id, { title: e.target.value })}
+                          placeholder="Tiêu đề bảng giá / gói ủng hộ..."
+                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                        />
+                        {(block.rows || []).map((row, idx) => (
+                          <div key={idx} className="grid grid-cols-12 gap-2">
+                            <input
+                              type="text"
+                              value={row.item}
+                              onChange={(e) => {
+                                const next = [...(block.rows || [])];
+                                next[idx] = { ...next[idx], item: e.target.value };
+                                updateBlock(block.id, { rows: next });
+                              }}
+                              placeholder="Tên gói / Set ấn phẩm..."
+                              className="col-span-7 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-ember"
+                            />
+                            <input
+                              type="text"
+                              value={row.amount}
+                              onChange={(e) => {
+                                const next = [...(block.rows || [])];
+                                next[idx] = { ...next[idx], amount: e.target.value };
+                                updateBlock(block.id, { rows: next });
+                              }}
+                              placeholder="Mức ủng hộ (VD: 55.000đ)"
+                              className="col-span-4 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = (block.rows || []).filter((_, i) => i !== idx);
+                                updateBlock(block.id, {
+                                  rows: next.length ? next : [{ item: '', amount: '' }],
+                                });
+                              }}
+                              className="col-span-1 flex items-center justify-center text-slate-400 hover:text-wine-500"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateBlock(block.id, {
+                              rows: [...(block.rows || []), { item: '', amount: '' }],
+                            })
+                          }
+                          className="inline-flex items-center gap-1 text-xs font-bold text-ember hover:underline"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Thêm dòng</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Thanh công cụ + dọc bên phải */}
+              <div className="hidden w-14 shrink-0 flex-col items-center gap-2 self-start rounded-lg border border-slate-200 bg-slate-50 py-3 sm:flex">
+                <span className="text-[10px] font-bold uppercase text-slate-400">+ Khối</span>
+                {BLOCK_TYPES.map((bt) => {
+                  const Icon = bt.icon;
+                  return (
+                    <button
+                      key={bt.type}
+                      type="button"
+                      onClick={() => addBlock(bt.type)}
+                      title={`Thêm ${bt.label}`}
+                      className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:border-ember hover:bg-ember-50 hover:text-ember"
+                    >
+                      <Icon className="h-4 w-4" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: HOẠT ĐỘNG & CƠ CẤU KHOẢN CHI */}
+          {editorTab === 'plan' && (
+            <div className="space-y-6">
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-bold uppercase text-slate-800">
+                      Các mốc hoạt động &amp; Tiến trình
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      Hiển thị trong tab &quot;Hoạt động&quot; trên trang chi tiết chiến dịch
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addActivity}
+                    className="inline-flex items-center gap-1 rounded-md bg-white px-3 py-1.5 text-xs font-bold text-ember ring-1 ring-ember-200 hover:bg-ember-50"
+                  >
+                    <CalendarPlus className="h-3.5 w-3.5" />
+                    <span>Thêm mốc</span>
+                  </button>
+                </div>
+
+                <div className="mt-3 space-y-2.5">
+                  {form.activities.length === 0 ? (
+                    <p className="py-3 text-center text-xs text-slate-400">
+                      Chưa có mốc hoạt động nào. Bấm &quot;Thêm mốc&quot; để nhập chặng triển khai.
+                    </p>
+                  ) : (
+                    form.activities.map((act, idx) => (
+                      <div
+                        key={idx}
+                        className="grid gap-2 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-12"
+                      >
+                        <input
+                          type="text"
+                          value={act.date}
+                          onChange={(e) => updateActivity(idx, 'date', e.target.value)}
+                          placeholder="Ngày (VD: 15/12/2026)"
+                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-ember sm:col-span-3"
+                        />
+                        <input
+                          type="text"
+                          value={act.title}
+                          onChange={(e) => updateActivity(idx, 'title', e.target.value)}
+                          placeholder="Tên hoạt động (VD: Khảo sát thực địa)"
+                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-ember sm:col-span-4"
+                        />
+                        <input
+                          type="text"
+                          value={act.desc}
+                          onChange={(e) => updateActivity(idx, 'desc', e.target.value)}
+                          placeholder="Mô tả ngắn..."
+                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-ember sm:col-span-4"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeActivity(idx)}
+                          className="flex items-center justify-center rounded-lg text-slate-400 hover:bg-wine-50 hover:text-wine-600 sm:col-span-1"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-bold uppercase text-slate-800">
+                      Cơ cấu khoản chi dự kiến
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      Tự động vẽ biểu đồ tỷ lệ phân bổ ngân sách ở cột phải trang chi tiết
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addExpenseItem}
+                    className="inline-flex items-center gap-1 rounded-md bg-white px-3 py-1.5 text-xs font-bold text-ember ring-1 ring-ember-200 hover:bg-ember-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Thêm hạng mục</span>
+                  </button>
+                </div>
+
+                <div className="mt-3 space-y-2.5">
+                  {form.expenseBreakdown.length === 0 ? (
+                    <p className="py-3 text-center text-xs text-slate-400">
+                      Chưa có hạng mục ngân sách nào. VD: Quà tặng hiện vật (12.000.000), Học bổng (8.000.000).
+                    </p>
+                  ) : (
+                    form.expenseBreakdown.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="grid gap-2 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-12"
+                      >
+                        <input
+                          type="text"
+                          value={item.label}
+                          onChange={(e) => updateExpenseItem(idx, 'label', e.target.value)}
+                          placeholder="Tên hạng mục chi (VD: Quà tặng & Nhu yếu phẩm)"
+                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember sm:col-span-7"
+                        />
+                        <input
+                          type="number"
+                          min="0"
+                          value={item.amount}
+                          onChange={(e) => updateExpenseItem(idx, 'amount', e.target.value)}
+                          placeholder="Số tiền (VNĐ)"
+                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-ember sm:col-span-4"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeExpenseItem(idx)}
+                          className="flex items-center justify-center rounded-lg text-slate-400 hover:bg-wine-50 hover:text-wine-600 sm:col-span-1"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: BÁO CÁO TỔNG KẾT & NGHIỆM THU SAU CHIẾN DỊCH (CHẶNG 3) */}
+          {editorTab === 'report' && (
+            <div className="space-y-5">
+              <div className="flex flex-col justify-between gap-3 rounded-lg border border-moss-200 bg-moss-50/70 p-4 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-moss-600" />
+                  <div>
+                    <h4 className="text-xs font-bold uppercase text-moss-900">
+                      Hồ sơ Nghiệm thu &amp; Minh bạch sau chiến dịch
+                    </h4>
+                    <p className="mt-0.5 text-[11px] text-moss-800/80">
+                      Khi nhập thông tin tại đây, thẻ chiến dịch sẽ gắn huy hiệu &quot;Đã nghiệm thu&quot; và hiển thị trang Hồ sơ Nghiệm thu cho nhà tài trợ.
+                    </p>
+                  </div>
+                </div>
+                <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border border-moss-300 bg-white px-3 py-2 text-xs font-bold text-moss-800">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.postReport?.isVerified)}
+                    onChange={(e) => updatePostReport({ isVerified: e.target.checked })}
+                    className="h-4 w-4 accent-moss-600"
+                  />
+                  <span>Công khai hồ sơ nghiệm thu</span>
+                </label>
+              </div>
+
+              {uploadError && (
+                <div className="flex items-start gap-1.5 rounded-md border border-wine-200 bg-wine-50 p-2.5 text-xs text-wine-700">
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-wine-500" />
+                  <span>{uploadError}</span>
+                </div>
+              )}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">
+                    Ngày hoàn thành / Trao quà thực tế
+                  </label>
+                  <input
+                    type="text"
+                    value={form.postReport?.completedDate || ''}
+                    onChange={(e) => updatePostReport({ completedDate: e.target.value })}
+                    placeholder="VD: 24/01/2026"
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-moss-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">
+                    Tiêu đề / Lời trích Thư cảm ơn
+                  </label>
+                  <input
+                    type="text"
+                    value={form.postReport?.thankYouLetterCaption || ''}
+                    onChange={(e) =>
+                      updatePostReport({ thankYouLetterCaption: e.target.value })
+                    }
+                    placeholder="VD: Thư cảm ơn từ Mái ấm Thiện Duyên"
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-moss-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600">
+                  Báo cáo tổng kết kết quả &amp; Lời tri ân
+                </label>
+                <textarea
+                  rows={4}
+                  value={form.postReport?.summary || ''}
+                  onChange={(e) => updatePostReport({ summary: e.target.value })}
+                  placeholder="Tóm tắt hành trình trao quà, số lượng phần quà đã bàn giao, tình hình giải ngân và lời cảm ơn gửi đến quý thầy cô, học sinh cùng các nhà hảo tâm..."
+                  className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs leading-relaxed outline-none focus:border-moss-500"
+                />
+              </div>
+
+              {/* Chỉ số tác động thực tế */}
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <BarChart3 className="h-4 w-4 text-moss-600" />
+                    <h4 className="text-xs font-bold uppercase text-slate-800">
+                      Chỉ số tác động thực tế (Impact Numbers)
+                    </h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addImpactStat}
+                    className="inline-flex items-center gap-1 rounded-md bg-white px-3 py-1.5 text-xs font-bold text-moss-700 ring-1 ring-moss-200 hover:bg-moss-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Thêm chỉ số</span>
+                  </button>
+                </div>
+
+                <div className="mt-3 space-y-2">
+                  {(form.postReport?.impactStats || []).length === 0 ? (
+                    <p className="py-2 text-center text-xs text-slate-400">
+                      VD: &quot;150&quot; — &quot;Phần quà trao tận tay&quot;, &quot;100%&quot; — &quot;Giải ngân đúng mục đích&quot;.
+                    </p>
+                  ) : (
+                    (form.postReport?.impactStats || []).map((st, idx) => (
+                      <div key={st.id || idx} className="grid grid-cols-12 gap-2">
+                        <input
+                          type="text"
+                          value={st.value}
+                          onChange={(e) => updateImpactStat(idx, 'value', e.target.value)}
+                          placeholder="Số liệu (VD: 150)"
+                          className="col-span-4 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-moss-700 outline-none focus:border-moss-500"
+                        />
+                        <input
+                          type="text"
+                          value={st.label}
+                          onChange={(e) => updateImpactStat(idx, 'label', e.target.value)}
+                          placeholder="Ý nghĩa (VD: Em nhỏ nhận quà Tết)"
+                          className="col-span-7 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-moss-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeImpactStat(idx)}
+                          className="col-span-1 flex items-center justify-center text-slate-400 hover:text-wine-500"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Ảnh / Link Thư cảm ơn đối ngoại */}
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex items-center gap-1.5">
+                  <Award className="h-4 w-4 text-ember" />
+                  <h4 className="text-xs font-bold uppercase text-slate-800">
+                    Thư cảm ơn / Giấy xác nhận tiếp nhận từ đơn vị thụ hưởng
+                  </h4>
+                </div>
+                <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="url"
+                    value={form.postReport?.thankYouLetterUrl || ''}
+                    onChange={(e) =>
+                      updatePostReport({ thankYouLetterUrl: e.target.value })
+                    }
+                    placeholder="Dán link ảnh scan hoặc link Google Drive thư cảm ơn..."
+                    className="flex-1 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-moss-500"
+                  />
+                  <label
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-moss-200 bg-moss-50 px-4 py-2 text-xs font-bold text-moss-800 hover:bg-moss-100 ${
+                      uploadingReportTarget === 'letter'
+                        ? 'pointer-events-none opacity-60'
+                        : ''
+                    }`}
+                  >
+                    {uploadingReportTarget === 'letter' ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Đang tải...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-4 w-4" />
+                        <span>Tải ảnh Thư cảm ơn</span>
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={isBusyUploading}
+                      onChange={handleThankYouLetterUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {form.postReport?.thankYouLetterUrl &&
+                  /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(
+                    form.postReport.thankYouLetterUrl
+                  ) && (
+                    <div className="mt-3 overflow-hidden rounded-md border border-slate-200 bg-white">
+                      <img
+                        src={optimizeCloudinaryUrl(
+                          form.postReport.thankYouLetterUrl,
+                          'f_auto,q_auto,w_800'
+                        )}
+                        alt="Xem trước Thư cảm ơn"
+                        className="max-h-48 w-full object-contain"
+                      />
+                    </div>
+                  )}
+              </div>
+
+              {/* Thư viện ảnh nghiệm thu thực địa */}
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-bold uppercase text-slate-800">
+                      Thư viện ảnh nghiệm thu thực địa ({form.postReport?.gallery?.length || 0})
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      Có thể chọn cùng lúc nhiều ảnh trao quà, hóa đơn, khoảnh khắc thực tế để tải lên Cloudinary
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={addManualGalleryUrl}
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                    >
+                      <Link2 className="h-3.5 w-3.5" />
+                      <span>Dán link ảnh</span>
+                    </button>
+                    <label
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-ember px-3.5 py-1.5 text-xs font-bold text-white hover:bg-ember-hover ${
+                        uploadingReportTarget === 'gallery'
+                          ? 'pointer-events-none opacity-60'
+                          : ''
+                      }`}
+                    >
+                      {uploadingReportTarget === 'gallery' ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <span>Đang tải ảnh...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ImagePlus className="h-3.5 w-3.5" />
+                          <span>Tải nhiều ảnh nghiệm thu</span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        disabled={isBusyUploading}
+                        onChange={handleGalleryMultiUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {(form.postReport?.gallery || []).length === 0 ? (
+                  <p className="py-5 text-center text-xs text-slate-400">
+                    Chưa có ảnh nghiệm thu nào. Bấm &quot;Tải nhiều ảnh nghiệm thu&quot; để thêm hình ảnh trao quà thực tế.
+                  </p>
+                ) : (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {(form.postReport?.gallery || []).map((item, idx) => (
+                      <div
+                        key={item.id || idx}
+                        className="space-y-2 rounded-md border border-slate-200 bg-white p-2.5"
+                      >
+                        {item.url && (
+                          <img
+                            src={optimizeCloudinaryUrl(item.url, 'f_auto,q_auto,w_600')}
+                            alt={item.caption || `Ảnh nghiệm thu ${idx + 1}`}
+                            className="h-32 w-full rounded-lg object-cover"
+                          />
+                        )}
+                        <input
+                          type="url"
+                          value={item.url}
+                          onChange={(e) => updateGalleryItem(idx, 'url', e.target.value)}
+                          placeholder="URL ảnh..."
+                          className="w-full rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] outline-none focus:border-moss-500"
+                        />
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={item.caption || ''}
+                            onChange={(e) =>
+                              updateGalleryItem(idx, 'caption', e.target.value)
+                            }
+                            placeholder="Chú thích ảnh (VD: Trao 50 phần quà tại điểm trường...)"
+                            className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] outline-none focus:border-moss-500"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeGalleryItem(idx)}
+                            className="rounded-lg p-1 text-slate-400 hover:bg-wine-50 hover:text-wine-600"
+                            title="Xóa ảnh"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={isBusyUploading}
+              className="inline-flex items-center gap-1.5 rounded-md bg-ember px-5 py-2.5 text-xs font-bold text-white hover:bg-ember-hover disabled:opacity-50"
+            >
+              <Save className="h-4 w-4" />
+              <span>{isBusyUploading ? 'Đang chờ tải ảnh...' : 'Lưu chiến dịch'}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

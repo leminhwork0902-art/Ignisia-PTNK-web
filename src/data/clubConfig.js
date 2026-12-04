@@ -1,0 +1,52 @@
+export const CLUB_CONFIG = {
+  name: 'IGNISIA PTNK',
+  generation: 'Gen 4.0',
+  fullName: 'Câu lạc bộ Thiện nguyện IGNISIA, Trường Phổ thông Năng khiếu (Gen 4.0)',
+  slogan: 'Học sinh Phổ thông Năng khiếu làm thiện nguyện và công khai thu chi',
+  description:
+    'IGNISIA là câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu, ĐHQG-HCM. Chúng mình nhận đóng góp qua VietQR, cập nhật thu chi tự động từ Google Sheets và công khai biên bản bàn giao sau mỗi chuyến đi.',
+  aboutPillars: {
+    missionTitle: 'Sứ mệnh Gen 4.0',
+    missionDesc:
+      'Đưa học sinh Phổ thông Năng khiếu đến với các hoạt động thiện nguyện cụ thể, có người chịu trách nhiệm và có báo cáo.',
+    transparencyTitle: 'Sao kê công khai',
+    transparencyDesc:
+      'Các khoản thu và chi được ghi vào Google Sheets của câu lạc bộ và hiển thị lại trên trang này.',
+    structureTitle: 'Cơ cấu tổ chức',
+    structureDesc:
+      'Nhân sự Gen 4.0 chia thành 8 ban: Executive, Web Developer, HR-ER, Content, Logs, Design, Photography và PR.',
+  },
+  logo: '/images/logo-ignisia.jpg',
+  banner: '/images/banner-ignisia.jpg',
+  qrImage: '/images/qr-momo.jpg',
+  fundAccount: {
+    owner: 'NGUYEN THUY THU KHANH',
+    bank: 'Quỹ nhóm MoMo (VietQR / Napas 247)',
+    accountNumber: 'PSG2624919500000028',
+    defaultSyntax: 'IGNISIA UNG HO',
+  },
+  socials: {
+    facebook: 'https://www.facebook.com/ignisiaptnk',
+    tiktok: 'https://www.tiktok.com/@ignisia.ptnk_',
+  },
+  charityLocations: [
+    {
+      id: 'ptnk-cs1',
+      badge: 'Điểm tiếp nhận và trụ sở',
+      title: 'Trường Phổ thông Năng khiếu, Cơ sở 1 (Quận 5)',
+      address: '153 Nguyễn Chí Thanh, Phường 9, Quận 5, TP. Hồ Chí Minh',
+      mapQuery: 'Trường Phổ thông Năng khiếu ĐHQG-HCM, 153 Nguyễn Chí Thanh, Quận 5, TP. Hồ Chí Minh',
+      description:
+        'Điểm tiếp nhận hiện vật quyên góp, ấn phẩm gây quỹ và điều phối chiến dịch chính của CLB IGNISIA PTNK.',
+    },
+    {
+      id: 'ptnk-cs2',
+      badge: 'Điểm kết nối Cơ sở 2',
+      title: 'Trường Phổ thông Năng khiếu, Cơ sở 2 (Thủ Đức)',
+      address: 'Khu đô thị Đại học Quốc gia TP.HCM, Phường Linh Trung, TP. Thủ Đức',
+      mapQuery: 'Trường Phổ thông Năng khiếu Cơ sở 2, Khu đô thị ĐHQG-HCM, Thủ Đức, TP. Hồ Chí Minh',
+      description:
+        'Điểm tập kết vật phẩm thiện nguyện và tổ chức các buổi workshop gây quỹ dành cho học sinh cơ sở 2.',
+    },
+  ],
+};

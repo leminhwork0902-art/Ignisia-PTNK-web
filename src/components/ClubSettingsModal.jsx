@@ -1,0 +1,717 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Building2,
+  CheckCircle2,
+  Globe,
+  Image as ImageIcon,
+  Landmark,
+  Loader2,
+  Plus,
+  RotateCcw,
+  Save,
+  Settings,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { CLUB_CONFIG } from '../data/clubConfig';
+import { isCloudinaryConfigured, uploadImageToCloudinary } from '../lib/cloudinary';
+
+function mergeClubConfig(base, override) {
+  if (!override) {
+    return {
+      ...base,
+      aboutPillars: { ...base.aboutPillars },
+      fundAccount: { ...base.fundAccount },
+      socials: { ...base.socials },
+      adminEmails: Array.isArray(base.adminEmails) ? base.adminEmails : [],
+      socialEmbeds: Array.isArray(base.socialEmbeds) ? base.socialEmbeds : [],
+    };
+  }
+  return {
+    ...base,
+    ...override,
+    aboutPillars: {
+      ...base.aboutPillars,
+      ...(override.aboutPillars || {}),
+    },
+    fundAccount: {
+      ...base.fundAccount,
+      ...(override.fundAccount || {}),
+    },
+    socials: {
+      ...base.socials,
+      ...(override.socials || {}),
+    },
+    adminEmails: Array.isArray(override.adminEmails)
+      ? override.adminEmails
+      : base.adminEmails || [],
+    socialEmbeds: Array.isArray(override.socialEmbeds)
+      ? override.socialEmbeds
+      : base.socialEmbeds || [],
+  };
+}
+
+export default function ClubSettingsModal({
+  isOpen,
+  initialConfig,
+  onClose,
+  onSave,
+  onReset,
+}) {
+  const [activeTab, setActiveTab] = useState('general');
+  const [form, setForm] = useState(() => mergeClubConfig(CLUB_CONFIG, initialConfig));
+  const [uploadError, setUploadError] = useState('');
+  const [uploadingField, setUploadingField] = useState('');
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setForm(mergeClubConfig(CLUB_CONFIG, initialConfig));
+      setUploadError('');
+      setUploadingField('');
+      setNewAdminEmail('');
+      setActiveTab('general');
+    }
+  }, [isOpen, initialConfig]);
+
+  if (!isOpen) return null;
+
+  const handleImageFileUpload = async (fieldKey, file) => {
+    if (!file) return;
+    setUploadError('');
+
+    if (isCloudinaryConfigured) {
+      try {
+        setUploadingField(fieldKey);
+        const secureUrl = await uploadImageToCloudinary(file);
+        setForm((prev) => ({ ...prev, [fieldKey]: secureUrl }));
+      } catch (err) {
+        setUploadError(err.message || 'Tải ảnh lên thất bại.');
+      } finally {
+        setUploadingField('');
+      }
+      return;
+    }
+
+    if (file.size > 1.5 * 1024 * 1024) {
+      setUploadError(
+        'Ảnh tải trực tiếp nên nhỏ hơn 1.5MB (hoặc bạn có thể dán link ảnh trực tiếp).'
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setForm((prev) => ({ ...prev, [fieldKey]: reader.result }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAddAdminEmail = () => {
+    const cleaned = newAdminEmail.trim().toLowerCase();
+    if (!cleaned) return;
+    const currentList = Array.isArray(form.adminEmails) ? form.adminEmails : [];
+    if (!currentList.includes(cleaned)) {
+      setForm((prev) => ({
+        ...prev,
+        adminEmails: [...currentList, cleaned],
+      }));
+    }
+    setNewAdminEmail('');
+  };
+
+  const handleRemoveAdminEmail = (emailToRemove) => {
+    setForm((prev) => ({
+      ...prev,
+      adminEmails: (prev.adminEmails || []).filter((item) => item !== emailToRemove),
+    }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave(form);
+    onClose();
+  };
+
+  const handleResetClick = () => {
+    if (!window.confirm('Khôi phục toàn bộ thông tin chung về cấu hình mặc định ban đầu?')) return;
+    setForm(mergeClubConfig(CLUB_CONFIG, null));
+    if (onReset) onReset();
+    onClose();
+  };
+
+  const tabs = [
+    { key: 'general', label: 'Thông tin & Giới thiệu', icon: Building2 },
+    { key: 'media', label: 'Banner & Hình ảnh', icon: ImageIcon },
+    { key: 'bank', label: 'Tài khoản Quỹ', icon: Landmark },
+    { key: 'socials', label: 'Mạng xã hội', icon: Globe },
+    { key: 'admins', label: 'Phân quyền Admin', icon: ShieldCheck },
+  ];
+
+  const envAdminEmails = (import.meta.env.VITE_ADMIN_EMAILS || '')
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-pop">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 sm:px-8">
+          <div className="flex items-center gap-3">
+            <div className="shrink-0 text-ember">
+              <Settings className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-slate-900">
+                Cài đặt thông tin chung CLB
+              </h3>
+              <p className="text-xs text-slate-500">
+                Chỉnh sửa trực tiếp nội dung hiển thị và quyền quản trị trên toàn trang web IGNISIA PTNK
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Sub-tabs */}
+        <div className="flex gap-1.5 overflow-x-auto border-b border-slate-100 bg-slate-50/80 px-6 py-2.5 sm:px-8">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-bold transition ${
+                  active
+                    ? 'bg-ember text-white'
+                    : 'bg-white text-slate-600 hover:bg-ember-50 hover:text-ember'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 sm:px-8">
+          {uploadError && (
+            <div className="mb-4 rounded-lg border border-wine-200 bg-wine-50 px-4 py-2.5 text-xs font-semibold text-wine-600">
+              {uploadError}
+            </div>
+          )}
+
+          {activeTab === 'general' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Tên viết tắt CLB
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Nhiệm kỳ (Gen)
+                  </label>
+                  <input
+                    type="text"
+                    value={form.generation}
+                    onChange={(e) => setForm({ ...form, generation: e.target.value })}
+                    placeholder="VD: Gen 4.0"
+                    className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  Tên đầy đủ tổ chức
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.fullName}
+                  onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  Khẩu hiệu (Slogan)
+                </label>
+                <input
+                  type="text"
+                  value={form.slogan}
+                  onChange={(e) => setForm({ ...form, slogan: e.target.value })}
+                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  Mô tả tổng quan CLB (hiển thị ở Trang chủ &amp; Giới thiệu)
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs leading-relaxed outline-none focus:border-ember"
+                />
+              </div>
+
+              {/* 3 Khung giá trị cốt lõi hiển thị trong trang Giới thiệu */}
+              <div className="space-y-3 rounded-lg border border-slate-200/80 bg-slate-50/70 p-4">
+                <p className="text-xs font-bold text-slate-800">
+                  3 Khung giá trị cốt lõi (Trang Tổ chức &amp; Nhân sự)
+                </p>
+
+                <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
+                  <input
+                    type="text"
+                    value={form.aboutPillars?.missionTitle || ''}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        aboutPillars: { ...form.aboutPillars, missionTitle: e.target.value },
+                      })
+                    }
+                    placeholder="Tiêu đề khung 1 (VD: Sứ mệnh Gen 4.0)"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                  />
+                  <textarea
+                    rows={2}
+                    value={form.aboutPillars?.missionDesc || ''}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        aboutPillars: { ...form.aboutPillars, missionDesc: e.target.value },
+                      })
+                    }
+                    placeholder="Nội dung khung 1..."
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember"
+                  />
+                </div>
+
+                <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
+                  <input
+                    type="text"
+                    value={form.aboutPillars?.transparencyTitle || ''}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        aboutPillars: {
+                          ...form.aboutPillars,
+                          transparencyTitle: e.target.value,
+                        },
+                      })
+                    }
+                    placeholder="Tiêu đề khung 2 (VD: Sao kê công khai)"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                  />
+                  <textarea
+                    rows={2}
+                    value={form.aboutPillars?.transparencyDesc || ''}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        aboutPillars: { ...form.aboutPillars, transparencyDesc: e.target.value },
+                      })
+                    }
+                    placeholder="Nội dung khung 2..."
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember"
+                  />
+                </div>
+
+                <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
+                  <input
+                    type="text"
+                    value={form.aboutPillars?.structureTitle || ''}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        aboutPillars: { ...form.aboutPillars, structureTitle: e.target.value },
+                      })
+                    }
+                    placeholder="Tiêu đề khung 3 (VD: Cơ cấu tổ chức)"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                  />
+                  <textarea
+                    rows={2}
+                    value={form.aboutPillars?.structureDesc || ''}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        aboutPillars: { ...form.aboutPillars, structureDesc: e.target.value },
+                      })
+                    }
+                    placeholder="Nội dung khung 3..."
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'media' && (
+            <div className="space-y-5">
+              {/* Banner */}
+              <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-slate-800">
+                    Ảnh bìa Banner chính thức
+                  </label>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-[11px] font-bold text-ember ring-1 ring-slate-200 hover:bg-ember-50">
+                    {uploadingField === 'banner' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5" />
+                    )}
+                    <span>{uploadingField === 'banner' ? 'Đang tải...' : 'Tải ảnh từ máy'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={Boolean(uploadingField)}
+                      className="hidden"
+                      onChange={(e) => handleImageFileUpload('banner', e.target.files?.[0])}
+                    />
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  value={form.banner}
+                  onChange={(e) => setForm({ ...form, banner: e.target.value })}
+                  placeholder="/images/banner-ignisia.jpg hoặc https://..."
+                  className="mt-2.5 w-full rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-ember"
+                />
+                {form.banner && (
+                  <img
+                    src={form.banner}
+                    alt="Xem trước Banner"
+                    className="mt-3 h-36 w-full rounded-md border border-slate-200 object-cover"
+                  />
+                )}
+              </div>
+
+              {/* Logo & QR */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-bold text-slate-800">Logo CLB</label>
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-white px-2.5 py-1 text-[11px] font-bold text-ember ring-1 ring-slate-200 hover:bg-ember-50">
+                      {uploadingField === 'logo' ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Upload className="h-3 w-3" />
+                      )}
+                      <span>{uploadingField === 'logo' ? 'Đang tải...' : 'Tải ảnh'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={Boolean(uploadingField)}
+                        className="hidden"
+                        onChange={(e) => handleImageFileUpload('logo', e.target.files?.[0])}
+                      />
+                    </label>
+                  </div>
+                  <input
+                    type="text"
+                    value={form.logo}
+                    onChange={(e) => setForm({ ...form, logo: e.target.value })}
+                    className="mt-2 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-ember"
+                  />
+                  {form.logo && (
+                    <img
+                      src={form.logo}
+                      alt="Xem trước Logo"
+                      className="mt-3 h-20 w-20 rounded-lg border border-slate-200 bg-white object-cover"
+                    />
+                  )}
+                </div>
+
+                <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-bold text-slate-800">Ảnh mã QR Quyên góp</label>
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-white px-2.5 py-1 text-[11px] font-bold text-ember ring-1 ring-slate-200 hover:bg-ember-50">
+                      {uploadingField === 'qrImage' ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Upload className="h-3 w-3" />
+                      )}
+                      <span>{uploadingField === 'qrImage' ? 'Đang tải...' : 'Tải ảnh'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={Boolean(uploadingField)}
+                        className="hidden"
+                        onChange={(e) => handleImageFileUpload('qrImage', e.target.files?.[0])}
+                      />
+                    </label>
+                  </div>
+                  <input
+                    type="text"
+                    value={form.qrImage}
+                    onChange={(e) => setForm({ ...form, qrImage: e.target.value })}
+                    className="mt-2 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-ember"
+                  />
+                  {form.qrImage && (
+                    <img
+                      src={form.qrImage}
+                      alt="Xem trước QR"
+                      className="mt-3 h-20 w-20 rounded-lg border border-slate-200 bg-white object-contain"
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'bank' && (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-moss-200 bg-moss-50/70 p-3.5 text-xs text-moss-800">
+                <span className="inline-flex items-center gap-1.5 font-bold">
+                  <CheckCircle2 className="h-4 w-4 text-moss-600" />
+                  Tài khoản công khai trên Trang chủ &amp; Hộp thoại Quyên góp VietQR
+                </span>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  Tên chủ tài khoản nhận quỹ
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.fundAccount.owner}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      fundAccount: { ...form.fundAccount, owner: e.target.value },
+                    })
+                  }
+                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs font-semibold uppercase outline-none focus:border-ember"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  Ngân hàng / Ví điện tử
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.fundAccount.bank}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      fundAccount: { ...form.fundAccount, bank: e.target.value },
+                    })
+                  }
+                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  Số tài khoản / Mã quỹ
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.fundAccount.accountNumber}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      fundAccount: { ...form.fundAccount, accountNumber: e.target.value },
+                    })
+                  }
+                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 font-mono text-xs font-bold outline-none focus:border-ember"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  Cú pháp chuyển khoản mặc định
+                </label>
+                <input
+                  type="text"
+                  value={form.fundAccount.defaultSyntax}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      fundAccount: { ...form.fundAccount, defaultSyntax: e.target.value },
+                    })
+                  }
+                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-ember"
+                />
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'socials' && (
+            <div className="space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  Đường dẫn Fanpage Facebook chính thức
+                </label>
+                <input
+                  type="url"
+                  value={form.socials.facebook}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      socials: { ...form.socials, facebook: e.target.value },
+                    })
+                  }
+                  placeholder="https://www.facebook.com/ignisiaptnk"
+                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  Đường dẫn kênh TikTok chính thức
+                </label>
+                <input
+                  type="url"
+                  value={form.socials.tiktok}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      socials: { ...form.socials, tiktok: e.target.value },
+                    })
+                  }
+                  placeholder="https://www.tiktok.com/@ignisia.ptnk_"
+                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                />
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'admins' && (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-ember-200/80 bg-ember-50/60 p-3.5 text-xs leading-relaxed text-slate-700">
+                <p className="font-bold text-ember">
+                  Bàn giao &amp; Phân quyền Ban Điều Hành (Gen 4.0 → Gen 5.0+)
+                </p>
+                <p className="mt-1">
+                  Các tài khoản đăng nhập bằng email thuộc danh sách dưới đây sẽ có quyền thêm/sửa/xóa Chiến dịch, Thời khóa biểu CLB, Nhân sự, Cài đặt chung và Ghim bài MXH.
+                </p>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                  Thêm email quản trị viên mới
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="email"
+                    value={newAdminEmail}
+                    onChange={(e) => setNewAdminEmail(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddAdminEmail();
+                      }
+                    }}
+                    placeholder="ví dụ: ten@example.com"
+                    className="flex-1 rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddAdminEmail}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Thêm email</span>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="mb-2 block text-xs font-bold text-slate-700">
+                  Danh sách Email Admin lưu trên web ({(form.adminEmails || []).length})
+                </label>
+                {!form.adminEmails || form.adminEmails.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/70 p-4 text-center text-xs text-slate-500">
+                    Chưa có email nào được thêm trực tiếp trên web.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {form.adminEmails.map((email) => (
+                      <div
+                        key={email}
+                        className="flex items-center justify-between rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs"
+                      >
+                        <span className="font-mono font-semibold text-slate-800">{email}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveAdminEmail(email)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-wine-50 px-2.5 py-1 text-[11px] font-bold text-wine-600 transition hover:bg-wine-100"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Gỡ quyền</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {envAdminEmails.length > 0 && (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
+                  <span className="font-bold text-slate-700">
+                    Email Admin cố định từ biến môi trường (.env):
+                  </span>{' '}
+                  <span className="font-mono">{envAdminEmails.join(', ')}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Footer Buttons */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+            <button
+              type="button"
+              onClick={handleResetClick}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition hover:border-wine-200 hover:bg-wine-50 hover:text-wine-600"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Khôi phục mặc định</span>
+            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-md border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={Boolean(uploadingField)}
+                className="inline-flex items-center gap-2 rounded-md bg-ember px-6 py-2.5 text-xs font-bold text-white transition hover:bg-ember-hover disabled:opacity-50"
+              >
+                <Save className="h-4 w-4" />
+                <span>Lưu thông tin CLB</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
