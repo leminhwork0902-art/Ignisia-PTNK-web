@@ -10,6 +10,9 @@
 /** Link đơn tuyển thành viên (Google Forms...). Để rỗng thì ẩn nút "Đăng ký tham gia". */
 export const RECRUIT_FORM_URL = '';
 
+/** Link "Job description" (mô tả công việc từng ban). Để rỗng thì ẩn nút. */
+export const RECRUIT_JD_URL = '';
+
 export const INTRO = {
   eyebrow: { vi: 'Giới thiệu câu lạc bộ', en: 'About the club', zh: '社团简介' },
   title: {
@@ -38,26 +41,163 @@ export const INTRO = {
       en: 'Benignity PTNK became Ignisia PTNK: the same people, the same belief, one more flame.',
       zh: 'Benignity PTNK 变成了 Ignisia PTNK：同样的人，同样的信念，多了一团火焰。',
     },
+    quote: {
+      vi: 'Tay trong tay bước từng vòng, nhịp từng nhịp thổi nguồn tiếp nối.',
+      en: 'Hand in hand, circle after circle, beat after beat, passing the flame on.',
+      zh: '手牵着手，一圈又一圈，一拍接一拍，把火种传下去。',
+    },
     paragraphs: [
       {
-        vi: 'Trước khi mang tên Ignisia, câu lạc bộ là Benignity PTNK. Hai cái tên khác nhau, nhưng việc làm vẫn là một: học sinh PTNK cùng nhau làm thiện nguyện, có người chịu trách nhiệm cho từng chuyến đi.',
-        en: 'Before it was called Ignisia, the club was Benignity PTNK. The names differ, but the work is the same: PTNK students doing charity together, with someone accountable for every trip.',
-        zh: '在叫 Ignisia 之前，社团名为 Benignity PTNK。名字变了，做的事没变：英才高中的学生一起做公益，每一次活动都有人负责。',
+        vi: 'Thời gian vừa qua, Benignity PTNK đã cùng nhau trải qua biết bao nỗi hoài niệm, thương nhớ với sự cống hiến hết mình của tập thể để phát triển. Với hi vọng ngày một lớn mạnh, nhiệm kỳ này chúng mình chọn tạo ra sự thay đổi, như một cách thích nghi và tiến xa hơn. Chúng mình quyết định đổi tên thành Ignisia PTNK.',
+        en: 'Over the past years, Benignity PTNK went through countless memories and moments of longing, all built on the wholehearted effort of the whole team. Hoping to keep growing stronger, this term we chose to change, as a way to adapt and go further. We decided to rename ourselves Ignisia PTNK.',
+        zh: '过去的日子里，Benignity PTNK 和大家一起经历了许多回忆与思念，也离不开整个团队的倾情付出。为了一天天成长壮大，这一届我们选择做出改变，既是适应，也是为了走得更远。我们决定改名为 Ignisia PTNK。',
       },
       {
-        vi: 'Ảnh bìa bên trên là cách chúng mình kể chuyện đó: nửa trái trắng đen là Benignity, nửa phải rực màu là Ignisia, và các bạn vẫn nắm tay nhau đi tiếp.',
-        en: 'The cover image above tells that story: the black-and-white half is Benignity, the colourful half is Ignisia, and everyone keeps walking hand in hand.',
-        zh: '上面的封面图讲的就是这个故事：黑白的一半是 Benignity，缤纷的一半是 Ignisia，大家依旧手牵手继续往前走。',
+        vi: 'Ignisia PTNK là bước ngoặt đánh dấu sự chuyển mình của câu lạc bộ. Chúng mình không xoá bỏ những giá trị cũ mà kế thừa và phát triển chúng theo cách phù hợp hơn ở nhiệm kỳ mới. Trong tiếng Latinh, “Ignisia” được định nghĩa là vùng đất hội tụ và nơi giao thoa của những ngọn lửa. Câu lạc bộ mong muốn đây sẽ luôn là nơi bạn cảm thấy được thuộc về, là nơi mà mỗi chúng ta đều là những ngọn lửa nhỏ mang niềm tin lan toả ấm áp của tình yêu thương và tinh thần thiện nguyện. Đồng thời điều này còn thể hiện tinh thần đổi mới, chuyên nghiệp và khát vọng phát triển của tập thể.',
+        en: 'Ignisia PTNK marks a turning point for the club. We are not discarding our old values; we are carrying them on and growing them in a way that suits the new term. In Latin, “Ignisia” means a land where flames gather and meet. We hope it will always be a place where you feel you belong, where each of us is a small flame carrying the warm, spreading belief in love and volunteering. It also shows our spirit of renewal, professionalism and ambition to grow.',
+        zh: 'Ignisia PTNK 是社团转型的转折点。我们没有抛弃旧的价值，而是在新的一届里，以更合适的方式继承并发展它们。在拉丁语中，“Ignisia”意为火焰汇聚、交会之地。我们希望这里永远是让你有归属感的地方，让我们每个人都成为一簇小小的火焰，带着温暖蔓延的爱与志愿精神。这也体现了团队勇于革新、追求专业与不断成长的决心。',
+      },
+      {
+        vi: 'Ignisia PTNK gửi lời tri ân sâu sắc đến hành trình cũ với cái tên Benignity PTNK và những mảnh ghép đã cùng viết nên câu chuyện tràn ngập nhiệt huyết, sẻ chia. Sau cùng, với một tên gọi mới, mục tiêu mới, những người nối lửa mới, chúng mình đã sẵn sàng tô thêm màu cho bức tranh của tình yêu thương.',
+        en: 'Ignisia PTNK sends deep thanks to the earlier journey under the name Benignity PTNK, and to everyone who helped write a story full of passion and sharing. Now, with a new name, new goals and new people to carry the flame, we are ready to add more colour to the picture of love.',
+        zh: 'Ignisia PTNK 衷心感谢以 Benignity PTNK 之名走过的那段旅程，以及一路共同书写这段充满热忱与分享的故事的每一位伙伴。如今，带着新的名字、新的目标和新的接力者，我们已准备好为爱的画卷添上更多色彩。',
+      },
+      {
+        vi: 'Cái tên Ignisia lấy cảm hứng từ “ignis”, tiếng Latin nghĩa là ngọn lửa. Một tia lửa nhỏ có thể thắp lên nhiều ngọn lửa khác, và bọn mình nghĩ thiện nguyện cũng vậy: cứ bắt đầu từ một việc nhỏ ai cũng làm được. Có thời, bọn mình còn kể hành trình của mình như một thước phim, với chủ đề “Thước phim rực rỡ về hành trình thiện nguyện tươi đẹp” và logo hình cuộn phim “Since 2023”.',
+        en: 'The name Ignisia is inspired by “ignis”, the Latin word for flame. One small spark can light many other flames, and we think volunteering works the same way: start with one small thing anyone can do. For a while we even told our journey as a film, with the theme “A brilliant film of a beautiful volunteering journey” and a film-reel logo marked “Since 2023”.',
+        zh: 'Ignisia 这个名字源于拉丁语 “ignis”，意为火焰。一点小小的火星可以点燃许多火焰，我们认为公益也是如此：从一件人人都能做的小事开始。曾经，我们还把自己的旅程讲成一部电影，主题是“绚丽的美好公益旅程之影片”，社团标志是印有 “Since 2023” 的胶卷。',
       },
     ],
+  },
+
+  who: {
+    title: { vi: 'Bọn mình là ai', en: 'Who we are', zh: '我们是谁' },
+    image: '/images/intro/benignity-1.jpg',
+    imageAlt: {
+      vi: 'Cả nhóm thiện nguyện chụp chung trước quán cơm, các túi suất ăn xếp phía trước',
+      en: 'The volunteer group posing in front of a rice shop, with bags of meals stacked in front',
+      zh: '志愿者团队在饭店前合影，前面摆着一袋袋餐食',
+    },
+    paragraphs: [
+      {
+        vi: 'Ignisia PTNK là câu lạc bộ thiện nguyện do học sinh THPT tổ chức, làm việc để gây quỹ và giúp những người còn khó khăn. Câu lạc bộ bắt đầu từ tháng 8/2023, khi một nhóm học sinh ở TP.HCM muốn tự tay làm những chuyến đi từ thiện và nấu những bữa ăn cho mọi người. Hồi đó mọi thứ còn nhỏ và đơn giản, cái tên vẫn là Benignity PTNK.',
+        en: 'Ignisia PTNK is a charity club organised by high-school students, working to raise funds and help people who are still struggling. It began in August 2023, when a group of students in Ho Chi Minh City wanted to run charity trips and cook meals for others themselves. Things were small and simple back then, and the name was still Benignity PTNK.',
+        zh: 'Ignisia PTNK 是由高中生组织的公益社团，致力于筹款并帮助仍有困难的人。社团始于 2023 年 8 月，当时一群胡志明市的学生想亲手做公益之行，为大家煮饭。那时一切都还很小、很简单，名字也还是 Benignity PTNK。',
+      },
+      {
+        vi: 'Sứ mệnh thì từ đầu đến giờ chưa đổi: mang lại giá trị tích cực cho xã hội, và rủ thêm các bạn trẻ cùng làm.',
+        en: 'Our mission has not changed since the start: to bring positive value to society and invite more young people to join in.',
+        zh: '我们的使命从一开始就没有变：为社会带来积极的价值，并邀请更多年轻人一起参与。',
+      },
+    ],
+  },
+
+  how: {
+    title: { vi: 'Bọn mình muốn làm việc thế nào', en: 'How we like to work', zh: '我们想怎样做事' },
+    images: [
+      {
+        image: '/images/intro/benignity-2.jpg',
+        alt: { vi: 'Các bạn mặc đồng phục PTNK bên gian hàng gây quỹ', en: 'PTNK students in uniform at a fundraising booth', zh: '身穿英才高中校服的同学在筹款摊位旁' },
+      },
+      {
+        image: '/images/intro/benignity-6.jpg',
+        alt: { vi: 'Bốn cốc cupcake trong một buổi gây quỹ', en: 'Four cupcakes made for a fundraiser', zh: '为筹款制作的四个纸杯蛋糕' },
+      },
+    ],
+    paragraphs: [
+      {
+        vi: 'Ignisia muốn là một môi trường thiện nguyện thoải mái và sáng tạo, để năng lượng và cá tính của tuổi trẻ có chỗ dùng vào việc có ích cho cộng đồng. Tiền bọn mình tự kêu gọi từ các mạnh thường quân và các buổi gây quỹ, có sao kê rõ ràng. Bọn mình chọn làm vậy ngay từ những ngày đầu.',
+        en: 'Ignisia wants to be a relaxed, creative volunteering space where young people’s energy and personality can be put to use for the community. We raise money ourselves from donors and fundraising events, with clear statements. We chose to work this way from the very first days.',
+        zh: 'Ignisia 希望成为一个轻松而有创意的公益空间，让年轻人的活力与个性用在对社区有益的事情上。资金由我们自己向爱心人士和筹款活动募集，并有清晰的账目明细。从最初的日子起，我们就选择这样做。',
+      },
+    ],
+  },
+
+  activitiesTitle: { vi: 'Những việc đã làm', en: 'What we have done', zh: '我们做过的事' },
+  /* Mỗi hoạt động có một ô image. Ảnh lấy từ booklet: Chuyến "Mộc" ở booklet Gen 1; Solace, 500 phần ăn, Mái ấm Kim Chi ở booklet Gen 3.0;
+     Pinocchia, miền Trung, 300 suất ăn ở booklet Ignisia. Chép ảnh vào public/images/intro/ rồi ghi đường dẫn vào ô image. */
+  activities: [
+    {
+      title: { vi: 'Chuyến từ thiện “Mộc”', en: 'The “Mộc” charity trip', zh: '“Mộc”公益之行' },
+      date: { vi: 'Giữa tháng 8/2023', en: 'Mid-August 2023', zh: '2023 年 8 月中旬' },
+      body: {
+        vi: 'Chuyến từ thiện đầu tiên, diễn ra giữa tháng 8 ngay khi câu lạc bộ bắt đầu vận hành, và thành công hơn bọn mình mong đợi.',
+        en: 'Our first charity trip, held in mid-August just as the club started running, and it went better than we had hoped.',
+        zh: '我们的第一次公益之行，在社团刚开始运作的 8 月中旬举行，成果超出了我们的预期。',
+      },
+      image: '',
+    },
+    {
+      title: { vi: 'Workshop Solace', en: 'Solace workshop', zh: 'Solace 工作坊' },
+      date: { vi: '07/12/2024', en: '7 December 2024', zh: '2024 年 12 月 7 日' },
+      body: {
+        vi: 'Người tham gia tự tay làm cây thông Noel để trang trí hoặc làm quà, trong hai ca sáng và chiều tại tầng 4, 24 Lê Thánh Tôn, Quận 1. Workshop tiếp cận hơn 200 người, gần 50 thành viên cùng chuẩn bị, và gây quỹ được hơn 30.000.000 VNĐ cho các dự án sau đó.',
+        en: 'Participants made their own Christmas trees to decorate or give as gifts, in morning and afternoon sessions on the 4th floor of 24 Lê Thánh Tôn, District 1. The workshop reached more than 200 people, nearly 50 members helped prepare it, and it raised over 30,000,000 VND for later projects.',
+        zh: '参与者亲手制作圣诞树，用于装饰或作为礼物，分上午和下午两场，地点在第一郡 Lê Thánh Tôn 街 24 号 4 楼。工作坊吸引了 200 多人，近 50 名成员共同筹备，并为后续项目筹得 3000 多万越南盾。',
+      },
+      image: '',
+    },
+    {
+      title: { vi: '500 phần ăn', en: '500 meals', zh: '500 份餐食' },
+      date: { vi: '29/12', en: '29 December', zh: '12 月 29 日' },
+      body: {
+        vi: 'Bọn mình nấu mì trộn, trứng, xúc xích, rau, rồi phát kèm áo mưa và nước suối cho người vô gia cư và các cô chú lao công ở quận 1, 3, 4, 5, 10, Bình Thạnh và Tân Bình, tại Quán cơm từ thiện (98 Lê Quốc Hưng, Q.4). Hơn 30 thành viên tham gia, trao tận tay 500 phần ăn, 500 áo mưa và 500 chai nước.',
+        en: 'We cooked mixed noodles, eggs, sausages and vegetables and handed them out with raincoats and bottled water to homeless people and street cleaners in Districts 1, 3, 4, 5, 10, Bình Thạnh and Tân Bình, from the charity rice shop at 98 Lê Quốc Hưng, District 4. More than 30 members took part, handing over 500 meals, 500 raincoats and 500 bottles of water.',
+        zh: '我们煮了拌面、鸡蛋、香肠和蔬菜，连同雨衣和瓶装水，在第四郡 Lê Quốc Hưng 街 98 号的慈善饭店出发，送给第 1、3、4、5、10 郡、Bình Thạnh 郡和 Tân Bình 郡的流浪者和清洁工。30 多名成员参与，亲手送出 500 份餐食、500 件雨衣和 500 瓶水。',
+      },
+      image: '',
+    },
+    {
+      title: { vi: 'Mái ấm Kim Chi, lần 2', en: 'Kim Chi shelter, second visit', zh: 'Kim Chi 之家，第二次探访' },
+      date: { vi: '29/03/2025', en: '29 March 2025', zh: '2025 年 3 月 29 日' },
+      body: {
+        vi: 'Gần 40 thành viên về Chùa Long Thạnh (Thủ Thừa, Long An) chơi với các em nhỏ. Lần này bọn mình còn kêu gọi quyên góp thêm, nên mang theo 5 thùng sữa, 50 phần bánh, gần 70 gấu bông, 25 bộ cờ, hơn 100 món đồ chơi và 10.000.000 VNĐ tiền mặt.',
+        en: 'Nearly 40 members went to Long Thạnh Pagoda (Thủ Thừa, Long An) to play with the children. This time we also raised extra donations, so we brought 5 cartons of milk, 50 portions of cake, nearly 70 teddy bears, 25 board-game sets, over 100 toys and 10,000,000 VND in cash.',
+        zh: '近 40 名成员前往 Long Thạnh 寺（隆安省 Thủ Thừa），与孩子们一起玩耍。这一次我们还额外募捐，带去了 5 箱牛奶、50 份糕点、近 70 只毛绒玩具、25 套棋类、100 多件玩具和 1000 万越南盾现金。',
+      },
+      image: '',
+    },
+    {
+      title: { vi: 'Workshop Pinocchia', en: 'Pinocchia workshop', zh: 'Pinocchia 工作坊' },
+      date: { vi: '', en: '', zh: '' },
+      body: {
+        vi: 'Một ngày làm đèn trang trí Noel và chocobomb để thư giãn trong mùa Giáng sinh. Hơn 100 người tham gia, 40 staff điều hành, gây quỹ được hơn 10.000.000 VNĐ.',
+        en: 'A day of making Christmas lanterns and chocobombs to relax in the festive season. More than 100 people joined, 40 staff ran it, and it raised over 10,000,000 VND.',
+        zh: '一整天制作圣诞装饰灯和巧克力炸弹，在节日里放松身心。100 多人参加，40 名工作人员负责运营，筹得 1000 多万越南盾。',
+      },
+      image: '',
+    },
+    {
+      title: { vi: 'Hỗ trợ đồng bào miền Trung', en: 'Support for people in Central Vietnam', zh: '援助越南中部同胞' },
+      date: { vi: '', en: '', zh: '' },
+      body: {
+        vi: 'Mùa bão lũ, bọn mình hỗ trợ 7.000.000 VNĐ và kêu gọi mọi người cùng ủng hộ.',
+        en: 'In the storm and flood season we gave 7,000,000 VND and called on everyone to help.',
+        zh: '风暴洪水季，我们捐出 700 万越南盾，并呼吁大家一起支持。',
+      },
+      image: '',
+    },
+    {
+      title: { vi: '300 suất ăn yêu thương', en: '300 meals of love', zh: '300 份爱心餐' },
+      date: { vi: 'Những ngày cận Tết', en: 'Just before Tết', zh: '临近春节' },
+      body: {
+        vi: 'Hơn 30 staff nấu và phát hơn 300 suất ăn cho những người khó khăn ở TP.HCM.',
+        en: 'More than 30 staff cooked and handed out over 300 meals to people in need in Ho Chi Minh City.',
+        zh: '30 多名工作人员烹煮并分发了 300 多份餐食，送给胡志明市有困难的人们。',
+      },
+      image: '',
+    },
+  ],
+  activitiesNote: {
+    vi: 'Ngoài ra còn các buổi bonding trong câu lạc bộ, phỏng vấn mái ấm, gặp gỡ các bạn nhỏ và tham gia sự kiện của trường.',
+    en: 'We also hold club bonding sessions, interview shelters, meet children and join school events.',
+    zh: '此外还有社团联谊、探访收容所、与孩子们见面，以及参加学校活动。',
   },
 
   /* Ảnh các hoạt động thời Benignity (lấy từ booklet). Đổi chữ chú thích hoặc xóa ảnh tùy ý.
      Muốn thêm ảnh: chép tệp vào public/images/intro/ rồi thêm một dòng giống bên dưới. */
   galleryTitle: { vi: 'Những ngày đầu của Benignity', en: 'The early days of Benignity', zh: 'Benignity 的最初时光' },
   gallery: [
-    { image: '/images/intro/benignity-1.jpg', caption: { vi: 'Cả đội thiện nguyện bên những thùng nước và phần quà.', en: 'The volunteer team with boxes of water and gifts.', zh: '志愿者团队与成箱的饮用水和礼物。' } },
-    { image: '/images/intro/benignity-2.jpg', caption: { vi: 'Gian gây quỹ của các bạn mặc áo PTNK.', en: 'The fundraising booth run by PTNK students.', zh: '身穿英才高中校服的同学们的筹款摊位。' } },
     { image: '/images/intro/benignity-3.jpg', caption: { vi: 'Cùng nhau chuẩn bị thức ăn cho chuyến đi.', en: 'Preparing food together for the trip.', zh: '大家一起为活动准备食物。' } },
     { image: '/images/intro/benignity-4.jpg', caption: { vi: 'Chia nhau chuẩn bị nước uống và quà.', en: 'Sharing out drinks and gifts.', zh: '一起分装饮用水和礼物。' } },
     { image: '/images/intro/benignity-5.jpg', caption: { vi: 'Góc chụp ảnh trong workshop Bitter Sweet.', en: 'The photo corner at the Bitter Sweet workshop.', zh: 'Bitter Sweet 工作坊的拍照角。' } },
@@ -105,15 +245,54 @@ export const INTRO = {
   /* Các thế hệ của câu lạc bộ. Điền vào đây nếu muốn hiển thị dòng thời gian. Để mảng rỗng thì trang tự ẩn mục này. */
   generationsTitle: { vi: 'Các thế hệ của câu lạc bộ', en: 'Generations of the club', zh: '社团的历代成员' },
   generations: [
-    // { name: 'Gen 1.0', period: { vi: '...', en: '...', zh: '...' }, body: { vi: '...', en: '...', zh: '...' }, image: '' },
+    {
+      name: 'Gen 1.0',
+      period: { vi: 'Benignity PTNK · từ 08/2023', en: 'Benignity PTNK · from Aug 2023', zh: 'Benignity PTNK · 2023 年 8 月起' },
+      body: {
+        vi: 'Những ngày đầu: một nhóm học sinh lập câu lạc bộ để làm những chuyến đi từ thiện. Chuyến “Mộc” đầu tiên diễn ra giữa tháng 8. Ban điều hành lúc đó có 12 bạn phụ trách 5 ban: Content, Design, Kế hoạch – Hậu cần, Truyền thông và Hành chính – Nhân sự.',
+        en: 'The first days: a group of students formed the club to run charity trips. The first “Mộc” trip took place in mid-August. The core team had 12 people running 5 departments: Content, Design, Planning – Logistics, Communications and Administration – HR.',
+        zh: '最初的日子：一群学生成立社团，开展公益之行。第一次 “Mộc” 之行在 8 月中旬举行。当时核心团队有 12 人，负责 5 个部门：内容、设计、策划后勤、宣传，以及行政人事。',
+      },
+      image: '',
+    },
+    {
+      name: 'Gen 2.0',
+      period: { vi: 'Benignity PTNK · tuyển thành viên 08/2024', en: 'Benignity PTNK · recruitment Aug 2024', zh: 'Benignity PTNK · 2024 年 8 月招新' },
+      body: {
+        vi: 'Câu lạc bộ kể hành trình của mình như một thước phim, với chủ đề “Thước phim rực rỡ về hành trình thiện nguyện tươi đẹp” và logo hình cuộn phim “Since 2023”.',
+        en: 'The club told its journey like a film, with the theme “A brilliant film of a beautiful volunteering journey” and a film-reel logo marked “Since 2023”.',
+        zh: '社团把自己的旅程讲成一部电影，主题是“绚丽的美好公益旅程之影片”，标志是印有 “Since 2023” 的胶卷。',
+      },
+      image: '',
+    },
+    {
+      name: 'Gen 3.0',
+      period: { vi: 'Benignity PTNK', en: 'Benignity PTNK', zh: 'Benignity PTNK' },
+      body: {
+        vi: 'Booklet Gen 3.0 nhắc đến workshop Solace (07/12/2024), 500 phần ăn yêu thương (29/12) và chuyến thăm Mái ấm Kim Chi lần 2 (29/03/2025).',
+        en: 'The Gen 3.0 booklet features the Solace workshop (7 Dec 2024), the 500 meals drive (29 Dec) and the second visit to Kim Chi shelter (29 Mar 2025).',
+        zh: 'Gen 3.0 招新手册介绍了 Solace 工作坊（2024 年 12 月 7 日）、500 份爱心餐（12 月 29 日）以及第二次探访 Kim Chi 之家（2025 年 3 月 29 日）。',
+      },
+      image: '',
+    },
+    {
+      name: 'Gen 4.0',
+      period: { vi: 'Ignisia PTNK · đổi tên', en: 'Ignisia PTNK · renamed', zh: 'Ignisia PTNK · 更名' },
+      body: {
+        vi: 'Câu lạc bộ đổi tên thành Ignisia PTNK. Booklet nhắc đến workshop Pinocchia, hỗ trợ đồng bào miền Trung và 300 suất ăn yêu thương những ngày cận Tết.',
+        en: 'The club was renamed Ignisia PTNK. The booklet features the Pinocchia workshop, support for people in Central Vietnam and 300 meals of love just before Tết.',
+        zh: '社团更名为 Ignisia PTNK。招新手册介绍了 Pinocchia 工作坊、援助越南中部同胞，以及春节前夕的 300 份爱心餐。',
+      },
+      image: '',
+    },
   ],
 
   join: {
-    title: { vi: 'Cùng thắp lửa với Ignisia', en: 'Light the flame with Ignisia', zh: '与 Ignisia 一起点燃火焰' },
+    title: { vi: 'Muốn đi cùng thì sao', en: 'Want to come along?', zh: '想一起同行吗？' },
     body: {
-      vi: 'Bạn muốn đóng góp, đồng hành hoặc tham gia câu lạc bộ? Nhắn cho chúng mình qua Fanpage hoặc email, mọi người sẽ phản hồi sớm nhất có thể.',
-      en: 'Want to donate, support us or join the club? Message us on our Fanpage or by email and we will reply as soon as we can.',
-      zh: '想捐赠、支持或加入社团吗？欢迎通过粉丝页或邮件联系我们，我们会尽快回复。',
+      vi: 'Mỗi nhiệm kỳ bọn mình mở đơn tuyển thành viên qua một form đăng ký, kèm mô tả công việc từng ban. Nếu bạn muốn góp một tia lửa, hãy theo dõi Fanpage và đăng ký khi đơn đang mở. Muốn đóng góp hoặc đồng hành theo cách khác thì nhắn cho bọn mình qua Fanpage hoặc email.',
+      en: 'Each term we open recruitment through a sign-up form, with a job description for every department. If you want to add a spark, follow our Fanpage and apply when recruitment is open. To donate or support us in another way, message us on our Fanpage or by email.',
+      zh: '每一届我们都会通过报名表招新，并附上各部门的工作说明。如果你想添一点火星，请关注我们的粉丝页，并在招新开放时报名。若想捐赠或以其他方式同行，欢迎通过粉丝页或邮件联系我们。',
     },
   },
 };

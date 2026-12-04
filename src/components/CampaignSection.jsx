@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
+import HeartButton from './HeartButton';
 
 const formatVND = (num) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
@@ -455,6 +456,7 @@ export default function CampaignSection({
                               : `Còn ${camp.daysLeft} ngày`}
                         </span>
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#FF6B2C]">
+                          <HeartButton type="campaign" id={camp.id} variant="chip" />
                           <MapPin className="h-3 w-3" />
                           {camp.location}
                         </span>

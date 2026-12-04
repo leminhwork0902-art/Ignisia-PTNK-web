@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
+  BookOpen,
   CalendarDays,
   CheckCheck,
   ChevronDown,
@@ -24,6 +25,7 @@ import {
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { useLanguage } from '../lib/i18n';
 import LanguageSwitcher from './LanguageSwitcher';
+import UserMenu from './UserMenu';
 
 const READ_NOTIFS_KEY = 'ignisia_ptnk_read_notifs_v1';
 
@@ -325,8 +327,16 @@ export default function Navbar({
     {
       key: 'club',
       label: t('nav.clubIgnisia'),
-      isActive: activePage === 'social' || activePage === 'about',
+      isActive: activePage === 'social' || activePage === 'about' || activePage === 'intro',
       items: [
+        {
+          label: 'Giới thiệu',
+          desc: 'Câu chuyện từ Benignity đến Ignisia',
+          href: '/gioi-thieu',
+          icon: BookOpen,
+          page: 'intro',
+          subTab: null,
+        },
         {
           label: t('nav.social'),
           desc: t('nav.socialDesc'),
@@ -613,24 +623,7 @@ export default function Navbar({
 
           {currentUser ? (
             <div className="hidden items-center gap-2 sm:flex">
-              <button
-                type="button"
-                onClick={onOpenSidePanel}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-2 pr-3.5 text-xs font-bold text-slate-800 hover:border-[#FF6B2C]"
-              >
-                {currentUser.avatarUrl ? (
-                  <img
-                    src={currentUser.avatarUrl}
-                    alt={`Ảnh đại diện ${currentUser.fullName}`}
-                    className="h-6 w-6 rounded-full object-cover"
-                  />
-                ) : (
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FF6B2C] text-[11px] font-extrabold text-white">
-                    {currentUser.fullName.charAt(0).toUpperCase()}
-                  </span>
-                )}
-                <span className="max-w-[120px] truncate">{currentUser.fullName}</span>
-              </button>
+              <UserMenu currentUser={currentUser} onNavigatePage={onNavigatePage} onLogout={onLogout} />
               <button
                 type="button"
                 onClick={onLogout}

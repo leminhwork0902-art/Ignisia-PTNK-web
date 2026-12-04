@@ -19,6 +19,7 @@ import {
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { useLanguage } from '../lib/i18n';
+import FeaturedCampaigns from './FeaturedCampaigns';
 
 const formatVND = (num) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
@@ -61,6 +62,8 @@ export default function HeroSection({
   campaignsCount = 0,
   transactionsCount = 0,
   membersCount = 0,
+  campaigns = [],
+  onSelectCampaign,
   onOpenDonate,
   onOpenSidePanel,
   onNavigatePage,
@@ -251,6 +254,14 @@ export default function HeroSection({
             </div>
           </div>
         </div>
+
+        {/* Chiến dịch nổi bật + ấn phẩm / workshop nổi bật (v2.0) */}
+        <FeaturedCampaigns
+          campaigns={campaigns}
+          onSelectCampaign={onSelectCampaign}
+          onOpenDonate={onOpenDonate}
+          onNavigatePage={onNavigatePage}
+        />
 
         {/* Realtime Transparency Metric Cards */}
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

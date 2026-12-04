@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, Flame, HandHeart, Mail, ShieldCheck, Users } from 'lucide-react';
-import { FacebookIcon } from './SocialIcons';
-import { INTRO, RECRUIT_FORM_URL } from '../data/introContent';
+import { FacebookIcon, InstagramIcon } from './SocialIcons';
+import { INTRO, RECRUIT_FORM_URL, RECRUIT_JD_URL } from '../data/introContent';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { safeHttpUrl } from '../lib/socialUtil';
@@ -16,6 +16,8 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
   const fb = safeHttpUrl(clubConfig.socials?.facebook) || 'https://www.facebook.com/ignisiaptnk';
   const email = String(clubConfig.socials?.email || 'ignisia@ptnk.edu.vn').trim();
   const recruit = safeHttpUrl(RECRUIT_FORM_URL);
+  const jd = safeHttpUrl(RECRUIT_JD_URL);
+  const ig = safeHttpUrl(clubConfig.socials?.instagram) || 'https://www.instagram.com/ignisia.ptnk_';
   const tr1 = INTRO.transition;
 
   return (
@@ -39,6 +41,32 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
         </div>
       </section>
 
+      {INTRO.who && (
+        <section aria-labelledby="intro-who">
+          <h2 id="intro-who" className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            {L(INTRO.who.title)}
+          </h2>
+          <div className="mt-4 grid gap-5 md:grid-cols-5">
+            {INTRO.who.image && (
+              <figure className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs md:col-span-2">
+                <img
+                  src={optimizeCloudinaryUrl(INTRO.who.image, 'f_auto,q_auto,w_900')}
+                  alt={L(INTRO.who.imageAlt)}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              </figure>
+            )}
+            <div className={`space-y-4 text-sm leading-relaxed text-slate-700 sm:text-base ${INTRO.who.image ? 'md:col-span-3' : 'md:col-span-5'}`}>
+              {INTRO.who.paragraphs.map((p, i) => (
+                <p key={i}>{L(p)}</p>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       <section aria-labelledby="intro-transition">
         <p className="text-xs font-bold uppercase tracking-wider text-[#FF6B2C]">{L(tr1.eyebrow)}</p>
         <h2 id="intro-transition" className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
@@ -59,6 +87,11 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
               </figcaption>
             )}
           </figure>
+        )}
+        {tr1.quote && (
+          <blockquote className="mt-5 rounded-2xl border-l-4 border-[#FF6B2C] bg-orange-50/60 px-5 py-3 text-sm font-semibold italic text-slate-700 sm:text-base">
+            {L(tr1.quote)}
+          </blockquote>
         )}
         <div className="mt-5 space-y-4 text-sm leading-relaxed text-slate-700 sm:text-base">
           {tr1.paragraphs.map((p, i) => (
@@ -93,6 +126,64 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
           </div>
         )}
       </section>
+
+      {INTRO.how && (
+        <section aria-labelledby="intro-how">
+          <h2 id="intro-how" className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            {L(INTRO.how.title)}
+          </h2>
+          <div className="mt-4 space-y-4 text-sm leading-relaxed text-slate-700 sm:text-base">
+            {INTRO.how.paragraphs.map((p, i) => (
+              <p key={i}>{L(p)}</p>
+            ))}
+          </div>
+          {INTRO.how.images?.some((x) => x.image) && (
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              {INTRO.how.images
+                .filter((x) => x.image)
+                .map((x, i) => (
+                  <img
+                    key={i}
+                    src={optimizeCloudinaryUrl(x.image, 'f_auto,q_auto,w_800')}
+                    alt={L(x.alt)}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-[4/3] w-full rounded-2xl border border-slate-200/80 object-cover"
+                  />
+                ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {Array.isArray(INTRO.activities) && INTRO.activities.length > 0 && (
+        <section aria-labelledby="intro-activities">
+          <h2 id="intro-activities" className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            {L(INTRO.activitiesTitle)}
+          </h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {INTRO.activities.map((a, i) => (
+              <article key={i} className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
+                {a.image && (
+                  <img
+                    src={optimizeCloudinaryUrl(a.image, 'f_auto,q_auto,w_800')}
+                    alt={L(a.title)}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-[16/10] w-full object-cover"
+                  />
+                )}
+                <div className="p-5">
+                  {L(a.date) && <p className="text-[11px] font-bold uppercase tracking-wider text-[#FF6B2C]">{L(a.date)}</p>}
+                  <h3 className="mt-1 text-base font-extrabold text-slate-900">{L(a.title)}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">{L(a.body)}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+          {INTRO.activitiesNote && <p className="mt-4 text-xs italic text-slate-500 sm:text-sm">{L(INTRO.activitiesNote)}</p>}
+        </section>
+      )}
 
       <section className="grid gap-4 sm:grid-cols-3">
         {INTRO.pillars.map((p, i) => {
@@ -168,6 +259,16 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           )}
+          {jd && (
+            <a
+              href={jd}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/25"
+            >
+              {tr('Mô tả công việc', 'Job descriptions', '工作说明')}
+            </a>
+          )}
           <a
             href={fb}
             target="_blank"
@@ -176,6 +277,15 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
           >
             <FacebookIcon className="h-3.5 w-3.5" />
             Fanpage
+          </a>
+          <a
+            href={ig}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/70 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/10"
+          >
+            <InstagramIcon className="h-3.5 w-3.5" />
+            Instagram
           </a>
           {email && (
             <a

@@ -1,0 +1,9 @@
+BẢN CẬP NHẬT (6 file). Giải nén vào thư mục gốc dự án, khi hỏi "đã có file cùng tên" thì chọn "Thay thế tất cả" (Replace all). Không cần chạy lại apply-v2.mjs.
+
+Các file:
+- src/components/IntroPage.jsx: thêm các mục Bọn mình là ai, Bọn mình muốn làm việc thế nào, Những việc đã làm, câu trích, nút Instagram và Job description.
+- src/data/introContent.js: nội dung trang Giới thiệu (3 ngôn ngữ).
+- src/components/ProfileForms.jsx: trang Ủng hộ của tôi dạng bảng có tìm kiếm, lọc, phân trang.
+- src/components/FeaturedCampaigns.jsx: hiện khung khi chưa có chiến dịch.
+- public/images/intro/benignity-6.jpg: ảnh cupcake (phải nằm trong thư mục intro).
+- HUONG_DAN.md: hướng dẫn cập nhật.

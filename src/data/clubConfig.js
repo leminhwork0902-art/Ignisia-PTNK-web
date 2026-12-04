@@ -28,6 +28,9 @@ export const CLUB_CONFIG = {
   socials: {
     facebook: 'https://www.facebook.com/ignisiaptnk',
     tiktok: 'https://www.tiktok.com/@ignisia.ptnk_',
+    instagram: 'https://www.instagram.com/ignisia.ptnk_',
+    instagramHandmade: 'https://www.instagram.com/ignisia.handmade_',
+    email: 'ignisia@ptnk.edu.vn',
   },
   charityLocations: [
     {

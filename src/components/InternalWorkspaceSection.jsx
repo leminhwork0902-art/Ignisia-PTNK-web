@@ -50,6 +50,7 @@ import { formatVnHm, getTodayVn } from '../lib/time';
 
 import { safeEmbedUrl, safeUrl } from '../lib/safeUrl';
 import { translateNow } from '../lib/i18n';
+import CommentThread, { CommentCountLabel } from './CommentThread';
 const STATUS_META = {
   todo: {
     label: 'Cần làm',
@@ -1019,7 +1020,7 @@ export default function InternalWorkspaceSection({
                       <div className="border-t border-slate-100 px-4 py-2.5 sm:px-5">
                         <div className="flex items-center justify-between text-[11px] text-slate-500">
                           <span>{likesArr.length} lượt thả tim</span>
-                          <span>{commentsArr.length} bình luận</span>
+                          <CommentCountLabel type="internal_post" id={post.id} legacyCount={commentsArr.length} />
                         </div>
 
                         <div className="mt-2 grid grid-cols-2 gap-2 border-t border-slate-100 pt-2">
@@ -1041,48 +1042,15 @@ export default function InternalWorkspaceSection({
                           </div>
                         </div>
 
-                        {/* Danh sách bình luận */}
-                        {commentsArr.length > 0 && (
-                          <div className="mt-2.5 max-h-32 space-y-1.5 overflow-y-auto border-t border-slate-100 pt-2">
-                            {commentsArr.map((cmt) => (
-                              <div
-                                key={cmt.id}
-                                className="rounded-2xl bg-slate-50 px-3 py-1.5 text-xs"
-                              >
-                                <span className="font-extrabold text-slate-800">{cmt.author}: </span>
-                                <span className="text-slate-600">{cmt.text}</span>
-                                <span className="ml-1.5 text-[10px] text-slate-400">
-                                  {cmt.createdAt}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        <form
-                          onSubmit={(e) => handleAddPostComment(e, post)}
-                          className="mt-2.5 flex items-center gap-2"
-                        >
-                          <input
-                            type="text"
-                            value={commentDrafts[post.id] || ''}
-                            onChange={(e) =>
-                              setCommentDrafts((prev) => ({
-                                ...prev,
-                                [post.id]: e.target.value,
-                              }))
-                            }
-                            placeholder="Viết bình luận..."
-                            className="flex-1 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs outline-none focus:border-[#FF6B2C] focus:bg-white"
+                        {/* Bình luận kiểu Facebook (v2.0): lưu ở Supabase, có phản hồi, thả tim, ảnh */}
+                        <div className="mt-2.5 border-t border-slate-100 pt-2.5">
+                          <CommentThread
+                            targetType="internal_post"
+                            targetId={post.id}
+                            legacyComments={commentsArr}
+                            compact
                           />
-                          <button
-                            type="submit"
-                            className="rounded-full bg-[#FF6B2C] p-1.5 text-white transition hover:bg-[#e85a1d]"
-                            title="Gửi bình luận"
-                          >
-                            <Send className="h-3.5 w-3.5" />
-                          </button>
-                        </form>
+                        </div>
                       </div>
                     </article>
                   );

@@ -32,6 +32,7 @@ import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { csvLabels, downloadCsv } from '../lib/csv';
 import { useLanguage } from '../lib/i18n';
 import { safeUrl } from '../lib/safeUrl';
+import CampaignEngagement from './CampaignEngagement';
 
 const formatVND = (num) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
@@ -856,6 +857,7 @@ export default function CampaignDetailModal({
                 </div>
               )}
             </div>
+          <CampaignEngagement campaign={campaign} />
           </div>
 
           {/* CỘT PHẢI */}

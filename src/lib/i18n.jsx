@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { EXTRA_AUTO_PHRASES } from './i18nV2';
 
 const STORAGE_KEY = 'ignisia_ptnk_lang_v1';
 
@@ -3162,7 +3163,7 @@ const AUTO_PHRASES = {
 };
 
 const NORMALIZED_PHRASE_MAP = new Map(
-  Object.entries(AUTO_PHRASES).map(([vi, translations]) => [
+  Object.entries({ ...AUTO_PHRASES, ...EXTRA_AUTO_PHRASES }).map(([vi, translations]) => [
     vi.replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().toLowerCase(),
     translations,
   ])

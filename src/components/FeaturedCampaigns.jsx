@@ -56,7 +56,35 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
     return () => clearInterval(timer);
   }, [count, paused]);
 
-  if (campaigns.length === 0) return null;
+  if (campaigns.length === 0) {
+    // Chưa có chiến dịch nào: vẫn hiện khung để người xem biết mục này tồn tại.
+    return (
+      <div className="mt-10">
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+            {tr('Chiến dịch nổi bật', 'Featured campaigns', '精选项目')}
+          </h2>
+          <button
+            type="button"
+            onClick={() => onNavigatePage && onNavigatePage('campaigns', 'list')}
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-[#FF6B2C]"
+          >
+            <span>{tr('Xem tất cả', 'View all', '查看全部')}</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="mt-4 rounded-3xl border border-dashed border-slate-200 bg-white/70 px-6 py-10 text-center">
+          <p className="text-sm text-slate-500">
+            {tr(
+              'Chưa có chiến dịch nào. Chiến dịch nổi bật sẽ hiện ở đây ngay khi có chiến dịch được đăng.',
+              'No campaigns yet. Featured campaigns will appear here as soon as one is published.',
+              '暂无项目。有项目发布后，精选项目会显示在这里。'
+            )}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const go = (delta) => setIndex((i) => (i + delta + count) % count);
   const current = slides[index];

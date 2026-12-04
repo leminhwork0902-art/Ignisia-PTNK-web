@@ -14,6 +14,11 @@ import {
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { checkIsAdminEmail, isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import { useEscapeKey } from '../lib/useEscapeKey';
+import AuthOtpStep from './AuthOtpStep';
+import AuthWelcomeStep from './AuthWelcomeStep';
+import { otpErrorMessage, passwordStepOfLogin } from '../lib/authOtp';
+import { goToPath } from '../lib/profileApi';
+import { useTr } from '../lib/tr';
 
 const LOCAL_USERS_KEY = 'ignisia_ptnk_local_users_v1';
 // Đăng nhập cục bộ (không qua Supabase) chỉ dùng khi chạy `npm run dev`. Bản triển khai thật không có đường này.
@@ -123,6 +128,7 @@ export default function AuthModal({
   onAuthSuccess,
 }) {
   useEscapeKey(onClose);
+  const tr = useTr();
   const [mode, setMode] = useState(initialMode);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -137,12 +143,15 @@ export default function AuthModal({
   const [phoneOrUnit, setPhoneOrUnit] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [otpStage, setOtpStage] = useState(null); // null | 'otp' | 'welcome'
+  const [welcomeUser, setWelcomeUser] = useState(null);
 
   useEffect(() => {
     setMode(initialMode || 'login');
     setError('');
     setNotice('');
     setShowPassword(false);
+    setOtpStage(null);
   }, [initialMode, isOpen]);
 
   if (!isOpen) return null;
@@ -178,11 +187,22 @@ export default function AuthModal({
     setLoading(true);
     try {
       if (isSupabaseConfigured && supabase) {
-        const { data, error: signInErr } = await supabase.auth.signInWithPassword({
+        const { data, error: signInErr } = await passwordStepOfLogin({
           email: loginEmail.trim(),
           password: loginPassword,
         });
-        if (signInErr) throw signInErr;
+        if (signInErr) {
+          if (signInErr.message === 'otp_send_failed' || signInErr.message === 'otp_rate_limited') {
+            setError(otpErrorMessage(signInErr, tr));
+            return;
+          }
+          throw signInErr;
+        }
+        // Bước 2/2: đã gửi mã OTP về email, chuyển sang màn nhập mã.
+        if (data?.otpSent) {
+          setOtpStage('otp');
+          return;
+        }
         const u = data.user;
         const userProfile = {
           id: u.id,
@@ -456,7 +476,33 @@ export default function AuthModal({
               </div>
             )}
 
-            {mode === 'login' && (
+            {otpStage === 'otp' && (
+              <AuthOtpStep
+                email={loginEmail.trim()}
+                onVerified={(verifiedUser) => {
+                  setWelcomeUser(verifiedUser);
+                  setError('');
+                  setOtpStage('welcome');
+                }}
+                onBack={() => {
+                  setError('');
+                  setOtpStage(null);
+                }}
+              />
+            )}
+
+            {otpStage === 'welcome' && (
+              <AuthWelcomeStep
+                user={welcomeUser}
+                onEditProfile={() => {
+                  onAuthSuccess(welcomeUser, false);
+                  setTimeout(() => goToPath('/chinh-sua-ho-so'), 0);
+                }}
+                onSkip={() => onAuthSuccess(welcomeUser, redirectToCreate)}
+              />
+            )}
+
+            {mode === 'login' && !otpStage && (
               <form onSubmit={handleEmailLogin} className="mt-5 space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700">Email</label>

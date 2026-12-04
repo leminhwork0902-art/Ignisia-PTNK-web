@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Camera, Check, Copy, HandHeart, Loader2 } from 'lucide-react';
+import { Camera, Check, Copy, HandHeart, Loader2, PartyPopper, Search } from 'lucide-react';
 import Avatar from './Avatar';
 import { uploadImageToCloudinary } from '../lib/cloudinary';
-import { txBelongsToDonor, txMatchesCampaign } from '../lib/engagement';
+import { foldText, txBelongsToDonor, txMatchesCampaign } from '../lib/engagement';
+import { isCampaignEnded } from './CampaignSection';
 import { isLoginOtpEnabled } from '../lib/authOtp';
 import { profileErrorMessage, saveMyProfile, setMyUsername } from '../lib/profileApi';
 import { supabase } from '../lib/supabaseClient';
@@ -378,8 +379,45 @@ export function useMyDonations(profile, transactions, campaigns) {
 export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNavigatePage }) {
   const tr = useTr();
   const [copied, setCopied] = useState(false);
-  const { list, total } = useMyDonations(profile, transactions, campaigns);
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState('all');
+  const [page, setPage] = useState(1);
+  const { list, total, campaignCount } = useMyDonations(profile, transactions, campaigns);
   const code = profile?.donor_code || '';
+  const generalName = tr('Quỹ chung IGNISIA', 'IGNISIA general fund', 'IGNISIA 公共基金');
+
+  // Gom các khoản ủng hộ theo chiến dịch (mỗi dòng bảng = một chiến dịch).
+  const rows = useMemo(() => {
+    const map = new Map();
+    for (const { tx, campaign } of list) {
+      const key = campaign ? `c:${campaign.id}` : 'general';
+      const cur = map.get(key) || { key, campaign, count: 0, sum: 0, last: '' };
+      cur.count += 1;
+      cur.sum += Number(tx.amount) || 0;
+      if (String(tx.date || '') > cur.last) cur.last = String(tx.date || '');
+      map.set(key, cur);
+    }
+    return [...map.values()].sort((a, b) => b.last.localeCompare(a.last));
+  }, [list]);
+
+  const filtered = useMemo(() => {
+    const needle = foldText(q);
+    return rows.filter((r) => {
+      const title = r.campaign?.title || generalName;
+      if (needle && !foldText(title).includes(needle)) return false;
+      if (status !== 'all') {
+        if (!r.campaign) return false;
+        const ended = isCampaignEnded(r.campaign);
+        if ((status === 'active' && ended) || (status === 'ended' && !ended)) return false;
+      }
+      return true;
+    });
+  }, [rows, q, status, generalName]);
+
+  const PAGE_SIZE = 10;
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const curPage = Math.min(page, pages);
+  const pageRows = filtered.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE);
 
   const copy = async () => {
     try {
@@ -395,14 +433,20 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
       <h2 className="text-xl font-extrabold text-slate-900">{tr('Ủng hộ của tôi', 'My donations', '我的捐赠')}</h2>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-3xl bg-gradient-to-br from-[#FFA24C] to-[#FF7B39] p-5 text-white sm:col-span-2">
-          <p className="text-xs font-semibold opacity-90">{tr('Đã ủng hộ và đồng hành', 'Donated and walked with us', '已捐赠并同行')}</p>
-          <p className="mt-1 text-3xl font-extrabold tabular-nums">{formatVnd(total)}</p>
-        </div>
-        <div className="rounded-3xl border border-orange-100 bg-orange-50/60 p-5">
-          <p className="text-3xl font-extrabold tabular-nums text-slate-900">{list.length}</p>
-          <p className="text-xs text-slate-500">{tr('lượt ủng hộ', 'donations', '次捐赠')}</p>
+      <div className="rounded-3xl bg-gradient-to-br from-[#FFE3CF] to-[#FFD2B3] p-5">
+        <p className="text-sm font-extrabold text-slate-900">{tr('Đã ủng hộ và đồng hành', 'Donated and walked with us', '已捐赠并同行')}</p>
+        <p className="mt-1 text-3xl font-extrabold tabular-nums text-[#F2561D]">{formatVnd(total)}</p>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="rounded-2xl bg-white/70 p-4">
+            <HandHeart className="h-5 w-5 text-[#FF6B2C]" aria-hidden="true" />
+            <p className="mt-2 text-xl font-extrabold tabular-nums text-slate-900">{list.length}</p>
+            <p className="text-xs text-slate-600">{tr('Lượt ủng hộ', 'Donations', '捐赠次数')}</p>
+          </div>
+          <div className="rounded-2xl bg-white/70 p-4">
+            <PartyPopper className="h-5 w-5 text-[#FF6B2C]" aria-hidden="true" />
+            <p className="mt-2 text-xl font-extrabold tabular-nums text-slate-900">{campaignCount}</p>
+            <p className="text-xs text-slate-600">{tr('Chiến dịch', 'Campaigns', '项目')}</p>
+          </div>
         </div>
       </div>
 
@@ -429,35 +473,94 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
         </button>
       </div>
 
-      {list.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-10 text-center">
-          <p className="text-sm text-slate-500">
-            {tr('Chưa có khoản ủng hộ nào được ghi nhận cho bạn.', 'No donations have been recorded for you yet.', '暂时没有记录到您的捐赠。')}
-          </p>
-          <button
-            type="button"
-            onClick={() => onOpenDonate && onOpenDonate(null)}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#FF6B2C] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#e85a1d]"
+      <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+            aria-label={tr('Trạng thái', 'Status', '状态')}
+            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-[#FF6B2C]"
           >
-            <HandHeart className="h-4 w-4" aria-hidden="true" />
-            {tr('Ủng hộ ngay', 'Donate now', '立即捐赠')}
-          </button>
+            <option value="all">{tr('Trạng thái: tất cả', 'Status: all', '状态：全部')}</option>
+            <option value="active">{tr('Đang diễn ra', 'Ongoing', '进行中')}</option>
+            <option value="ended">{tr('Đã kết thúc', 'Ended', '已结束')}</option>
+          </select>
+          <div className="relative min-w-[160px] flex-1">
+            <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FF6B2C]" aria-hidden="true" />
+            <input
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              placeholder={tr('Tìm kiếm', 'Search', '搜索')}
+              aria-label={tr('Tìm kiếm', 'Search', '搜索')}
+              className="w-full rounded-full border border-slate-200 bg-white py-2 pl-4 pr-10 text-xs text-slate-800 outline-none focus:border-[#FF6B2C]"
+            />
+          </div>
         </div>
-      ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white">
-          {list.map(({ tx, campaign }) => (
-            <li key={tx.id} className="flex items-center justify-between gap-3 px-5 py-4">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-900">{campaign?.title || tx.campaign || tr('Quỹ chung IGNISIA', 'IGNISIA general fund', 'IGNISIA 公共基金')}</p>
-                <p className="truncate text-xs text-slate-500">
-                  {tx.date} · {tx.note}
-                </p>
-              </div>
-              <p className="shrink-0 text-sm font-extrabold tabular-nums text-emerald-600">+{formatVnd(tx.amount)}</p>
-            </li>
-          ))}
-        </ul>
-      )}
+
+        {filtered.length === 0 ? (
+          <div className="px-4 py-12 text-center">
+            <p className="text-sm text-slate-500">
+              {list.length === 0
+                ? tr('Chưa có khoản ủng hộ nào được ghi nhận cho bạn.', 'No donations have been recorded for you yet.', '暂时没有记录到您的捐赠。')
+                : tr('Không có kết quả phù hợp', 'No matching results', '没有符合条件的结果')}
+            </p>
+            {list.length === 0 && (
+              <button
+                type="button"
+                onClick={() => onOpenDonate && onOpenDonate(null)}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#FF6B2C] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#e85a1d]"
+              >
+                <HandHeart className="h-4 w-4" aria-hidden="true" />
+                {tr('Ủng hộ ngay', 'Donate now', '立即捐赠')}
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 text-xs font-extrabold text-slate-900">
+                  <th className="px-2 py-3">{tr('Chiến dịch', 'Campaign', '项目')}</th>
+                  <th className="px-2 py-3">{tr('Số lượt ủng hộ', 'Donations', '捐赠次数')}</th>
+                  <th className="px-2 py-3">{tr('Mục tiêu', 'Goal', '目标')}</th>
+                  <th className="px-2 py-3">{tr('Đã đạt được', 'Raised', '已筹得')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {pageRows.map((r) => (
+                  <tr key={r.key}>
+                    <td className="px-2 py-3 font-bold text-slate-900">{r.campaign?.title || generalName}</td>
+                    <td className="px-2 py-3 tabular-nums">
+                      {r.count}
+                      <span className="ml-1.5 text-xs font-semibold text-emerald-600">+{formatVnd(r.sum)}</span>
+                    </td>
+                    <td className="px-2 py-3 tabular-nums text-slate-600">{r.campaign?.goal ? formatVnd(r.campaign.goal) : '—'}</td>
+                    <td className="px-2 py-3 tabular-nums text-slate-600">{r.campaign ? formatVnd(r.campaign.raised || 0) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {filtered.length > PAGE_SIZE && (
+          <div className="mt-3 flex items-center justify-end gap-3 text-xs text-slate-500">
+            <span className="tabular-nums">{curPage}/{pages}</span>
+            <button type="button" disabled={curPage <= 1} onClick={() => setPage(curPage - 1)} className="font-semibold hover:text-[#FF6B2C] disabled:opacity-40">
+              {tr('Trang trước', 'Previous', '上一页')}
+            </button>
+            <button type="button" disabled={curPage >= pages} onClick={() => setPage(curPage + 1)} className="font-semibold hover:text-[#FF6B2C] disabled:opacity-40">
+              {tr('Trang sau', 'Next', '下一页')}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

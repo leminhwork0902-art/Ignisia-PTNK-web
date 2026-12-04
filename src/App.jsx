@@ -12,6 +12,7 @@ import { CLUB_CONFIG } from './data/clubConfig';
 import { MOCK_TRANSACTIONS } from './data/mockTransactions';
 import { formatVnTime, getCampaignDaysLeft, useVnToday } from './lib/time';
 import { translateNow } from './lib/i18n';
+import { OPEN_AUTH_EVENT, applySupportCount, setEngagementUser } from './lib/engagement';
 import { INITIAL_CAMPAIGNS } from './data/campaigns';
 import { INITIAL_ORG_MEMBERS } from './data/orgMembers';
 import { INITIAL_CLUB_SCHEDULE } from './data/clubSchedule';
@@ -28,7 +29,9 @@ import {
 
 const loadStatementSection = () => import('./components/StatementSection');
 const StatementSection = lazy(loadStatementSection);
-const SocialFeedSection = lazy(() => import('./components/SocialFeedSection'));
+const SocialFeedSection = lazy(() => import('./components/SocialFeedV2'));
+const IntroPage = lazy(() => import('./components/IntroPage'));
+const ProfilePage = lazy(() => import('./components/ProfilePage'));
 const AboutOrgPage = lazy(() => import('./components/AboutOrgPage'));
 const InternalWorkspaceSection = lazy(() => import('./components/InternalWorkspaceSection'));
 const CampaignDetailModal = lazy(() => import('./components/CampaignDetailModal'));
@@ -58,6 +61,11 @@ const PATH_TO_ROUTE = {
   '/mang-xa-hoi': { page: 'social', subTab: 'list' },
   '/ve-ignisia': { page: 'about', subTab: 'list' },
   '/noi-bo': { page: 'internal', subTab: 'all' },
+  '/gioi-thieu': { page: 'intro', subTab: 'list' },
+  '/trang-ca-nhan': { page: 'profile', subTab: 'self' },
+  '/chinh-sua-ho-so': { page: 'profileedit', subTab: 'list' },
+  '/cai-dat-tai-khoan': { page: 'account', subTab: 'list' },
+  '/ung-ho-cua-toi': { page: 'mysupport', subTab: 'list' },
 };
 
 const LEGACY_HASH_TO_PATH = {
@@ -77,6 +85,11 @@ const PAGE_TITLES = {
   social: 'Bảng tin và hoạt động',
   about: 'Tổ chức và nhân sự',
   internal: 'Không gian nội bộ',
+  intro: 'Giới thiệu',
+  profile: 'Trang cá nhân',
+  profileedit: 'Chỉnh sửa thông tin cá nhân',
+  account: 'Cài đặt tài khoản',
+  mysupport: 'Ủng hộ của tôi',
 };
 
 const PAGE_SEO_META = {
@@ -128,6 +141,36 @@ const PAGE_SEO_META = {
     description: 'Khu vực điều phối công việc dành cho thành viên IGNISIA PTNK.',
     noindex: true,
   },
+  intro: {
+    path: '/gioi-thieu',
+    title: 'Giới thiệu | IGNISIA PTNK',
+    description:
+      'Câu chuyện từ Benignity đến Ignisia, sứ mệnh và các ban của câu lạc bộ thiện nguyện IGNISIA PTNK.',
+  },
+  profile: {
+    path: '/trang-ca-nhan',
+    title: 'Trang cá nhân | IGNISIA PTNK',
+    description: 'Trang cá nhân của thành viên và nhà hảo tâm IGNISIA PTNK.',
+    noindex: true,
+  },
+  profileedit: {
+    path: '/chinh-sua-ho-so',
+    title: 'Chỉnh sửa thông tin cá nhân | IGNISIA PTNK',
+    description: 'Cập nhật thông tin cá nhân.',
+    noindex: true,
+  },
+  account: {
+    path: '/cai-dat-tai-khoan',
+    title: 'Cài đặt tài khoản | IGNISIA PTNK',
+    description: 'Cài đặt tài khoản.',
+    noindex: true,
+  },
+  mysupport: {
+    path: '/ung-ho-cua-toi',
+    title: 'Ủng hộ của tôi | IGNISIA PTNK',
+    description: 'Các khoản ủng hộ của bạn.',
+    noindex: true,
+  },
 };
 
 function toCampaignSlug(camp) {
@@ -154,6 +197,9 @@ function parseLocationRoute() {
   if (normalizedPath.startsWith('/chien-dich/')) {
     const slug = decodeURIComponent(normalizedPath.slice('/chien-dich/'.length)).trim();
     return { page: 'campaigns', subTab: 'list', campaignSlug: slug || null };
+  }
+  if (normalizedPath.startsWith('/u/')) {
+    return { page: 'profile', subTab: 'view', campaignSlug: null };
   }
   const matched = PATH_TO_ROUTE[normalizedPath] || PATH_TO_ROUTE['/'];
   return { ...matched, campaignSlug: null };
@@ -376,10 +422,11 @@ export default function App() {
     return rawCampaigns.map((camp) => {
       const merged = { ...(detailsMap[camp.id] || {}), ...camp };
       // Có ngày kết thúc thì tính số ngày còn lại theo giờ Việt Nam, không có thì giữ daysLeft đã lưu.
-      return merged.endDate ? { ...merged, daysLeft: getCampaignDaysLeft(merged) } : merged;
+      const counted = applySupportCount(merged, transactions);
+      return counted.endDate ? { ...counted, daysLeft: getCampaignDaysLeft(counted) } : counted;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rawCampaigns, clubConfig.campaignDetailsById, todayVn]);
+  }, [rawCampaigns, clubConfig.campaignDetailsById, todayVn, transactions]);
 
   const selectedCampaignDetail = useMemo(
     () => campaigns.find((c) => c.id === selectedCampaignId) || null,
@@ -484,6 +531,18 @@ export default function App() {
       window.history.pushState(null, '', nextPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  // v2.0: cho bình luận / thả tim biết ai đang đăng nhập, và cho phép mở cửa sổ đăng nhập từ bất kỳ đâu.
+  useEffect(() => {
+    setEngagementUser(currentUser);
+  }, [currentUser]);
+
+  useEffect(() => {
+    const onOpenAuth = (e) =>
+      setAuthModal({ open: true, mode: e.detail?.mode || 'login', redirectToCreate: false });
+    window.addEventListener(OPEN_AUTH_EVENT, onOpenAuth);
+    return () => window.removeEventListener(OPEN_AUTH_EVENT, onOpenAuth);
   }, []);
 
   const openScheduleTab = useCallback(() => {
@@ -1304,6 +1363,8 @@ export default function App() {
               campaignsCount={campaigns.length}
               transactionsCount={transactions.length}
               membersCount={visiblePublicMembers.length}
+              campaigns={campaigns}
+              onSelectCampaign={handleOpenCampaignDetail}
               onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
               onOpenSidePanel={() => setSidePanelOpen(true)}
               onNavigatePage={navigateToPage}
@@ -1471,6 +1532,37 @@ export default function App() {
               onAddMember={() => setMemberEditorModal({ open: true, member: null })}
               onEditMember={(member) => setMemberEditorModal({ open: true, member })}
               onDeleteMember={handleDeleteMember}
+            />
+          </Suspense>
+        )}
+
+        {activePage === 'intro' && (
+          <div>
+            <SubPageClubHeader
+              clubConfig={clubConfig}
+              sectionLabel="Giới thiệu câu lạc bộ"
+              sectionSubtitle="Câu chuyện, sứ mệnh và những con người của IGNISIA PTNK"
+            />
+            <Suspense fallback={<PageSectionSkeleton />}>
+              <IntroPage
+                clubConfig={clubConfig}
+                onNavigatePage={navigateToPage}
+                onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
+              />
+            </Suspense>
+          </div>
+        )}
+
+        {['profile', 'profileedit', 'account', 'mysupport'].includes(activePage) && (
+          <Suspense fallback={<PageSectionSkeleton />}>
+            <ProfilePage
+              view={activePage}
+              currentUser={currentUser}
+              clubConfig={clubConfig}
+              transactions={transactions}
+              campaigns={campaigns}
+              onNavigatePage={navigateToPage}
+              onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
             />
           </Suspense>
         )}

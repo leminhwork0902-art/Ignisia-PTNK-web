@@ -15,6 +15,7 @@ import { getVnYear } from '../lib/time';
 
 import { safeUrl } from '../lib/safeUrl';
 import { useEscapeKey } from '../lib/useEscapeKey';
+import { FacebookIcon, FooterContactLinks, TikTokIcon } from './SocialIcons';
 export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage }) {
   const [policyModalTab, setPolicyModalTab] = useState(null);
   useEscapeKey(() => setPolicyModalTab(null), Boolean(policyModalTab));
@@ -135,6 +136,7 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage }) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
                   >
+                    <FacebookIcon className="h-3.5 w-3.5" />
                     <span>Facebook</span>
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
@@ -146,10 +148,12 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage }) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
                   >
+                    <TikTokIcon className="h-3.5 w-3.5" />
                     <span>TikTok</span>
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 )}
+                <FooterContactLinks clubConfig={clubConfig} />
               </div>
             </div>
           </div>

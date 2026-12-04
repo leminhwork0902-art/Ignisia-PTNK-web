@@ -86,6 +86,9 @@
     },
     "api/sync-statement.js": {
       "maxDuration": 30
+    },
+    "api/extract-social.js": {
+      "maxDuration": 30
     }
   }
 }
