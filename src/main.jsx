@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { LanguageProvider } from './lib/i18n.jsx';
 import './index.css';
 
@@ -12,10 +13,26 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   });
 }
 
+// Ảnh bị lỗi (link hỏng, Cloudinary tạm lỗi) thì thay bằng logo câu lạc bộ, mỗi ảnh chỉ thử một lần.
+document.addEventListener(
+  'error',
+  (event) => {
+    const el = event.target;
+    if (!(el instanceof HTMLImageElement)) return;
+    if (el.dataset.fallbackApplied === '1') return;
+    if (/qr-momo/.test(el.currentSrc || el.src)) return; // không thay mã QR bằng ảnh khác
+    el.dataset.fallbackApplied = '1';
+    el.src = '/images/logo-ignisia.jpg';
+  },
+  true
+);
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <LanguageProvider>
-      <App />
-    </LanguageProvider>
+    <ErrorBoundary>
+      <LanguageProvider>
+        <App />
+      </LanguageProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 );

@@ -135,9 +135,12 @@ export default function CampaignSection({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#FF6B2C]">
+              Hoạt động gây quỹ công khai
+            </span>
+            <h2 className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
               {sectionTab === 'merch_workshop'
-                ? 'Ấn phẩm và workshop gây quỹ'
+                ? 'Ấn phẩm & Workshop gây quỹ IGNISIA'
                 : 'Các dự án thiện nguyện của IGNISIA PTNK'}
             </h2>
           </div>
@@ -146,7 +149,7 @@ export default function CampaignSection({
               <button
                 type="button"
                 onClick={onOpenCreate}
-                className="inline-flex items-center gap-1.5 rounded-md bg-ember px-4 py-2 text-xs font-bold text-white hover:bg-ember-hover"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF6B2C] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#e85a1d]"
               >
                 <Plus className="h-4 w-4" />
                 <span>Tạo dự án / Workshop / Merch</span>
@@ -155,13 +158,13 @@ export default function CampaignSection({
                 <button
                   type="button"
                   onClick={handleExportCode}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
                   title="Sao chép mã nguồn để dán vào src/data/campaigns.js"
                 >
                   {copiedCode ? (
-                    <Check className="h-3.5 w-3.5 text-moss-600" />
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
                   ) : (
-                    <Code2 className="h-3.5 w-3.5 text-ember" />
+                    <Code2 className="h-3.5 w-3.5 text-[#FF6B2C]" />
                   )}
                   <span>{copiedCode ? 'Đã chép campaigns.js' : 'Xuất code campaigns.js'}</span>
                 </button>
@@ -171,14 +174,14 @@ export default function CampaignSection({
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
-          <div className="inline-flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-white p-1.5">
+          <div className="inline-flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xs">
             <button
               type="button"
               onClick={() => setSectionTab('project')}
-              className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
                 sectionTab === 'project'
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-ember'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#FF6B2C]'
               }`}
             >
               <Heart className="h-3.5 w-3.5" />
@@ -187,14 +190,14 @@ export default function CampaignSection({
             <button
               type="button"
               onClick={() => setSectionTab('merch_workshop')}
-              className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
                 sectionTab === 'merch_workshop'
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-ember'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#FF6B2C]'
               }`}
             >
               <ShoppingBag className="h-3.5 w-3.5" />
-              <span>Ấn phẩm và workshop ({merchWorkshopCount})</span>
+              <span>Ấn phẩm &amp; Workshop ({merchWorkshopCount})</span>
             </button>
           </div>
 
@@ -214,10 +217,10 @@ export default function CampaignSection({
                 key={st.id}
                 type="button"
                 onClick={() => setStatusFilter(st.id)}
-                className={`rounded-md px-3.5 py-1.5 text-xs font-bold transition ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   statusFilter === st.id
-                    ? 'bg-ember text-white'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:border-ember hover:text-ember'
+                    ? 'bg-[#FF6B2C] text-white shadow-2xs'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:border-[#FF6B2C] hover:text-[#FF6B2C]'
                 }`}
               >
                 {st.label}
@@ -233,9 +236,9 @@ export default function CampaignSection({
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCat(cat)}
-                className={`rounded-md px-3 py-1 text-[11px] font-bold transition ${
+                className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
                   selectedCat === cat
-                    ? 'bg-ember-100 text-ember'
+                    ? 'bg-orange-100 text-[#FF6B2C]'
                     : 'bg-white text-slate-500 hover:bg-slate-100'
                 }`}
               >
@@ -246,30 +249,37 @@ export default function CampaignSection({
         )}
 
         {filtered.length === 0 ? (
-          <div className="mt-8 rounded-lg border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-            <h3 className="text-base font-bold text-ink">
+          <div className="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#FF6B2C]">
+              {sectionTab === 'merch_workshop' ? (
+                <ShoppingBag className="h-6 w-6" />
+              ) : (
+                <Heart className="h-6 w-6" />
+              )}
+            </div>
+            <h3 className="mt-4 text-base font-extrabold text-slate-900">
               {sectionTab === 'merch_workshop'
-                ? 'Chưa có đợt ấn phẩm hoặc workshop nào trong mục này'
+                ? 'Chưa có đợt Ấn phẩm hoặc Workshop nào trong mục này'
                 : 'Chưa có dự án gây quỹ nào trong mục này'}
             </h3>
-            <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-soft">
-              Các hoạt động chính thức sẽ được Ban Điều Hành cập nhật tại đây. Trong lúc chờ, bạn
-              vẫn có thể ủng hộ Quỹ chung IGNISIA qua VietQR.
+            <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500">
+              Toàn bộ hoạt động chính thức sẽ được Ban Điều Hành &amp; Ban Dev IGNISIA PTNK cập
+              nhật tại đây. Bạn vẫn có thể ủng hộ trực tiếp vào Quỹ chung IGNISIA qua VietQR.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={() => onOpenDonate(null)}
-                className="inline-flex items-center gap-2 rounded-md bg-ember px-5 py-2.5 text-sm font-bold text-white hover:bg-ember-hover"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#FF6B2C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#e85a1d]"
               >
-                <Heart className="h-4 w-4" />
+                <Heart className="h-4 w-4 fill-white" />
                 <span>Ủng hộ Quỹ chung IGNISIA</span>
               </button>
               {isAdmin ? (
                 <button
                   type="button"
                   onClick={onOpenCreate}
-                  className="inline-flex items-center gap-2 rounded-md border border-ember bg-ember-50 px-5 py-2.5 text-sm font-bold text-ember hover:bg-ember-100"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#FF6B2C] bg-orange-50 px-5 py-2.5 text-sm font-bold text-[#FF6B2C] hover:bg-orange-100"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Thêm hoạt động mới</span>
@@ -278,9 +288,9 @@ export default function CampaignSection({
                 <button
                   type="button"
                   onClick={() => onOpenLogin(true)}
-                  className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:border-ember hover:text-ember"
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
                 >
-                  <LogIn className="h-4 w-4 text-wine-600" />
+                  <LogIn className="h-4 w-4 text-[#EF4444]" />
                   <span>Đăng nhập Ban Dev để thêm</span>
                 </button>
               )}
@@ -300,7 +310,7 @@ export default function CampaignSection({
                     onClick={() => onSelectCampaign && onSelectCampaign(camp)}
                     className="group flex cursor-pointer flex-col"
                   >
-                    <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200/80 transition duration-300">
+                    <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-[28px] bg-slate-100 shadow-sm ring-1 ring-slate-200/80 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lg">
                       <img
                         src={optimizeCloudinaryUrl(camp.image, 'f_auto,q_auto,w_800')}
                         alt={camp.title}
@@ -308,12 +318,12 @@ export default function CampaignSection({
                         height="420"
                         loading="lazy"
                         decoding="async"
-                        className={`h-full w-full object-cover transition duration-500 ${
+                        className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${
                           ended ? 'grayscale-[25%]' : ''
                         }`}
                       />
                       <div className="absolute left-3.5 top-3.5 flex flex-wrap items-center gap-1.5 pr-16">
-                        <div className="relative h-11 w-11 shrink-0 rounded-full bg-white p-1">
+                        <div className="relative h-11 w-11 shrink-0 rounded-full bg-white p-1 shadow-md">
                           <img
                             src={optimizeCloudinaryUrl(clubConfig.logo, 'f_auto,q_auto,w_200')}
                             alt={`Logo ${clubConfig.name}`}
@@ -323,13 +333,13 @@ export default function CampaignSection({
                             decoding="async"
                             className="h-full w-full rounded-full object-cover"
                           />
-                          <CheckCircle2 className="absolute -bottom-0.5 -right-0.5 h-4 w-4 fill-moss-500 text-white" />
+                          <CheckCircle2 className="absolute -bottom-0.5 -right-0.5 h-4 w-4 fill-emerald-500 text-white" />
                         </div>
                         <span
-                          className={`inline-flex items-center gap-1 rounded-md px-3 py-1 text-[11px] font-bold ${
+                          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold shadow-sm ${
                             ended
                               ? 'bg-slate-900/85 text-slate-100'
-                              : 'bg-moss-500/95 text-white'
+                              : 'bg-emerald-500/95 text-white'
                           }`}
                         >
                           {ended ? (
@@ -348,10 +358,10 @@ export default function CampaignSection({
                         </span>
                         {accepted && (
                           <span
-                            className="inline-flex items-center gap-1 rounded-md border border-moss-200 bg-moss-50/95 px-2.5 py-1 text-[11px] font-bold text-moss-800"
+                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800 shadow-sm"
                             title="Chiến dịch đã công bố Hồ sơ nghiệm thu & Thư cảm ơn"
                           >
-                            <Award className="h-3 w-3 text-moss-600" />
+                            <Award className="h-3 w-3 text-emerald-600" />
                             <span>Đã nghiệm thu</span>
                           </span>
                         )}
@@ -364,7 +374,7 @@ export default function CampaignSection({
                           <button
                             type="button"
                             onClick={() => onEditCampaign(camp)}
-                            className="rounded-full bg-white/95 p-2 text-slate-700 transition hover:bg-ember-50 hover:text-ember"
+                            className="rounded-full bg-white/95 p-2 text-slate-700 shadow-md transition hover:bg-orange-50 hover:text-[#FF6B2C]"
                             title="Chỉnh sửa"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
@@ -372,27 +382,27 @@ export default function CampaignSection({
                           <button
                             type="button"
                             onClick={() => onDeleteCampaign(camp.id)}
-                            className="rounded-full bg-white/95 p-2 text-slate-700 transition hover:bg-wine-50 hover:text-wine-600"
+                            className="rounded-full bg-white/95 p-2 text-slate-700 shadow-md transition hover:bg-red-50 hover:text-red-600"
                             title="Xóa"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       )}
-                      <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-lg bg-slate-900/80 px-4 py-3 text-white">
+                      <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl bg-slate-900/80 px-4 py-3 text-white">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-2 text-xs">
-                            <span className="truncate text-sm font-bold tracking-tight text-white">
+                            <span className="truncate text-sm font-extrabold tracking-tight text-white">
                               {formatVND(camp.raised)}
                             </span>
-                            <span className="shrink-0 font-bold text-white">{pct}%</span>
+                            <span className="shrink-0 font-extrabold text-white">{pct}%</span>
                           </div>
                           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/30">
                             <div
                               className={`h-full rounded-full transition-all duration-500 ${
                                 ended
-                                  ? 'bg-moss-400'
-                                  : 'bg-amber-300'
+                                  ? 'bg-emerald-400'
+                                  : 'bg-gradient-to-r from-amber-300 via-[#FF6B2C] to-rose-500'
                               }`}
                               style={{ width: `${pct}%` }}
                             />
@@ -402,7 +412,7 @@ export default function CampaignSection({
                           <div
                             onClick={(e) => e.stopPropagation()}
                             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-slate-200"
-                            title="Hoạt động đã diễn ra — Đã khóa chuyển khoản"
+                            title="Hoạt động đã diễn ra, đã khóa chuyển khoản"
                           >
                             <Lock className="h-4 w-4" />
                           </div>
@@ -413,7 +423,7 @@ export default function CampaignSection({
                               e.stopPropagation();
                               onOpenDonate(camp);
                             }}
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-ember transition hover:bg-ember-50"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#FF6B2C] shadow-md transition hover:scale-105 hover:bg-orange-50 active:scale-95"
                             title={`Ủng hộ ${camp.title}`}
                             aria-label={`Ủng hộ ${camp.title}`}
                           >
@@ -423,20 +433,20 @@ export default function CampaignSection({
                       </div>
                     </div>
                     <div className="px-1 pt-3.5">
-                      <div className="flex items-center gap-2 text-[11px] font-bold text-ember">
+                      <div className="flex items-center gap-2 text-[11px] font-bold text-[#FF6B2C]">
                         <span>{camp.category}</span>
                         {camp.code && (
-                          <span className="rounded bg-ember-50 px-1.5 py-0.5 font-mono text-[10px]">
+                          <span className="rounded bg-orange-50 px-1.5 py-0.5 font-mono text-[10px]">
                             #{camp.code}
                           </span>
                         )}
                       </div>
-                      <h3 className="mt-1 line-clamp-2 text-lg font-bold leading-snug text-slate-900 transition group-hover:text-ember">
+                      <h3 className="mt-1 line-clamp-2 text-lg font-extrabold leading-snug text-slate-900 transition group-hover:text-[#FF6B2C]">
                         {camp.title}
                       </h3>
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                         <span className="inline-flex items-center gap-1 font-medium">
-                          <Users className="h-3.5 w-3.5 text-ember" />
+                          <Users className="h-3.5 w-3.5 text-[#FF6B2C]" />
                           {camp.supporters || 0} lượt ủng hộ •{' '}
                           {accepted
                             ? 'Đã nghiệm thu'
@@ -444,7 +454,7 @@ export default function CampaignSection({
                               ? 'Đã tổng kết'
                               : `Còn ${camp.daysLeft} ngày`}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-ember">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#FF6B2C]">
                           <MapPin className="h-3 w-3" />
                           {camp.location}
                         </span>
@@ -459,7 +469,7 @@ export default function CampaignSection({
                 <button
                   type="button"
                   onClick={() => setVisibleCount((prev) => prev + 9)}
-                  className="rounded-md border border-ember-200 bg-white px-6 py-2.5 text-xs font-bold text-ember transition hover:bg-ember-50"
+                  className="rounded-full border border-orange-200 bg-white px-6 py-2.5 text-xs font-bold text-[#FF6B2C] shadow-2xs transition hover:bg-orange-50"
                 >
                   Xem thêm ({filtered.length - visibleCount} mục nữa)
                 </button>

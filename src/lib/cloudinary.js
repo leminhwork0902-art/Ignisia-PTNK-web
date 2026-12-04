@@ -55,14 +55,22 @@ export async function uploadImageToCloudinary(file) {
   formData.append('upload_preset', UPLOAD_PRESET);
   formData.append('folder', 'ignisia-ptnk');
 
-  const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
-    {
+  // Quá 60 giây thì hủy để người dùng không phải chờ mãi
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 60000);
+  let response;
+  try {
+    response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
       method: 'POST',
       body: formData,
-    }
-  );
-  const data = await response.json();
+      signal: controller.signal,
+    });
+  } catch {
+    throw new Error('Tải ảnh lên Cloudinary thất bại.');
+  } finally {
+    clearTimeout(timer);
+  }
+  const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.secure_url) {
     throw new Error(data.error?.message || 'Tải ảnh lên Cloudinary thất bại.');
   }

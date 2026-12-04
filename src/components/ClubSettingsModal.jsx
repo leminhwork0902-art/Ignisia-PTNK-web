@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { isCloudinaryConfigured, uploadImageToCloudinary } from '../lib/cloudinary';
+import { useEscapeKey } from '../lib/useEscapeKey';
+import { translateNow } from '../lib/i18n';
 
 function mergeClubConfig(base, override) {
   if (!override) {
@@ -60,6 +62,7 @@ export default function ClubSettingsModal({
   onSave,
   onReset,
 }) {
+  useEscapeKey(onClose);
   const [activeTab, setActiveTab] = useState('general');
   const [form, setForm] = useState(() => mergeClubConfig(CLUB_CONFIG, initialConfig));
   const [uploadError, setUploadError] = useState('');
@@ -137,7 +140,7 @@ export default function ClubSettingsModal({
   };
 
   const handleResetClick = () => {
-    if (!window.confirm('Khôi phục toàn bộ thông tin chung về cấu hình mặc định ban đầu?')) return;
+    if (!window.confirm(translateNow('Khôi phục toàn bộ thông tin chung về cấu hình mặc định ban đầu?'))) return;
     setForm(mergeClubConfig(CLUB_CONFIG, null));
     if (onReset) onReset();
     onClose();
@@ -157,16 +160,21 @@ export default function ClubSettingsModal({
     .filter(Boolean);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-pop">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Hộp thoại cài đặt câu lạc bộ"
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 sm:px-8">
           <div className="flex items-center gap-3">
-            <div className="shrink-0 text-ember">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-100 text-[#FF6B2C]">
               <Settings className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-900">
+              <h3 className="text-lg font-extrabold text-slate-900">
                 Cài đặt thông tin chung CLB
               </h3>
               <p className="text-xs text-slate-500">
@@ -177,6 +185,7 @@ export default function ClubSettingsModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Đóng"
             className="rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />
@@ -193,10 +202,10 @@ export default function ClubSettingsModal({
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   active
-                    ? 'bg-ember text-white'
-                    : 'bg-white text-slate-600 hover:bg-ember-50 hover:text-ember'
+                    ? 'bg-[#FF6B2C] text-white shadow-xs'
+                    : 'bg-white text-slate-600 hover:bg-orange-50 hover:text-[#FF6B2C]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -209,7 +218,7 @@ export default function ClubSettingsModal({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 sm:px-8">
           {uploadError && (
-            <div className="mb-4 rounded-lg border border-wine-200 bg-wine-50 px-4 py-2.5 text-xs font-semibold text-wine-600">
+            <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-600">
               {uploadError}
             </div>
           )}
@@ -226,7 +235,7 @@ export default function ClubSettingsModal({
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
                 <div>
@@ -238,7 +247,7 @@ export default function ClubSettingsModal({
                     value={form.generation}
                     onChange={(e) => setForm({ ...form, generation: e.target.value })}
                     placeholder="VD: Gen 4.0"
-                    className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
               </div>
@@ -252,7 +261,7 @@ export default function ClubSettingsModal({
                   required
                   value={form.fullName}
                   onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
 
@@ -264,7 +273,7 @@ export default function ClubSettingsModal({
                   type="text"
                   value={form.slogan}
                   onChange={(e) => setForm({ ...form, slogan: e.target.value })}
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
 
@@ -277,17 +286,17 @@ export default function ClubSettingsModal({
                   required
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs leading-relaxed outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs leading-relaxed outline-none focus:border-[#FF6B2C]"
                 />
               </div>
 
               {/* 3 Khung giá trị cốt lõi hiển thị trong trang Giới thiệu */}
-              <div className="space-y-3 rounded-lg border border-slate-200/80 bg-slate-50/70 p-4">
-                <p className="text-xs font-bold text-slate-800">
+              <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                <p className="text-xs font-extrabold text-slate-800">
                   3 Khung giá trị cốt lõi (Trang Tổ chức &amp; Nhân sự)
                 </p>
 
-                <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
                   <input
                     type="text"
                     value={form.aboutPillars?.missionTitle || ''}
@@ -298,7 +307,7 @@ export default function ClubSettingsModal({
                       })
                     }
                     placeholder="Tiêu đề khung 1 (VD: Sứ mệnh Gen 4.0)"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                   />
                   <textarea
                     rows={2}
@@ -310,11 +319,11 @@ export default function ClubSettingsModal({
                       })
                     }
                     placeholder="Nội dung khung 1..."
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
 
-                <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
                   <input
                     type="text"
                     value={form.aboutPillars?.transparencyTitle || ''}
@@ -328,7 +337,7 @@ export default function ClubSettingsModal({
                       })
                     }
                     placeholder="Tiêu đề khung 2 (VD: Sao kê công khai)"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                   />
                   <textarea
                     rows={2}
@@ -340,11 +349,11 @@ export default function ClubSettingsModal({
                       })
                     }
                     placeholder="Nội dung khung 2..."
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
 
-                <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
                   <input
                     type="text"
                     value={form.aboutPillars?.structureTitle || ''}
@@ -355,7 +364,7 @@ export default function ClubSettingsModal({
                       })
                     }
                     placeholder="Tiêu đề khung 3 (VD: Cơ cấu tổ chức)"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                   />
                   <textarea
                     rows={2}
@@ -367,7 +376,7 @@ export default function ClubSettingsModal({
                       })
                     }
                     placeholder="Nội dung khung 3..."
-                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
               </div>
@@ -377,12 +386,12 @@ export default function ClubSettingsModal({
           {activeTab === 'media' && (
             <div className="space-y-5">
               {/* Banner */}
-              <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-4">
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-bold text-slate-800">
                     Ảnh bìa Banner chính thức
                   </label>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-[11px] font-bold text-ember ring-1 ring-slate-200 hover:bg-ember-50">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-[#FF6B2C] shadow-xs ring-1 ring-slate-200 hover:bg-orange-50">
                     {uploadingField === 'banner' ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
@@ -403,23 +412,23 @@ export default function ClubSettingsModal({
                   value={form.banner}
                   onChange={(e) => setForm({ ...form, banner: e.target.value })}
                   placeholder="/images/banner-ignisia.jpg hoặc https://..."
-                  className="mt-2.5 w-full rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-ember"
+                  className="mt-2.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                 />
                 {form.banner && (
                   <img
                     src={form.banner}
                     alt="Xem trước Banner"
-                    className="mt-3 h-36 w-full rounded-md border border-slate-200 object-cover"
+                    className="mt-3 h-36 w-full rounded-xl border border-slate-200 object-cover"
                   />
                 )}
               </div>
 
               {/* Logo & QR */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-4">
+                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <label className="text-xs font-bold text-slate-800">Logo CLB</label>
-                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-white px-2.5 py-1 text-[11px] font-bold text-ember ring-1 ring-slate-200 hover:bg-ember-50">
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#FF6B2C] ring-1 ring-slate-200 hover:bg-orange-50">
                       {uploadingField === 'logo' ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
                       ) : (
@@ -439,21 +448,21 @@ export default function ClubSettingsModal({
                     type="text"
                     value={form.logo}
                     onChange={(e) => setForm({ ...form, logo: e.target.value })}
-                    className="mt-2 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-ember"
+                    className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                   {form.logo && (
                     <img
                       src={form.logo}
                       alt="Xem trước Logo"
-                      className="mt-3 h-20 w-20 rounded-lg border border-slate-200 bg-white object-cover"
+                      className="mt-3 h-20 w-20 rounded-2xl border border-slate-200 bg-white object-cover"
                     />
                   )}
                 </div>
 
-                <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-4">
+                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <label className="text-xs font-bold text-slate-800">Ảnh mã QR Quyên góp</label>
-                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-white px-2.5 py-1 text-[11px] font-bold text-ember ring-1 ring-slate-200 hover:bg-ember-50">
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#FF6B2C] ring-1 ring-slate-200 hover:bg-orange-50">
                       {uploadingField === 'qrImage' ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
                       ) : (
@@ -473,13 +482,13 @@ export default function ClubSettingsModal({
                     type="text"
                     value={form.qrImage}
                     onChange={(e) => setForm({ ...form, qrImage: e.target.value })}
-                    className="mt-2 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-ember"
+                    className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                   {form.qrImage && (
                     <img
                       src={form.qrImage}
                       alt="Xem trước QR"
-                      className="mt-3 h-20 w-20 rounded-lg border border-slate-200 bg-white object-contain"
+                      className="mt-3 h-20 w-20 rounded-2xl border border-slate-200 bg-white object-contain"
                     />
                   )}
                 </div>
@@ -489,9 +498,9 @@ export default function ClubSettingsModal({
 
           {activeTab === 'bank' && (
             <div className="space-y-4">
-              <div className="rounded-lg border border-moss-200 bg-moss-50/70 p-3.5 text-xs text-moss-800">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-800">
                 <span className="inline-flex items-center gap-1.5 font-bold">
-                  <CheckCircle2 className="h-4 w-4 text-moss-600" />
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                   Tài khoản công khai trên Trang chủ &amp; Hộp thoại Quyên góp VietQR
                 </span>
               </div>
@@ -509,7 +518,7 @@ export default function ClubSettingsModal({
                       fundAccount: { ...form.fundAccount, owner: e.target.value },
                     })
                   }
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs font-semibold uppercase outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-semibold uppercase outline-none focus:border-[#FF6B2C]"
                 />
               </div>
               <div>
@@ -526,7 +535,7 @@ export default function ClubSettingsModal({
                       fundAccount: { ...form.fundAccount, bank: e.target.value },
                     })
                   }
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
               <div>
@@ -543,7 +552,7 @@ export default function ClubSettingsModal({
                       fundAccount: { ...form.fundAccount, accountNumber: e.target.value },
                     })
                   }
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 font-mono text-xs font-bold outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-xs font-bold outline-none focus:border-[#FF6B2C]"
                 />
               </div>
               <div>
@@ -559,7 +568,7 @@ export default function ClubSettingsModal({
                       fundAccount: { ...form.fundAccount, defaultSyntax: e.target.value },
                     })
                   }
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
             </div>
@@ -581,7 +590,7 @@ export default function ClubSettingsModal({
                     })
                   }
                   placeholder="https://www.facebook.com/ignisiaptnk"
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
               <div>
@@ -598,7 +607,7 @@ export default function ClubSettingsModal({
                     })
                   }
                   placeholder="https://www.tiktok.com/@ignisia.ptnk_"
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
             </div>
@@ -606,8 +615,8 @@ export default function ClubSettingsModal({
 
           {activeTab === 'admins' && (
             <div className="space-y-4">
-              <div className="rounded-lg border border-ember-200/80 bg-ember-50/60 p-3.5 text-xs leading-relaxed text-slate-700">
-                <p className="font-bold text-ember">
+              <div className="rounded-2xl border border-orange-200/80 bg-orange-50/60 p-3.5 text-xs leading-relaxed text-slate-700">
+                <p className="font-extrabold text-[#FF6B2C]">
                   Bàn giao &amp; Phân quyền Ban Điều Hành (Gen 4.0 → Gen 5.0+)
                 </p>
                 <p className="mt-1">
@@ -629,13 +638,13 @@ export default function ClubSettingsModal({
                         handleAddAdminEmail();
                       }
                     }}
-                    placeholder="ví dụ: ten@example.com"
-                    className="flex-1 rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                    placeholder="vd: ten.quantri@example.com"
+                    className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                   <button
                     type="button"
                     onClick={handleAddAdminEmail}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Thêm email</span>
@@ -647,7 +656,7 @@ export default function ClubSettingsModal({
                   Danh sách Email Admin lưu trên web ({(form.adminEmails || []).length})
                 </label>
                 {!form.adminEmails || form.adminEmails.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/70 p-4 text-center text-xs text-slate-500">
+                  <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-4 text-center text-xs text-slate-500">
                     Chưa có email nào được thêm trực tiếp trên web.
                   </div>
                 ) : (
@@ -655,13 +664,13 @@ export default function ClubSettingsModal({
                     {form.adminEmails.map((email) => (
                       <div
                         key={email}
-                        className="flex items-center justify-between rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs"
+                        className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs"
                       >
                         <span className="font-mono font-semibold text-slate-800">{email}</span>
                         <button
                           type="button"
                           onClick={() => handleRemoveAdminEmail(email)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-wine-50 px-2.5 py-1 text-[11px] font-bold text-wine-600 transition hover:bg-wine-100"
+                          className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-600 transition hover:bg-red-100"
                         >
                           <Trash2 className="h-3 w-3" />
                           <span>Gỡ quyền</span>
@@ -672,7 +681,7 @@ export default function ClubSettingsModal({
                 )}
               </div>
               {envAdminEmails.length > 0 && (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
                   <span className="font-bold text-slate-700">
                     Email Admin cố định từ biến môi trường (.env):
                   </span>{' '}
@@ -687,7 +696,7 @@ export default function ClubSettingsModal({
             <button
               type="button"
               onClick={handleResetClick}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition hover:border-wine-200 hover:bg-wine-50 hover:text-wine-600"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Khôi phục mặc định</span>
@@ -696,14 +705,14 @@ export default function ClubSettingsModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-md border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
               >
                 Hủy
               </button>
               <button
                 type="submit"
                 disabled={Boolean(uploadingField)}
-                className="inline-flex items-center gap-2 rounded-md bg-ember px-6 py-2.5 text-xs font-bold text-white transition hover:bg-ember-hover disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-full bg-[#FF6B2C] px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:bg-[#e85a1d] disabled:opacity-50"
               >
                 <Save className="h-4 w-4" />
                 <span>Lưu thông tin CLB</span>

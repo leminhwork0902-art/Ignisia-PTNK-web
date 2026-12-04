@@ -10,6 +10,8 @@ import ClubScheduleSection from './components/ClubScheduleSection';
 import Footer from './components/Footer';
 import { CLUB_CONFIG } from './data/clubConfig';
 import { MOCK_TRANSACTIONS } from './data/mockTransactions';
+import { formatVnTime, getCampaignDaysLeft, useVnToday } from './lib/time';
+import { translateNow } from './lib/i18n';
 import { INITIAL_CAMPAIGNS } from './data/campaigns';
 import { INITIAL_ORG_MEMBERS } from './data/orgMembers';
 import { INITIAL_CLUB_SCHEDULE } from './data/clubSchedule';
@@ -159,14 +161,14 @@ function parseLocationRoute() {
 
 function PageSectionSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-12 sm:px-6 lg:px-8" aria-hidden="true">
-      <div className="h-8 w-64 rounded-lg bg-slate-200/80" />
+    <div className="mx-auto max-w-7xl animate-pulse space-y-5 px-4 py-12 sm:px-6 lg:px-8">
+      <div className="h-8 w-64 rounded-2xl bg-slate-200/80" />
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="h-28 rounded-lg bg-slate-100" />
-        <div className="h-28 rounded-lg bg-slate-100" />
-        <div className="h-28 rounded-lg bg-slate-100" />
+        <div className="h-28 rounded-2xl bg-slate-100" />
+        <div className="h-28 rounded-2xl bg-slate-100" />
+        <div className="h-28 rounded-2xl bg-slate-100" />
       </div>
-      <div className="h-72 rounded-lg bg-slate-100" />
+      <div className="h-72 rounded-3xl bg-slate-100" />
     </div>
   );
 }
@@ -279,7 +281,6 @@ export default function App() {
   const [socialTab, setSocialTab] = useState('fb_posts');
   const [externalSearch, setExternalSearch] = useState('');
   const [chatOpen, setChatOpen] = useState(false);
-  const [chatReady, setChatReady] = useState(false);
 
   const [currentUser, setCurrentUser] = useState(() => {
     try {
@@ -367,13 +368,18 @@ export default function App() {
 
   const [donateState, setDonateState] = useState({ open: false, campaign: null });
 
+  // Ngày hiện tại theo giờ Việt Nam. Đổi khi qua nửa đêm để số ngày còn lại được tính lại.
+  const todayVn = useVnToday();
+
   const campaigns = useMemo(() => {
     const detailsMap = clubConfig.campaignDetailsById || {};
-    return rawCampaigns.map((camp) => ({
-      ...(detailsMap[camp.id] || {}),
-      ...camp,
-    }));
-  }, [rawCampaigns, clubConfig.campaignDetailsById]);
+    return rawCampaigns.map((camp) => {
+      const merged = { ...(detailsMap[camp.id] || {}), ...camp };
+      // Có ngày kết thúc thì tính số ngày còn lại theo giờ Việt Nam, không có thì giữ daysLeft đã lưu.
+      return merged.endDate ? { ...merged, daysLeft: getCampaignDaysLeft(merged) } : merged;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rawCampaigns, clubConfig.campaignDetailsById, todayVn]);
 
   const selectedCampaignDetail = useMemo(
     () => campaigns.find((c) => c.id === selectedCampaignId) || null,
@@ -399,17 +405,6 @@ export default function App() {
       return () => window.cancelIdleCallback(id);
     }
     const timer = setTimeout(() => loadStatementSection(), 1500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  // Trợ lý chat chỉ tải sau khi trình duyệt rảnh, để không chiếm băng thông lần tải đầu
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    if ('requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(() => setChatReady(true), { timeout: 4000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const timer = setTimeout(() => setChatReady(true), 3000);
     return () => clearTimeout(timer);
   }, []);
 
@@ -658,7 +653,7 @@ export default function App() {
               goal: Number(row.goal) || 0,
               raised: Number(row.raised) || 0,
               supporters: Number(row.supporters) || 0,
-              daysLeft: Number(row.days_left) ?? 15,
+              daysLeft: Number.isFinite(Number(row.days_left)) ? Number(row.days_left) : 15,
               image: row.image,
               summary: row.summary || '',
             }))
@@ -808,7 +803,7 @@ export default function App() {
             }))
           );
           setIsLive(true);
-          setLastUpdated(new Date().toLocaleTimeString('vi-VN'));
+          setLastUpdated(formatVnTime());
           return;
         }
       }
@@ -816,10 +811,18 @@ export default function App() {
       if (!scriptUrl) {
         setTransactions(MOCK_TRANSACTIONS);
         setIsLive(false);
-        setLastUpdated(new Date().toLocaleTimeString('vi-VN'));
+        setLastUpdated(formatVnTime());
         return;
       }
-      const res = await fetch(scriptUrl);
+      // Quá 15 giây không có phản hồi thì hủy, tránh treo biểu tượng đang tải mãi
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      let res;
+      try {
+        res = await fetch(scriptUrl, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
       if (!res.ok) throw new Error('Không thể tải dữ liệu từ Apps Script');
       const data = await res.json();
       if (Array.isArray(data.transactions) && data.transactions.length > 0) {
@@ -835,11 +838,11 @@ export default function App() {
         setTransactions([]);
         setIsLive(false);
       }
-      setLastUpdated(new Date().toLocaleTimeString('vi-VN'));
+      setLastUpdated(formatVnTime());
     } catch {
-      setTransactions([]);
+      // Lỗi mạng tạm thời: giữ nguyên số liệu đang hiển thị và mốc cập nhật cũ,
+      // không xóa trắng sao kê và không ghi giờ cập nhật giả.
       setIsLive(false);
-      setLastUpdated(new Date().toLocaleTimeString('vi-VN'));
     } finally {
       setLoading(false);
     }
@@ -917,7 +920,7 @@ export default function App() {
   };
 
   const handleDeleteCharityLocation = async (locId) => {
-    if (!window.confirm('Bạn có chắc muốn xóa điểm tiếp nhận này khỏi bản đồ không?')) return;
+    if (!window.confirm(translateNow('Bạn có chắc muốn xóa điểm tiếp nhận này khỏi bản đồ không?'))) return;
     const currentList = Array.isArray(clubConfig.charityLocations)
       ? clubConfig.charityLocations
       : [];
@@ -994,7 +997,7 @@ export default function App() {
   };
 
   const handleDeleteInternalTask = async (taskId) => {
-    if (!window.confirm('Bạn có chắc muốn xóa đầu việc này không?')) return;
+    if (!window.confirm(translateNow('Bạn có chắc muốn xóa đầu việc này không?'))) return;
     const nextTasks = internalTasks.filter((t) => t.id !== taskId);
     setInternalTasks(nextTasks);
     if (isSupabaseConfigured && supabase) {
@@ -1036,7 +1039,7 @@ export default function App() {
   };
 
   const handleDeleteInternalAnnouncement = async (annId) => {
-    if (!window.confirm('Bạn có chắc muốn xóa thông báo này không?')) return;
+    if (!window.confirm(translateNow('Bạn có chắc muốn xóa thông báo này không?'))) return;
     const nextAnns = internalAnnouncements.filter((a) => a.id !== annId);
     setInternalAnnouncements(nextAnns);
     if (isSupabaseConfigured && supabase) {
@@ -1100,6 +1103,7 @@ export default function App() {
       ...(clubConfig.campaignDetailsById || {}),
       [savedItem.id]: {
         itemType: savedItem.itemType || 'project',
+        endDate: savedItem.endDate || '',
         registrationUrl: savedItem.registrationUrl || '',
         recipientOrg: savedItem.recipientOrg || '',
         storyTitle: savedItem.storyTitle || '',
@@ -1138,7 +1142,7 @@ export default function App() {
   };
 
   const handleDeleteCampaign = async (id) => {
-    if (!window.confirm('Bạn có chắc muốn xóa chiến dịch này khỏi danh sách không?')) return;
+    if (!window.confirm(translateNow('Bạn có chắc muốn xóa chiến dịch này khỏi danh sách không?'))) return;
     setRawCampaigns((prev) => prev.filter((c) => c.id !== id));
     if (selectedCampaignId === id) {
       handleCloseCampaignDetail();
@@ -1186,7 +1190,7 @@ export default function App() {
   };
 
   const handleDeleteMember = async (id) => {
-    if (!window.confirm('Bạn có chắc muốn xóa thành viên này khỏi danh sách tổ chức không?')) return;
+    if (!window.confirm(translateNow('Bạn có chắc muốn xóa thành viên này khỏi danh sách tổ chức không?'))) return;
     setOrgMembers((prev) => prev.filter((m) => m.id !== id));
     if (isSupabaseConfigured && supabase) {
       await supabase.from('org_members').delete().eq('id', id);
@@ -1217,7 +1221,7 @@ export default function App() {
   };
 
   const handleDeleteScheduleItem = async (id) => {
-    if (!window.confirm('Bạn có chắc muốn xóa hoạt động này khỏi thời khóa biểu CLB không?')) return;
+    if (!window.confirm(translateNow('Bạn có chắc muốn xóa hoạt động này khỏi thời khóa biểu CLB không?'))) return;
     setScheduleItems((prev) => prev.filter((s) => s.id !== id));
     if (isSupabaseConfigured && supabase) {
       await supabase.from('club_schedule').delete().eq('id', id);
@@ -1230,7 +1234,7 @@ export default function App() {
   const canEditOrg = Boolean(isAdmin || accessInfo.isManager);
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper">
+    <div className="flex min-h-screen flex-col bg-white">
       <Navbar
         clubConfig={clubConfig}
         currentUser={currentUser}
@@ -1274,15 +1278,15 @@ export default function App() {
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
               <button
                 onClick={() => navigateToPage('home')}
-                className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-ember-200 hover:bg-ember-50 hover:text-ember"
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span>Quay lại tổng quan</span>
+                <span>Quay lại Tổng quan</span>
               </button>
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <span>Tổng quan</span>
                 <span>/</span>
-                <span className="font-bold text-ember">
+                <span className="font-bold text-[#FF6B2C]">
                   {activePage === 'campaigns' && campaignSubTab === 'schedule'
                     ? 'Thời khóa biểu câu lạc bộ'
                     : PAGE_TITLES[activePage]}
@@ -1300,10 +1304,8 @@ export default function App() {
               campaignsCount={campaigns.length}
               transactionsCount={transactions.length}
               membersCount={visiblePublicMembers.length}
-              isLive={isLive}
-              loading={loading}
-              lastUpdated={lastUpdated}
               onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
+              onOpenSidePanel={() => setSidePanelOpen(true)}
               onNavigatePage={navigateToPage}
             />
             <CharityMapSection
@@ -1330,10 +1332,10 @@ export default function App() {
                   ? 'Thời khóa biểu câu lạc bộ'
                   : 'Chiến dịch gây quỹ'
               }
-              sectionSubtitle="Các dự án thiện nguyện, kế hoạch hoạt động và tiến độ thực hiện của câu lạc bộ."
+              sectionSubtitle="Theo dõi các dự án thiện nguyện, kế hoạch hoạt động và tiến độ thực hiện của IGNISIA PTNK"
             />
             <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-              <div className="inline-flex flex-wrap gap-2 rounded-lg border border-slate-200/80 bg-white p-1.5">
+              <div className="inline-flex flex-wrap gap-2 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-xs">
                 <button
                   type="button"
                   onClick={() => {
@@ -1342,10 +1344,10 @@ export default function App() {
                       window.history.pushState(null, '', '/chien-dich');
                     }
                   }}
-                  className={`inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-xs font-bold transition ${
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
                     campaignSubTab === 'list'
-                      ? 'bg-ember text-white'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-ember'
+                      ? 'bg-[#FF6B2C] text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-[#FF6B2C]'
                   }`}
                 >
                   <HeartHandshake className="h-4 w-4" />
@@ -1359,10 +1361,10 @@ export default function App() {
                       window.history.pushState(null, '', '/thoi-khoa-bieu');
                     }
                   }}
-                  className={`inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-xs font-bold transition ${
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
                     campaignSubTab === 'schedule'
-                      ? 'bg-ember text-white'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-ember'
+                      ? 'bg-[#FF6B2C] text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-[#FF6B2C]'
                   }`}
                 >
                   <CalendarDays className="h-4 w-4" />
@@ -1400,7 +1402,7 @@ export default function App() {
             <SubPageClubHeader
               clubConfig={clubConfig}
               sectionLabel="Bản đồ thiện nguyện"
-              sectionSubtitle="Vị trí các điểm tiếp nhận quyên góp, mái ấm đồng hành và nơi triển khai chiến dịch, hiển thị trên Google Maps."
+              sectionSubtitle="Vị trí các chiến dịch, mái ấm và điểm tiếp nhận quyên góp của IGNISIA PTNK trên Google Maps"
             />
             <CharityMapSection
               clubConfig={clubConfig}
@@ -1420,7 +1422,7 @@ export default function App() {
             <SubPageClubHeader
               clubConfig={clubConfig}
               sectionLabel="Sao kê thu chi"
-              sectionSubtitle="Từng khoản thu và chi của quỹ, kèm chứng từ giải ngân nếu có."
+              sectionSubtitle="Mọi khoản thu, chi và chứng từ giải ngân, cập nhật từ Google Sheets mỗi 15 phút"
             />
             <Suspense fallback={<PageSectionSkeleton />}>
               <StatementSection
@@ -1440,7 +1442,7 @@ export default function App() {
             <SubPageClubHeader
               clubConfig={clubConfig}
               sectionLabel="Bảng tin và hoạt động"
-              sectionSubtitle="Ảnh, bài viết Fanpage và video từ các chuyến đi của câu lạc bộ."
+              sectionSubtitle="Ảnh, bài viết fanpage và video từ các chuyến đi thiện nguyện của IGNISIA PTNK"
             />
             <Suspense fallback={<PageSectionSkeleton />}>
               <SocialFeedSection
@@ -1549,17 +1551,15 @@ export default function App() {
             onReset={handleResetClubConfig}
           />
         )}
-        {(chatReady || chatOpen) && (
-          <IgnisiaChatbot
-            isOpen={chatOpen}
-            onToggle={setChatOpen}
-            campaigns={campaigns}
-            clubConfig={clubConfig}
-            stats={stats}
-            scheduleItems={scheduleItems}
-            orgMembers={visiblePublicMembers}
-          />
-        )}
+        <IgnisiaChatbot
+          isOpen={chatOpen}
+          onToggle={setChatOpen}
+          campaigns={campaigns}
+          clubConfig={clubConfig}
+          stats={stats}
+          scheduleItems={scheduleItems}
+          orgMembers={visiblePublicMembers}
+        />
       </Suspense>
     </div>
   );

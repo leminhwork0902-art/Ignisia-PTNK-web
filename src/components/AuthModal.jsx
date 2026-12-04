@@ -13,8 +13,11 @@ import {
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { checkIsAdminEmail, isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import { useEscapeKey } from '../lib/useEscapeKey';
 
 const LOCAL_USERS_KEY = 'ignisia_ptnk_local_users_v1';
+// Đăng nhập cục bộ (không qua Supabase) chỉ dùng khi chạy `npm run dev`. Bản triển khai thật không có đường này.
+const LOCAL_AUTH_ENABLED = import.meta.env.DEV;
 
 function GoogleIcon() {
   return (
@@ -39,6 +42,79 @@ function GoogleIcon() {
   );
 }
 
+/* Minh họa hũ trái tim gây quỹ */
+function CharityJarIllustration() {
+  return (
+    <svg viewBox="0 0 320 320" className="mx-auto h-64 w-64 drop-shadow-lg" aria-hidden="true">
+      <defs>
+        <radialGradient id="sunGlow" cx="50%" cy="52%" r="50%">
+          <stop offset="0%" stopColor="#FFF7ED" stopOpacity="0.65" />
+          <stop offset="100%" stopColor="#FF7B39" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FF6B2C" />
+          <stop offset="100%" stopColor="#E11D48" />
+        </linearGradient>
+      </defs>
+      <circle cx="160" cy="175" r="135" fill="url(#sunGlow)" />
+      <g>
+        <circle cx="195" cy="48" r="15" fill="#FACC15" stroke="#FEF08A" strokeWidth="2.5" />
+        <text x="195" y="53" textAnchor="middle" fill="#A16207" fontSize="13" fontWeight="bold">
+          ₫
+        </text>
+      </g>
+      <g>
+        <circle cx="222" cy="76" r="13" fill="#FDE047" stroke="#FEF9C3" strokeWidth="2" />
+        <text x="222" y="80" textAnchor="middle" fill="#A16207" fontSize="11" fontWeight="bold">
+          ♥
+        </text>
+      </g>
+      <g>
+        <circle cx="166" cy="84" r="14" fill="#FACC15" stroke="#FEF08A" strokeWidth="2.5" />
+        <text x="166" y="89" textAnchor="middle" fill="#A16207" fontSize="12" fontWeight="bold">
+          ₫
+        </text>
+      </g>
+      <rect
+        x="98"
+        y="122"
+        width="124"
+        height="136"
+        rx="28"
+        fill="#FFFFFF"
+        fillOpacity="0.28"
+        stroke="#FFFFFF"
+        strokeWidth="3.5"
+      />
+      <rect
+        x="112"
+        y="108"
+        width="96"
+        height="16"
+        rx="8"
+        fill="#FFFFFF"
+        fillOpacity="0.55"
+        stroke="#FFFFFF"
+        strokeWidth="2.5"
+      />
+      <path
+        d="M160 220 C160 220 118 193 118 166 C118 151 130 141 143 141 C151 141 157 146 160 152 C163 146 169 141 177 141 C190 141 202 151 202 166 C202 193 160 220 160 220 Z"
+        fill="url(#heartGrad)"
+        stroke="#FFFFFF"
+        strokeWidth="3"
+      />
+      <path
+        d="M72 232 C72 256 105 276 146 276 L146 262 C116 262 94 248 92 228 Z"
+        fill="#FED7AA"
+      />
+      <path
+        d="M248 232 C248 256 215 276 174 276 L174 262 C204 262 226 248 228 228 Z"
+        fill="#FED7AA"
+      />
+    </svg>
+  );
+}
+
 export default function AuthModal({
   isOpen,
   initialMode = 'login',
@@ -46,6 +122,7 @@ export default function AuthModal({
   onClose,
   onAuthSuccess,
 }) {
+  useEscapeKey(onClose);
   const [mode, setMode] = useState(initialMode);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -67,15 +144,6 @@ export default function AuthModal({
     setNotice('');
     setShowPassword(false);
   }, [initialMode, isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -129,14 +197,11 @@ export default function AuthModal({
         return;
       }
 
-      // Chế độ cục bộ chỉ dành cho máy phát triển, không bao giờ chạy trên bản triển khai thật
-      if (!import.meta.env.DEV) {
-        throw new Error(
-          'Hệ thống đăng nhập chưa được cấu hình. Vui lòng liên hệ Ban Web Developer IGNISIA PTNK.'
-        );
+      if (!LOCAL_AUTH_ENABLED) {
+        setError('Đăng nhập chưa được cấu hình trên trang này. Vui lòng liên hệ Ban Điều Hành.');
+        return;
       }
-      // Biến VITE_* bị đóng gói công khai, nên chỉ đọc khi chạy máy phát triển để giá trị
-      // không lọt vào bản build triển khai.
+      // Chỉ đọc mật khẩu thử nghiệm khi chạy `npm run dev`; bản build luôn là chuỗi rỗng.
       const fallbackPass = import.meta.env.DEV ? import.meta.env.VITE_ADMIN_PASSWORD || '' : '';
       const localUsers = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || '[]');
       const matched = localUsers.find(
@@ -159,7 +224,7 @@ export default function AuthModal({
         return;
       }
       if (fallbackPass && loginPassword === fallbackPass) {
-        const emailVal = loginEmail.trim() || 'dev@ignisia.ptnk';
+        const emailVal = loginEmail.trim() || 'dev@example.com';
         onAuthSuccess(
           {
             id: 'local-admin',
@@ -241,10 +306,9 @@ export default function AuthModal({
         }
       }
 
-      if (!import.meta.env.DEV) {
-        throw new Error(
-          'Hệ thống đăng ký chưa được cấu hình. Vui lòng liên hệ Ban Web Developer IGNISIA PTNK.'
-        );
+      if (!LOCAL_AUTH_ENABLED) {
+        setError('Đăng ký chưa được cấu hình trên trang này. Vui lòng liên hệ Ban Điều Hành.');
+        return;
       }
       const localUsers = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || '[]');
       if (localUsers.some((u) => u.email.toLowerCase() === regEmail.trim().toLowerCase())) {
@@ -306,38 +370,40 @@ export default function AuthModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-3 sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-xs sm:p-6">
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Đăng nhập IGNISIA PTNK"
-        className="relative grid max-h-[95vh] w-full max-w-4xl overflow-hidden rounded-lg bg-white shadow-pop md:grid-cols-12"
+        aria-label="Hộp thoại đăng nhập"
+        className="relative grid max-h-[95vh] w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid-cols-12"
       >
         {/* CỘT TRÁI */}
-        <div className="relative hidden flex-col justify-between border-r border-line bg-paper-deep p-8 text-ink md:col-span-5 md:flex">
-          <div className="flex items-center gap-3">
+        <div className="relative hidden flex-col justify-between bg-gradient-to-br from-[#FF9A5A] via-[#FF7B39] to-[#F2561D] p-8 text-white md:col-span-5 md:flex">
+          <div className="flex items-center gap-2.5">
             <img
               src={CLUB_CONFIG.logo}
               alt="IGNISIA PTNK"
-              width="40"
-              height="40"
-              className="h-10 w-10 rounded-full border border-line object-cover"
+              className="h-10 w-10 rounded-full border-2 border-white/80 object-cover shadow-xs"
             />
             <div>
-              <span className="text-lg font-bold tracking-tight text-ink">Ignisia.ptnk</span>
-              <p className="text-xs font-medium text-ink-soft">{CLUB_CONFIG.generation}</p>
+              <span className="text-lg font-extrabold tracking-tight text-white">
+                Ignisia.ptnk
+              </span>
+              <p className="text-[11px] font-medium text-orange-100">{CLUB_CONFIG.generation}</p>
             </div>
           </div>
-          <div className="my-auto py-4">
-            <p className="text-lg font-bold leading-snug tracking-tight text-ink">
-              Tài khoản cho thành viên câu lạc bộ và người theo dõi chiến dịch
+          <div className="my-auto py-4 text-center">
+            <CharityJarIllustration />
+            <p className="mt-2 text-sm font-extrabold text-white">
+              Thắp sáng ngọn lửa sẻ chia
             </p>
-            <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-              Ai cũng xem được sao kê và chiến dịch mà không cần đăng nhập. Không gian nội bộ chỉ mở
-              cho thành viên đã được Ban Điều Hành cấp quyền.
+            <p className="mt-1 text-xs leading-relaxed text-orange-50/90">
+              Đăng nhập để theo dõi chiến dịch, xem không gian nội bộ và quản lý nội dung nếu bạn có quyền.
             </p>
           </div>
-          <p className="text-xs text-ink-soft">Trường Phổ thông Năng khiếu, ĐHQG-HCM</p>
+          <p className="text-center text-[11px] text-orange-100/85">
+            Trường Phổ thông Năng khiếu • ĐHQG-HCM
+          </p>
         </div>
 
         {/* CỘT PHẢI */}
@@ -356,14 +422,14 @@ export default function AuthModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 rounded-md border border-ember-100 bg-ember-50/60 px-4 py-1.5 text-xs font-bold text-slate-600 transition hover:border-ember-200 hover:bg-ember-50 hover:text-ember"
+                className="inline-flex items-center gap-1.5 rounded-full border border-orange-100 bg-orange-50/60 px-4 py-1.5 text-xs font-bold text-slate-600 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
               >
-                <Home className="h-3.5 w-3.5 text-ember" />
+                <Home className="h-3.5 w-3.5 text-[#FF6B2C]" />
                 <span>Trang chủ</span>
               </button>
             </div>
 
-            <h2 className="mt-5 text-2xl font-bold text-slate-900">
+            <h2 className="mt-5 text-2xl font-extrabold text-slate-900">
               {mode === 'login'
                 ? 'Đăng nhập'
                 : mode === 'register'
@@ -372,20 +438,20 @@ export default function AuthModal({
             </h2>
 
             {redirectToCreate && (
-              <p className="mt-1 text-xs font-medium text-ember">
-                Đăng nhập bằng tài khoản thành viên hoặc Ban Điều Hành để tiếp tục
+              <p className="mt-1 text-xs font-medium text-[#FF6B2C]">
+                Đăng nhập tài khoản Ban Điều Hành / Thành viên CLB để tiếp tục
               </p>
             )}
 
             {error && (
-              <div className="mt-4 flex items-start gap-2 rounded-md border border-wine-200 bg-wine-50 p-3 text-xs text-wine-700">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-wine-500" />
+              <div className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
                 <span>{error}</span>
               </div>
             )}
             {notice && (
-              <div className="mt-4 flex items-start gap-2 rounded-md border border-moss-200 bg-moss-50 p-3 text-xs text-moss-800">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-moss-600" />
+              <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 <span>{notice}</span>
               </div>
             )}
@@ -400,7 +466,7 @@ export default function AuthModal({
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     placeholder="Nhập địa chỉ email"
-                    className="mt-1.5 w-full rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-ember focus:ring-2 focus:ring-ember-100"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-[#FF6B2C] focus:ring-2 focus:ring-orange-100"
                   />
                 </div>
                 <div>
@@ -412,7 +478,7 @@ export default function AuthModal({
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="Nhập mật khẩu"
-                      className="w-full rounded-md border border-slate-200 bg-white py-3 pl-4 pr-11 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-ember focus:ring-2 focus:ring-ember-100"
+                      className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-4 pr-11 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-[#FF6B2C] focus:ring-2 focus:ring-orange-100"
                     />
                     <button
                       type="button"
@@ -432,7 +498,7 @@ export default function AuthModal({
                       setError('');
                       setNotice('');
                     }}
-                    className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-ember hover:underline"
+                    className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-[#FF6B2C] hover:underline"
                   >
                     Quên mật khẩu
                   </button>
@@ -440,7 +506,7 @@ export default function AuthModal({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-full bg-ember py-3.5 text-sm font-bold text-white transition hover:bg-ember-hover disabled:opacity-50"
+                  className="w-full rounded-full bg-gradient-to-r from-[#FF7B39] to-[#F2561D] py-3.5 text-sm font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95 active:scale-[0.99] disabled:opacity-50"
                 >
                   {loading ? 'Đang xác thực...' : 'Đăng nhập'}
                 </button>
@@ -457,7 +523,7 @@ export default function AuthModal({
                   type="button"
                   disabled={loading}
                   onClick={handleGoogleLogin}
-                  className="flex w-full items-center justify-center gap-2.5 rounded-md border border-slate-200 bg-white py-3 text-xs font-bold text-slate-700 transition hover:border-ember-200 hover:bg-ember-50/40 disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white py-3 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-orange-200 hover:bg-orange-50/40 disabled:opacity-50"
                 >
                   <GoogleIcon />
                   <span>Tiếp tục với Google (Gmail)</span>
@@ -472,14 +538,14 @@ export default function AuthModal({
                       setError('');
                       setNotice('');
                     }}
-                    className="font-bold text-ember hover:underline"
+                    className="font-extrabold text-[#FF6B2C] hover:underline"
                   >
                     Đăng ký ngay
                   </button>
                 </p>
                 <p className="text-center text-[11px] leading-relaxed text-slate-400">
                   Bằng việc tiếp tục, bạn đã đồng ý với{' '}
-                  <span className="font-semibold text-ember">Điều khoản sử dụng</span> của{' '}
+                  <span className="font-semibold text-[#FF6B2C]">Điều khoản sử dụng</span> của{' '}
                   {CLUB_CONFIG.name}
                 </p>
               </form>
@@ -496,8 +562,8 @@ export default function AuthModal({
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Họ và tên"
-                      className="w-full rounded-md border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-ember"
+                      placeholder="VD: Nguyễn Văn A"
+                      className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#FF6B2C]"
                     />
                   </div>
                 </div>
@@ -511,7 +577,7 @@ export default function AuthModal({
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
                       placeholder="Nhập địa chỉ email (Gmail)"
-                      className="w-full rounded-md border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-ember"
+                      className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#FF6B2C]"
                     />
                   </div>
                 </div>
@@ -525,8 +591,8 @@ export default function AuthModal({
                       type="text"
                       value={phoneOrUnit}
                       onChange={(e) => setPhoneOrUnit(e.target.value)}
-                      placeholder="Lớp, ban đang tham gia"
-                      className="w-full rounded-md border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-ember"
+                      placeholder="VD: 11 Toán PTNK - Ban PR"
+                      className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#FF6B2C]"
                     />
                   </div>
                 </div>
@@ -540,7 +606,7 @@ export default function AuthModal({
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
                       placeholder="Tối thiểu 6 ký tự"
-                      className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                     />
                   </div>
                   <div>
@@ -554,14 +620,14 @@ export default function AuthModal({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Nhập lại mật khẩu"
-                      className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                     />
                   </div>
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="mt-2 w-full rounded-full bg-ember py-3 text-sm font-bold text-white transition hover:bg-ember-hover disabled:opacity-50"
+                  className="mt-2 w-full rounded-full bg-gradient-to-r from-[#FF7B39] to-[#F2561D] py-3 text-sm font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95 disabled:opacity-50"
                 >
                   {loading ? 'Đang tạo tài khoản...' : 'Đăng ký ngay'}
                 </button>
@@ -574,7 +640,7 @@ export default function AuthModal({
                       setError('');
                       setNotice('');
                     }}
-                    className="font-bold text-ember hover:underline"
+                    className="font-extrabold text-[#FF6B2C] hover:underline"
                   >
                     Đăng nhập
                   </button>
@@ -597,14 +663,14 @@ export default function AuthModal({
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       placeholder="Nhập địa chỉ email"
-                      className="w-full rounded-md border border-slate-200 py-3 pl-10 pr-4 text-sm outline-none focus:border-ember"
+                      className="w-full rounded-xl border border-slate-200 py-3 pl-10 pr-4 text-sm outline-none focus:border-[#FF6B2C]"
                     />
                   </div>
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-full bg-ember py-3 text-sm font-bold text-white transition hover:bg-ember-hover disabled:opacity-50"
+                  className="w-full rounded-full bg-gradient-to-r from-[#FF7B39] to-[#F2561D] py-3 text-sm font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95 disabled:opacity-50"
                 >
                   {loading ? 'Đang gửi...' : 'Gửi link khôi phục mật khẩu'}
                 </button>
@@ -616,9 +682,9 @@ export default function AuthModal({
                       setError('');
                       setNotice('');
                     }}
-                    className="font-bold text-ember hover:underline"
+                    className="font-bold text-[#FF6B2C] hover:underline"
                   >
-                    Quay lại đăng nhập
+                    ← Quay lại Đăng nhập
                   </button>
                 </p>
               </form>

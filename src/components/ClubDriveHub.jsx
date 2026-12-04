@@ -17,6 +17,7 @@ import {
   toDrivePreviewUrl,
 } from '../data/clubDriveStructure';
 
+import { safeEmbedUrl, safeUrl } from '../lib/safeUrl';
 export default function ClubDriveHub({ accessInfo }) {
   const userDept = (accessInfo?.department || '').toUpperCase().trim();
   const roleLabel = (accessInfo?.roleLabel || '').toUpperCase();
@@ -58,20 +59,20 @@ export default function ClubDriveHub({ accessInfo }) {
   };
 
   return (
-    <div className="mt-6 overflow-hidden rounded-lg border border-slate-200/80 bg-white">
+    <div className="mt-6 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
       {/* CỤC TRÊN CÙNG: INS | TOÀN CLB | DRIVE TỔNG */}
-      <div className="bg-slate-900 px-6 py-5 text-white">
+      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-6 py-5 text-white">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="flex items-start gap-3.5 sm:items-center">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-ember-400/30 bg-ember/20 text-ember">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-orange-400/30 bg-[#FF6B2C]/20 text-[#FF6B2C]">
               <FolderKanban className="h-6 w-6" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-bold tracking-wide sm:text-lg">
+                <h2 className="text-base font-extrabold tracking-wide sm:text-lg">
                   {ROOT_CLUB_DRIVE.title}
                 </h2>
-                <span className="rounded-md border border-ember-400/30 bg-ember/20 px-2.5 py-0.5 text-[11px] font-bold text-ember-200">
+                <span className="rounded-full border border-orange-400/30 bg-[#FF6B2C]/20 px-2.5 py-0.5 text-[11px] font-bold text-orange-200">
                   {isBOD
                     ? 'Quyền BOD • Toàn quyền Drive'
                     : `Phân ban của bạn: ${userDept || 'Chưa gắn ban'}`}
@@ -92,24 +93,24 @@ export default function ClubDriveHub({ accessInfo }) {
                     type: 'file',
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-white/20"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-white/20"
               >
-                <FileText className="h-3.5 w-3.5 text-moss-400" />
+                <FileText className="h-3.5 w-3.5 text-emerald-400" />
                 <span>Kế hoạch TT Tổng</span>
               </button>
               <a
-                href={ROOT_CLUB_DRIVE.url}
+                href={safeUrl(ROOT_CLUB_DRIVE.url)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md bg-ember px-4 py-2 text-xs font-bold text-white transition hover:bg-ember-hover"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF6B2C] px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#e85a1d]"
               >
                 <span>Mở Drive Tổng CLB</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-300">
-              <Lock className="h-3.5 w-3.5 text-ember-400" />
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-300">
+              <Lock className="h-3.5 w-3.5 text-orange-400" />
               <span>Thư mục gốc chỉ dành cho BOD • Chọn phân ban của bạn bên dưới</span>
             </div>
           )}
@@ -125,9 +126,9 @@ export default function ClubDriveHub({ accessInfo }) {
                 key={sec.id}
                 type="button"
                 onClick={() => setActiveSectionId(sec.id)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   selected
-                    ? 'bg-ember text-white'
+                    ? 'bg-[#FF6B2C] text-white shadow-sm'
                     : allowed
                     ? 'bg-white/10 text-white hover:bg-white/20'
                     : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200'
@@ -146,7 +147,7 @@ export default function ClubDriveHub({ accessInfo }) {
         <div className="p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 sm:text-base">
+              <h3 className="text-sm font-extrabold text-slate-900 sm:text-base">
                 {activeSection.label}
               </h3>
               <p className="text-[11px] text-slate-500">
@@ -158,10 +159,10 @@ export default function ClubDriveHub({ accessInfo }) {
 
             {hasAccess && activeSection.folderUrl && (
               <a
-                href={activeSection.folderUrl}
+                href={safeUrl(activeSection.folderUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md border border-ember-200 bg-ember-50 px-3 py-1.5 text-xs font-bold text-ember transition hover:bg-ember hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-extrabold text-[#FF6B2C] transition hover:bg-[#FF6B2C] hover:text-white"
               >
                 <Folder className="h-3.5 w-3.5" />
                 <span>Mở thư mục Drive {activeSection.shortName}</span>
@@ -172,11 +173,11 @@ export default function ClubDriveHub({ accessInfo }) {
 
           {!hasAccess ? (
             /* THÔNG BÁO KHI KHÔNG THUỘC PHÂN BAN HOẶC KHÔNG PHẢI BOD */
-            <div className="rounded-lg border border-ember-200/80 bg-ember-50/70 px-4 py-9 text-center">
-              <div className="shrink-0 text-ember">
+            <div className="rounded-2xl border border-orange-200/80 bg-orange-50/70 px-4 py-9 text-center">
+              <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-orange-100 text-[#FF6B2C]">
                 <ShieldAlert className="h-6 w-6" />
               </div>
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-extrabold text-slate-900">
                 {activeSection.accessType === 'BOD_ONLY'
                   ? 'Xin lỗi, nội dung quản lý chung này chỉ dành cho Ban Điều Hành (BOD).'
                   : 'Xin lỗi, bạn không thuộc ban này. Xin mời bạn vào đúng phân ban của mình!'}
@@ -190,9 +191,9 @@ export default function ClubDriveHub({ accessInfo }) {
           ) : (
             <div className="space-y-4">
               {activeSection.quickNotes && activeSection.quickNotes.length > 0 && (
-                <div className="rounded-lg border border-ember-100 bg-ember-50/50 p-3.5 text-xs text-slate-700">
-                  <p className="font-bold text-slate-900">
-                    Lưu ý vận hành nhanh — Ban {activeSection.shortName}:
+                <div className="rounded-2xl border border-orange-100 bg-orange-50/50 p-3.5 text-xs text-slate-700">
+                  <p className="font-extrabold text-slate-900">
+                    Lưu ý nhanh cho Ban {activeSection.shortName}:
                   </p>
                   <ul className="mt-1 list-disc space-y-0.5 pl-4">
                     {activeSection.quickNotes.map((note, idx) => (
@@ -212,14 +213,14 @@ export default function ClubDriveHub({ accessInfo }) {
                     return (
                       <div
                         key={doc.id}
-                        className="flex flex-col overflow-hidden rounded-lg border border-slate-200/90 bg-slate-50/40"
+                        className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-50/40"
                       >
                         <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-3.5 py-2.5">
                           <div className="flex min-w-0 items-center gap-2">
                             {isFolder ? (
                               <Folder className="h-4 w-4 shrink-0 text-amber-500" />
                             ) : (
-                              <FileText className="h-4 w-4 shrink-0 text-ember" />
+                              <FileText className="h-4 w-4 shrink-0 text-[#FF6B2C]" />
                             )}
                             <span
                               className="truncate text-xs font-bold text-slate-800"
@@ -233,7 +234,7 @@ export default function ClubDriveHub({ accessInfo }) {
                             <button
                               type="button"
                               onClick={() => toggleInlinePreview(doc.id)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-ember-50 hover:text-ember"
+                              className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-orange-50 hover:text-[#FF6B2C]"
                               title={isOpen ? 'Thu gọn khung xem' : 'Xem thu nhỏ tại chỗ'}
                             >
                               {isOpen ? (
@@ -251,13 +252,13 @@ export default function ClubDriveHub({ accessInfo }) {
                             <button
                               type="button"
                               onClick={() => setModalDoc(doc)}
-                              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-ember-50 hover:text-ember"
+                              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-orange-50 hover:text-[#FF6B2C]"
                               title="Phóng to khung làm việc"
                             >
                               <Maximize2 className="h-3.5 w-3.5" />
                             </button>
                             <a
-                              href={doc.url}
+                              href={safeUrl(doc.url)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
@@ -271,7 +272,7 @@ export default function ClubDriveHub({ accessInfo }) {
                         {isOpen && (
                           <div className="h-72 w-full bg-white">
                             <iframe
-                              src={toDrivePreviewUrl(doc.url, doc.type)}
+                              src={safeEmbedUrl(toDrivePreviewUrl(doc.url, doc.type))}
                               title={doc.title}
                               className="h-full w-full border-0"
                               loading="lazy"
@@ -296,21 +297,21 @@ export default function ClubDriveHub({ accessInfo }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-[85vh] w-[94vw] max-w-6xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-pop"
+            className="flex h-[85vh] w-[94vw] max-w-6xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
           >
             <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3">
               <div className="flex min-w-0 items-center gap-2">
-                <FolderKanban className="h-4 w-4 shrink-0 text-ember" />
-                <h4 className="truncate text-sm font-bold text-slate-900">
+                <FolderKanban className="h-4 w-4 shrink-0 text-[#FF6B2C]" />
+                <h4 className="truncate text-sm font-extrabold text-slate-900">
                   {modalDoc.title}
                 </h4>
               </div>
               <div className="flex items-center gap-2">
                 <a
-                  href={modalDoc.url}
+                  href={safeUrl(modalDoc.url)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-ember hover:text-ember"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>Mở tab mới</span>
@@ -318,7 +319,7 @@ export default function ClubDriveHub({ accessInfo }) {
                 <button
                   type="button"
                   onClick={() => setModalDoc(null)}
-                  className="rounded-md bg-slate-900 p-2 text-white hover:bg-slate-800"
+                  className="rounded-xl bg-slate-900 p-2 text-white hover:bg-slate-800"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -326,7 +327,7 @@ export default function ClubDriveHub({ accessInfo }) {
             </div>
             <div className="flex-1 bg-slate-100">
               <iframe
-                src={toDrivePreviewUrl(modalDoc.url, modalDoc.type)}
+                src={safeEmbedUrl(toDrivePreviewUrl(modalDoc.url, modalDoc.type))}
                 title={modalDoc.title}
                 className="h-full w-full border-0"
               />

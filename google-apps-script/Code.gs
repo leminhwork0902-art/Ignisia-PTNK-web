@@ -1,10 +1,7 @@
 /**
- * Google Apps Script xuất JSON cho trang sao kê công khai của IGNISIA PTNK.
- * Tên sheet: "SaoKe"
- * Hàng 1 (tiêu đề cột): id | date | type | amount | sender | note | campaign | receipt
- * Cột "receipt" không bắt buộc: dán đường dẫn ảnh chứng từ (Drive, Cloudinary...).
- * Cột "id" nên là mã cố định cho từng dòng. Nếu để trống, mã sẽ sinh theo số thứ tự dòng
- * và có thể bị lệch khi bạn chèn hoặc xóa dòng.
+ * Google Apps Script xuất dữ liệu JSON cho bảng sao kê thu chi của IGNISIA PTNK
+ * Sheet name: "SaoKe"
+ * Columns (Row 1): id | date | type | amount | sender | note | campaign
  */
 
 function doGet(e) {
@@ -42,10 +39,7 @@ function doGet(e) {
         amount: Number(String(obj.amount || 0).replace(/[^0-9.-]+/g, '')) || 0,
         sender: String(obj.sender || 'Nhà hảo tâm ẩn danh'),
         note: String(obj.note || ''),
-        campaign: String(obj.campaign || 'Quỹ chung IGNISIA'),
-        receiptUrl: String(
-          obj.receipt || obj.receipt_url || obj.receipturl || obj.chung_tu || obj.hoa_don || obj.proof || ''
-        )
+        campaign: String(obj.campaign || 'Quỹ chung IGNISIA')
       });
     }
 

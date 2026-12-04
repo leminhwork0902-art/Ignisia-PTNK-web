@@ -20,9 +20,9 @@ export function getStatusBadge(status = 'upcoming') {
   if (status === 'ongoing') {
     return {
       label: 'Đang diễn ra',
-      badge: 'bg-moss-100 text-moss-800 border-moss-300',
-      pill: 'bg-moss-50 text-moss-800 border-moss-200 hover:bg-moss-100',
-      dot: 'bg-moss-500',
+      badge: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+      pill: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100',
+      dot: 'bg-emerald-500 animate-pulse',
     };
   }
   if (status === 'completed') {
@@ -35,9 +35,9 @@ export function getStatusBadge(status = 'upcoming') {
   }
   return {
     label: 'Sắp diễn ra',
-    badge: 'bg-ember-100 text-ember-700 border-ember-300',
-    pill: 'bg-ember-50 text-ember-700 border-ember-200 hover:bg-ember-100',
-    dot: 'bg-ember',
+    badge: 'bg-orange-100 text-[#d94e14] border-orange-300',
+    pill: 'bg-orange-50 text-[#d94e14] border-orange-200 hover:bg-orange-100',
+    dot: 'bg-[#FF6B2C]',
   };
 }
 

@@ -1,8 +1,33 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Copy, Lock, X } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  HeartHandshake,
+  Lock,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
+import { useEscapeKey } from '../lib/useEscapeKey';
 
 const PRESET_AMOUNTS = [50000, 100000, 200000, 500000];
+
+// Nội dung chuyển khoản: ngân hàng và ví điện tử thường cắt hoặc từ chối dấu tiếng Việt và ký tự lạ.
+// Bỏ dấu, chỉ giữ chữ cái và số, viết hoa, tối đa 30 ký tự.
+function toTransferNote(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .replace(/[^A-Za-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase()
+    .slice(0, 30)
+    .trim();
+}
 
 export default function DonateModal({
   clubConfig = CLUB_CONFIG,
@@ -10,6 +35,7 @@ export default function DonateModal({
   campaign,
   onClose,
 }) {
+  useEscapeKey(onClose, isOpen);
   const [selectedAmount, setSelectedAmount] = useState(100000);
   const [donorName, setDonorName] = useState('');
   const [copiedField, setCopiedField] = useState('');
@@ -21,15 +47,6 @@ export default function DonateModal({
     setUseGeneralFund(isCampaignClosed);
   }, [campaign?.id, isCampaignClosed, isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose?.();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   const activeCampaign = useGeneralFund ? null : campaign;
@@ -38,9 +55,8 @@ export default function DonateModal({
     ? `${clubConfig.fundAccount.defaultSyntax} ${activeCampaign.code}`
     : clubConfig.fundAccount.defaultSyntax;
 
-  const fullSyntax = donorName.trim()
-    ? `${baseSyntax} ${donorName.trim().toUpperCase()}`
-    : baseSyntax;
+  const safeDonorName = toTransferNote(donorName);
+  const fullSyntax = safeDonorName ? `${baseSyntax} ${safeDonorName}` : baseSyntax;
 
   const handleCopy = async (text, field) => {
     try {
@@ -48,95 +64,98 @@ export default function DonateModal({
       setCopiedField(field);
       setTimeout(() => setCopiedField(''), 2000);
     } catch {
-      // Trình duyệt chặn clipboard: người dùng vẫn có thể bôi đen và chép tay.
+      // ignore
     }
   };
 
   return (
     <div
       onClick={onClose}
-      role="presentation"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
     >
       <div
-        onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="donate-title"
-        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-lg border border-line bg-white p-6 shadow-pop sm:p-8"
+        aria-label="Hộp thoại quyên góp"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-line pb-4">
-          <div>
-            <h3 id="donate-title" className="text-lg font-semibold tracking-tight text-ink">
-              Quyên góp qua VietQR
-            </h3>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {activeCampaign
-                ? `Chiến dịch: ${activeCampaign.title}`
-                : `Quỹ thiện nguyện ${clubConfig.name}`}
-            </p>
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-[#FF6B2C]">
+              <HeartHandshake className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className="text-lg font-extrabold text-slate-900">
+                Quyên góp minh bạch qua VietQR
+              </h3>
+              <p className="text-xs text-slate-500">
+                {activeCampaign
+                  ? `Chiến dịch: ${activeCampaign.title}`
+                  : `Quỹ Thiện nguyện ${clubConfig.name}`}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-paper-deep hover:text-ink"
+            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {isCampaignClosed && (
-          <div className="mt-4 flex items-start gap-2.5 border-l-2 border-ember bg-paper-deep p-3.5 text-xs text-ink-soft">
-            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-ember" />
+          <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div>
-              <p className="font-semibold text-ink">
-                Hoạt động &ldquo;{campaign.title}&rdquo; đã diễn ra và đã đóng nhận quỹ riêng.
+              <p className="font-extrabold">
+                Hoạt động &ldquo;{campaign.title}&rdquo; đã diễn ra &amp; đóng nhận quỹ riêng.
               </p>
-              <p className="mt-0.5">
-                Nội dung chuyển khoản bên dưới đã đổi sang <strong>quỹ chung {clubConfig.name}</strong>.
-                Khoản đóng góp của bạn sẽ dùng cho các hoạt động tiếp theo.
+              <p className="mt-0.5 text-amber-800">
+                Hệ thống đã tự động chuyển sang mã cú pháp <strong>Quỹ chung {clubConfig.name}</strong> để đảm bảo đóng góp của bạn được phân bổ cho các dự án kế tiếp.
               </p>
             </div>
           </div>
         )}
 
         <div className="mt-5 grid gap-6 sm:grid-cols-12">
-          <div className="flex flex-col items-center sm:col-span-5">
+          {/* QR Box */}
+          <div className="flex flex-col items-center rounded-2xl border border-orange-100 bg-orange-50/50 p-4 sm:col-span-5">
             <img
               src={clubConfig.qrImage}
-              alt="Mã QR chuyển khoản của quỹ"
-              className="aspect-square w-44 rounded-md border border-line bg-white object-contain p-2"
+              alt="Mã QR Quyên góp"
+              className="aspect-square w-44 rounded-2xl border border-slate-200 bg-white object-contain p-2 shadow-xs"
             />
-            <p className="mt-2.5 text-center text-xs text-ink-soft">
-              Quét bằng app ngân hàng hoặc MoMo
+            <p className="mt-2.5 text-center text-[11px] font-bold text-slate-700">
+              Quét bằng App Ngân hàng hoặc MoMo
             </p>
-            <p className="mt-1 text-center text-[11px] text-slate-500">
-              Sao kê cập nhật từ Google Sheets, định kỳ 15 phút một lần.
-            </p>
+            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+              <ShieldCheck className="h-3 w-3" /> Sao kê cập nhật mỗi 15 phút
+            </span>
           </div>
 
-          <div className="space-y-4 sm:col-span-7">
-            <dl className="divide-y divide-line rounded-md border border-line bg-paper text-xs">
-              <div className="px-3.5 py-2.5">
-                <dt className="text-slate-500">Ngân hàng hoặc ví nhận quỹ</dt>
-                <dd className="mt-0.5 font-semibold text-ink">{clubConfig.fundAccount.bank}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+          {/* Account Info & Syntax */}
+          <div className="space-y-3.5 sm:col-span-7">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+              <p className="text-slate-500">Ngân hàng / Ví nhận quỹ</p>
+              <p className="mt-0.5 font-extrabold text-slate-900">{clubConfig.fundAccount.bank}</p>
+              <div className="mt-2.5 flex items-center justify-between gap-2">
                 <div>
-                  <dt className="text-slate-500">Số tài khoản</dt>
-                  <dd className="font-mono text-sm font-semibold text-ember">
+                  <p className="text-slate-500">Số tài khoản / Mã quỹ</p>
+                  <p className="font-mono text-sm font-extrabold text-[#FF6B2C]">
                     {clubConfig.fundAccount.accountNumber}
-                  </dd>
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopy(clubConfig.fundAccount.accountNumber, 'acc')}
-                  className="inline-flex items-center gap-1 rounded-md border border-line bg-white px-2.5 py-1.5 text-[11px] font-semibold text-ink-soft transition-colors hover:border-ember hover:text-ember"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
                 >
                   {copiedField === 'acc' ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-moss" />
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
                       <span>Đã chép</span>
                     </>
                   ) : (
@@ -147,14 +166,15 @@ export default function DonateModal({
                   )}
                 </button>
               </div>
-              <div className="px-3.5 py-2.5">
-                <dt className="text-slate-500">Chủ tài khoản</dt>
-                <dd className="font-semibold text-ink">{clubConfig.fundAccount.owner}</dd>
+              <div className="mt-2.5">
+                <p className="text-slate-500">Chủ tài khoản</p>
+                <p className="font-extrabold text-slate-900">{clubConfig.fundAccount.owner}</p>
               </div>
-            </dl>
+            </div>
 
+            {/* Mức ủng hộ gợi ý */}
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-ink-soft">
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">
                 Mức đóng góp tham khảo
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -163,11 +183,10 @@ export default function DonateModal({
                     key={amt}
                     type="button"
                     onClick={() => setSelectedAmount(amt)}
-                    aria-pressed={selectedAmount === amt}
-                    className={`rounded-md border py-2 text-xs font-semibold transition-colors ${
+                    className={`rounded-xl border py-2 text-xs font-extrabold transition ${
                       selectedAmount === amt
-                        ? 'border-ember bg-ember-50 text-ember'
-                        : 'border-line bg-white text-ink-soft hover:border-ember-200'
+                        ? 'border-[#FF6B2C] bg-orange-50 text-[#FF6B2C]'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-orange-200'
                     }`}
                   >
                     {amt.toLocaleString('vi-VN')} đ
@@ -176,32 +195,31 @@ export default function DonateModal({
               </div>
             </div>
 
+            {/* Tên hiển thị trên sao kê */}
             <div>
-              <label
-                htmlFor="donor-name"
-                className="mb-1 block text-xs font-semibold text-ink-soft"
-              >
-                Họ tên và lớp (không bắt buộc)
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                Tên / Lớp của bạn (tùy chọn)
               </label>
               <input
-                id="donor-name"
                 type="text"
                 value={donorName}
                 onChange={(e) => setDonorName(e.target.value)}
-                placeholder="Viết không dấu, ví dụ: tên + lớp"
-                className="w-full rounded-md border border-line bg-white px-3 py-2 text-xs outline-none focus:border-ember"
+                placeholder="VD: NGUYEN VAN A 11 TOAN"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#FF6B2C]"
               />
             </div>
 
-            <div className="border-l-2 border-ember bg-paper-deep p-3">
+            {/* Nội dung chuyển khoản */}
+            <div className="rounded-2xl border border-orange-200 bg-orange-50/70 p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-ink-soft">
-                  Nội dung chuyển khoản
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700">
+                  <Sparkles className="h-3.5 w-3.5 text-[#FF6B2C]" />
+                  Nội dung chuyển khoản:
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopy(fullSyntax, 'syntax')}
-                  className="inline-flex items-center gap-1 rounded-md bg-ember px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-ember-hover"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#FF6B2C] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#e85a1d]"
                 >
                   {copiedField === 'syntax' ? (
                     <>
@@ -216,7 +234,7 @@ export default function DonateModal({
                   )}
                 </button>
               </div>
-              <p className="mt-1.5 break-all font-mono text-xs font-semibold text-ink">{fullSyntax}</p>
+              <p className="mt-1.5 font-mono text-xs font-extrabold text-slate-900">{fullSyntax}</p>
             </div>
           </div>
         </div>

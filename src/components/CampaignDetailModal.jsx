@@ -21,7 +21,7 @@ import {
   Quote,
   Share2,
   ShieldCheck,
-  Target,
+  Sparkles,
   Tag,
   Users,
   X,
@@ -29,11 +29,14 @@ import {
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
+import { csvLabels, downloadCsv } from '../lib/csv';
+import { useLanguage } from '../lib/i18n';
+import { safeUrl } from '../lib/safeUrl';
 
 const formatVND = (num) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
 
-const DONUT_COLORS = ['#B93815', '#2F6B3B', '#B7791F', '#57534E', '#9B2C45', '#A39C90'];
+const DONUT_COLORS = ['#FF6B2C', '#10B981', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899'];
 
 function isLikelyImageUrl(url) {
   if (!url || typeof url !== 'string') return false;
@@ -49,6 +52,7 @@ export default function CampaignDetailModal({
   onClose,
   onOpenDonate,
 }) {
+  const { lang } = useLanguage();
   const [activeTab, setActiveTab] = useState('story'); // 'story' | 'activities' | 'donors' | 'report'
   const [visibleDonors, setVisibleDonors] = useState(20);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -155,7 +159,7 @@ export default function CampaignDetailModal({
       : []),
     ...acceptancePhotos.map((p, idx) => ({
       url: p.url.trim(),
-      caption: p.caption?.trim() || `Hình ảnh nghiệm thu #${idx + 1} — ${campaign.title}`,
+      caption: p.caption?.trim() || `Hình ảnh nghiệm thu #${idx + 1}: ${campaign.title}`,
     })),
   ];
 
@@ -180,10 +184,10 @@ export default function CampaignDetailModal({
   const disclosureChartData =
     totalOutFromSheet > 0
       ? [
-          { name: 'Đã kê khai có chứng từ', value: withReceiptAmount, color: '#2F6B3B' },
-          { name: 'Đã kê khai chưa chứng từ', value: withoutReceiptAmount, color: '#B7791F' },
+          { name: 'Đã kê khai có chứng từ', value: withReceiptAmount, color: '#10B981' },
+          { name: 'Đã kê khai chưa chứng từ', value: withoutReceiptAmount, color: '#F59E0B' },
         ]
-      : [{ name: 'Chưa phát sinh khoản chi', value: 1, color: '#E6E1D6' }];
+      : [{ name: 'Chưa phát sinh khoản chi', value: 1, color: '#E2E8F0' }];
   const withReceiptPct =
     totalOutFromSheet > 0 ? Math.round((withReceiptAmount / totalOutFromSheet) * 100) : 0;
   const withoutReceiptPct = totalOutFromSheet > 0 ? 100 - withReceiptPct : 0;
@@ -196,7 +200,7 @@ export default function CampaignDetailModal({
     const shareUrl = `${window.location.origin}/#chien-dich`;
     try {
       await navigator.clipboard.writeText(
-        `${campaign.title} — Cùng IGNISIA PTNK (Mã: ${campaign.code}): ${shareUrl}`
+        `${campaign.title}. Cùng IGNISIA PTNK (mã: ${campaign.code}): ${shareUrl}`
       );
       setCopiedShare(true);
       setTimeout(() => setCopiedShare(false), 2500);
@@ -207,30 +211,18 @@ export default function CampaignDetailModal({
 
   const handleExportCampaignCSV = () => {
     const rowsToExport = campaignTransactions;
-    const escapeCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-    const headers = ['Mã GD', 'Ngày', 'Loại', 'Người gửi / Đơn vị', 'Nội dung', 'Số tiền (VNĐ)'];
+    if (!rowsToExport || rowsToExport.length === 0) return;
+    const L = csvLabels(lang);
+    const headers = [L.id, L.date, L.type, L.sender, L.note, L.amount];
     const rows = rowsToExport.map((tx) => [
       tx.id || '',
       tx.date || '',
-      tx.type === 'IN' ? 'Thu vào' : 'Chi ra',
+      tx.type === 'IN' ? L.income : L.expense,
       tx.sender || '',
       tx.note || '',
       Number(tx.amount) || 0,
     ]);
-    const csvContent =
-      '\uFEFF' +
-      [headers.map(escapeCell).join(','), ...rows.map((r) => r.map(escapeCell).join(','))].join(
-        '\n'
-      );
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `Sao-ke-${campaign.code || 'IGNISIA'}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadCsv(`${L.file}-${campaign.code || 'IGNISIA'}.csv`, headers, rows);
   };
 
   const storyParagraphs = (campaign.storyContent || campaign.summary || '')
@@ -245,13 +237,13 @@ export default function CampaignDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-ember-200 hover:bg-ember-50 hover:text-ember"
+            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay lại danh sách</span>
           </button>
           <div className="flex items-center gap-2">
-            <span className="hidden rounded-md bg-ember-50 px-3 py-1 font-mono text-xs font-bold text-ember sm:inline-block">
+            <span className="hidden rounded-full bg-orange-50 px-3 py-1 font-mono text-xs font-bold text-[#FF6B2C] sm:inline-block">
               Mã CK: {campaign.code}
             </span>
             <button
@@ -268,13 +260,13 @@ export default function CampaignDetailModal({
 
       <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6">
         <div className="text-center">
-          <h1 className="mx-auto max-w-3xl text-2xl font-bold leading-snug text-slate-900 sm:text-4xl">
+          <h1 className="mx-auto max-w-3xl text-2xl font-extrabold leading-snug text-slate-900 sm:text-4xl">
             {campaign.title}
           </h1>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5 text-xs">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 font-bold ${
-                isEnded ? 'bg-slate-900 text-white' : 'bg-moss-500 text-white'
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-extrabold shadow-2xs ${
+                isEnded ? 'bg-slate-900 text-white' : 'bg-emerald-500 text-white'
               }`}
             >
               {isEnded ? (
@@ -293,19 +285,19 @@ export default function CampaignDetailModal({
               <button
                 type="button"
                 onClick={() => setActiveTab('report')}
-                className="inline-flex items-center gap-1.5 rounded-md border border-moss-200 bg-moss-50 px-3.5 py-1.5 font-bold text-moss-700 transition hover:bg-moss-100"
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 font-extrabold text-emerald-700 shadow-2xs transition hover:bg-emerald-100"
                 title="Xem Hồ sơ nghiệm thu & Thư cảm ơn"
               >
-                <Award className="h-3.5 w-3.5 text-moss-600" />
+                <Award className="h-3.5 w-3.5 text-emerald-600" />
                 <span>Đã nghiệm thu</span>
               </button>
             )}
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-600">
-              <Tag className="h-3.5 w-3.5 text-ember" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-600 shadow-2xs">
+              <Tag className="h-3.5 w-3.5 text-[#FF6B2C]" />
               {campaign.category}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-600">
-              <MapPin className="h-3.5 w-3.5 text-ember" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-600 shadow-2xs">
+              <MapPin className="h-3.5 w-3.5 text-[#FF6B2C]" />
               {campaign.location}
             </span>
           </div>
@@ -314,7 +306,7 @@ export default function CampaignDetailModal({
         <div className="mt-8 grid gap-7 lg:grid-cols-12">
           {/* CỘT TRÁI */}
           <div className="space-y-6 lg:col-span-7">
-            <div className="overflow-hidden rounded-lg border border-slate-200/80 bg-white">
+            <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
               <img
                 src={optimizeCloudinaryUrl(campaign.image, 'f_auto,q_auto,w_1200')}
                 alt={campaign.title}
@@ -325,17 +317,17 @@ export default function CampaignDetailModal({
 
             {/* Banner mời xem Hồ sơ nghiệm thu nếu đã có */}
             {hasAcceptanceReport && activeTab !== 'report' && (
-              <div className="flex flex-col justify-between gap-3 rounded-lg border border-moss-200 bg-moss-50 p-4 sm:flex-row sm:items-center sm:p-5">
+              <div className="flex flex-col justify-between gap-3 rounded-3xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-white p-4 shadow-2xs sm:flex-row sm:items-center sm:p-5">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-moss-600 text-white">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
                     <Award className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-moss-800">
-                      Hồ sơ tổng kết và nghiệm thu đã công bố
+                    <p className="text-xs font-extrabold uppercase tracking-wide text-emerald-800">
+                      Hồ sơ Tổng kết &amp; Nghiệm thu đã công bố
                     </p>
                     <p className="mt-0.5 text-xs text-slate-600">
-                      Xem hình ảnh bàn giao thực địa, số liệu tác động và thư cảm ơn từ{' '}
+                      Xem hình ảnh bàn giao thực địa, số liệu tác động và Thư cảm ơn từ{' '}
                       <strong>{recipientOrg}</strong>.
                     </p>
                   </div>
@@ -343,21 +335,21 @@ export default function CampaignDetailModal({
                 <button
                   type="button"
                   onClick={() => setActiveTab('report')}
-                  className="shrink-0 rounded-lg bg-moss-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-moss-700"
+                  className="shrink-0 rounded-2xl bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-700"
                 >
                   Xem hồ sơ nghiệm thu
                 </button>
               </div>
             )}
 
-            <div className="rounded-lg border border-slate-200/80 bg-white p-6 sm:p-7">
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-7">
               <div className="flex flex-wrap gap-5 border-b border-slate-200/80 text-sm font-bold">
                 <button
                   type="button"
                   onClick={() => setActiveTab('story')}
                   className={`border-b-2 pb-3 transition ${
                     activeTab === 'story'
-                      ? 'border-ember text-ember'
+                      ? 'border-[#FF6B2C] text-[#FF6B2C]'
                       : 'border-transparent text-slate-500 hover:text-slate-800'
                   }`}
                 >
@@ -368,7 +360,7 @@ export default function CampaignDetailModal({
                   onClick={() => setActiveTab('activities')}
                   className={`border-b-2 pb-3 transition ${
                     activeTab === 'activities'
-                      ? 'border-ember text-ember'
+                      ? 'border-[#FF6B2C] text-[#FF6B2C]'
                       : 'border-transparent text-slate-500 hover:text-slate-800'
                   }`}
                 >
@@ -379,7 +371,7 @@ export default function CampaignDetailModal({
                   onClick={() => setActiveTab('donors')}
                   className={`border-b-2 pb-3 transition ${
                     activeTab === 'donors'
-                      ? 'border-ember text-ember'
+                      ? 'border-[#FF6B2C] text-[#FF6B2C]'
                       : 'border-transparent text-slate-500 hover:text-slate-800'
                   }`}
                 >
@@ -391,14 +383,14 @@ export default function CampaignDetailModal({
                     onClick={() => setActiveTab('report')}
                     className={`inline-flex items-center gap-1.5 border-b-2 pb-3 transition ${
                       activeTab === 'report'
-                        ? 'border-moss-600 text-moss-700'
-                        : 'border-transparent text-slate-500 hover:text-moss-700'
+                        ? 'border-emerald-600 text-emerald-700'
+                        : 'border-transparent text-slate-500 hover:text-emerald-700'
                     }`}
                   >
                     <Award className="h-4 w-4" />
                     <span>Hồ sơ nghiệm thu</span>
                     {hasAcceptanceReport && (
-                      <span className="rounded-md bg-moss-100 px-2 py-0.5 text-[10px] font-bold text-moss-700">
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
                         Mới
                       </span>
                     )}
@@ -409,8 +401,8 @@ export default function CampaignDetailModal({
               {/* TAB 1: CÂU CHUYỆN */}
               {activeTab === 'story' && (
                 <div className="mt-5 space-y-5">
-                  <h2 className="text-lg font-bold text-slate-900">
-                    {campaign.storyTitle || campaign.title}
+                  <h2 className="text-lg font-extrabold text-slate-900">
+                    {campaign.storyTitle || `Câu chuyện về ${campaign.title}`}
                   </h2>
                   {storyParagraphs.length > 0 ? (
                     <div className="space-y-3.5 text-sm leading-relaxed text-slate-600">
@@ -421,10 +413,8 @@ export default function CampaignDetailModal({
                   ) : (
                     contentBlocks.length === 0 && (
                       <p className="text-sm leading-relaxed text-slate-500">
-                        Hoạt động được khởi xướng bởi {clubConfig.fullName} nhằm kết nối sự chung tay
-                        của thầy cô, học sinh và các nhà hảo tâm. Toàn bộ đóng góp được sao kê công
-                        khai theo mã cú pháp{' '}
-                        <strong className="font-mono text-ember">{campaign.code}</strong>.
+                        Hoạt động được khởi xướng bởi {clubConfig.fullName} nhằm kết nối sự chung tay của thầy cô, học sinh và các nhà hảo tâm. Toàn bộ đóng góp được sao kê công khai theo mã cú pháp{' '}
+                        <strong className="font-mono text-[#FF6B2C]">{campaign.code}</strong>.
                       </p>
                     )
                   )}
@@ -435,7 +425,7 @@ export default function CampaignDetailModal({
                           return (
                             <h3
                               key={block.id}
-                              className="border-l-4 border-ember pl-3 text-base font-bold text-slate-900"
+                              className="border-l-4 border-[#FF6B2C] pl-3 text-base font-extrabold text-slate-900"
                             >
                               {block.text}
                             </h3>
@@ -445,7 +435,7 @@ export default function CampaignDetailModal({
                           return (
                             <div key={block.id} className="space-y-1.5">
                               {block.title && (
-                                <h4 className="text-sm font-bold text-slate-800">
+                                <h4 className="text-sm font-extrabold text-slate-800">
                                   {block.title}
                                 </h4>
                               )}
@@ -461,7 +451,7 @@ export default function CampaignDetailModal({
                           return (
                             <figure
                               key={block.id}
-                              className="overflow-hidden rounded-lg border border-slate-200/80 bg-slate-50"
+                              className="overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50"
                             >
                               <img
                                 src={optimizeCloudinaryUrl(block.url, 'f_auto,q_auto,w_1000')}
@@ -484,17 +474,17 @@ export default function CampaignDetailModal({
                           return (
                             <div
                               key={block.id}
-                              className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-4 sm:p-5"
+                              className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:p-5"
                             >
                               {block.title && (
-                                <h4 className="mb-3 text-sm font-bold text-slate-900">
+                                <h4 className="mb-3 text-sm font-extrabold text-slate-900">
                                   {block.title}
                                 </h4>
                               )}
                               <ul className="space-y-2 text-xs text-slate-700 sm:text-sm">
                                 {cleanItems.map((item, idx) => (
                                   <li key={idx} className="flex items-start gap-2.5">
-                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ember" />
+                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#FF6B2C]" />
                                     <span>{item}</span>
                                   </li>
                                 ))}
@@ -508,11 +498,11 @@ export default function CampaignDetailModal({
                           return (
                             <div
                               key={block.id}
-                              className="rounded-lg border border-slate-200/80 bg-white p-4 sm:p-5"
+                              className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5"
                             >
                               {block.title && (
-                                <h4 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                                  <Calendar className="h-4 w-4 text-ember" />
+                                <h4 className="mb-3 flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+                                  <Calendar className="h-4 w-4 text-[#FF6B2C]" />
                                   <span>{block.title}</span>
                                 </h4>
                               )}
@@ -520,9 +510,9 @@ export default function CampaignDetailModal({
                                 {cleanRows.map((row, idx) => (
                                   <div
                                     key={idx}
-                                    className="flex items-start gap-3 border-l-2 border-ember-200 pl-3 text-xs"
+                                    className="flex items-start gap-3 border-l-2 border-orange-200 pl-3 text-xs"
                                   >
-                                    <span className="shrink-0 rounded bg-ember-50 px-2 py-0.5 font-bold text-ember">
+                                    <span className="shrink-0 rounded bg-orange-50 px-2 py-0.5 font-bold text-[#FF6B2C]">
                                       {row.time}
                                     </span>
                                     <span className="text-slate-700">{row.activity}</span>
@@ -538,10 +528,10 @@ export default function CampaignDetailModal({
                           return (
                             <div
                               key={block.id}
-                              className="overflow-hidden rounded-lg border border-slate-200/80"
+                              className="overflow-hidden rounded-2xl border border-slate-200/80"
                             >
                               {block.title && (
-                                <div className="bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800">
+                                <div className="bg-slate-50 px-4 py-2.5 text-xs font-extrabold text-slate-800">
                                   {block.title}
                                 </div>
                               )}
@@ -552,7 +542,7 @@ export default function CampaignDetailModal({
                                     className="flex items-center justify-between gap-3 px-4 py-2.5"
                                   >
                                     <span className="text-slate-700">{row.item}</span>
-                                    <span className="font-bold text-ember">
+                                    <span className="font-extrabold text-[#FF6B2C]">
                                       {row.amount}
                                     </span>
                                   </div>
@@ -572,23 +562,23 @@ export default function CampaignDetailModal({
               {activeTab === 'activities' && (
                 <div className="mt-5">
                   {activities.length === 0 ? (
-                    <div className="rounded-lg bg-slate-50 p-8 text-center text-xs text-slate-500">
+                    <div className="rounded-2xl bg-slate-50 p-8 text-center text-xs text-slate-500">
                       Các mốc hoạt động thực địa và cập nhật triển khai sẽ được Ban Điều Hành cập
                       nhật liên tục tại đây.
                     </div>
                   ) : (
-                    <div className="relative space-y-5 border-l-2 border-ember-200 pl-5">
+                    <div className="relative space-y-5 border-l-2 border-orange-200 pl-5">
                       {activities.map((act, idx) => (
                         <div key={idx} className="relative">
-                          <span className="absolute -left-[27px] top-1 h-3.5 w-3.5 rounded-full border-2 border-white bg-ember" />
+                          <span className="absolute -left-[27px] top-1 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#FF6B2C] shadow-xs" />
                           <div className="flex flex-wrap items-center gap-2">
                             {act.date && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-ember-50 px-2.5 py-0.5 text-[11px] font-bold text-ember">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-[#FF6B2C]">
                                 <Calendar className="h-3 w-3" />
                                 {act.date}
                               </span>
                             )}
-                            <span className="text-xs font-bold text-slate-900">
+                            <span className="text-xs font-extrabold text-slate-900">
                               {act.title}
                             </span>
                           </div>
@@ -608,7 +598,7 @@ export default function CampaignDetailModal({
               {activeTab === 'donors' && (
                 <div className="mt-5">
                   {donorTransactions.length === 0 ? (
-                    <div className="rounded-lg bg-slate-50 p-8 text-center">
+                    <div className="rounded-2xl bg-slate-50 p-8 text-center">
                       <p className="text-xs text-slate-500">
                         {isEnded
                           ? `Hoạt động đã tổng kết. Không ghi nhận giao dịch mới chứa mã ${campaign.code} trên bảng sao kê tự động.`
@@ -618,7 +608,7 @@ export default function CampaignDetailModal({
                         <button
                           type="button"
                           onClick={() => onOpenDonate(campaign)}
-                          className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-ember px-4 py-2 text-xs font-bold text-white hover:bg-ember-hover"
+                          className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#FF6B2C] px-4 py-2 text-xs font-bold text-white hover:bg-[#e85a1d]"
                         >
                           <HeartHandshake className="h-3.5 w-3.5" />
                           Ủng hộ ngay
@@ -638,7 +628,7 @@ export default function CampaignDetailModal({
                               <p className="truncate text-[11px] text-slate-500">{tx.note}</p>
                               <p className="text-[10px] text-slate-400">{tx.date}</p>
                             </div>
-                            <span className="shrink-0 font-bold text-moss-600">
+                            <span className="shrink-0 font-extrabold text-emerald-600">
                               +{formatVND(tx.amount)}
                             </span>
                           </div>
@@ -649,7 +639,7 @@ export default function CampaignDetailModal({
                           <button
                             type="button"
                             onClick={() => setVisibleDonors((v) => v + 20)}
-                            className="rounded-md border border-ember-200 bg-ember-50/70 px-4 py-1.5 text-xs font-bold text-ember hover:bg-ember-100"
+                            className="rounded-full border border-orange-200 bg-orange-50/70 px-4 py-1.5 text-xs font-bold text-[#FF6B2C] hover:bg-orange-100"
                           >
                             Xem thêm ({donorTransactions.length - visibleDonors} lượt ủng hộ nữa)
                           </button>
@@ -664,62 +654,63 @@ export default function CampaignDetailModal({
               {activeTab === 'report' && (
                 <div className="mt-5 space-y-6">
                   {!hasAcceptanceReport ? (
-                    <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                       <Award className="mx-auto h-9 w-9 text-slate-300" />
-                      <h3 className="mt-2.5 text-sm font-bold text-slate-800">
+                      <h3 className="mt-2.5 text-sm font-extrabold text-slate-800">
                         Hồ sơ nghiệm thu đang được hoàn thiện
                       </h3>
                       <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500">
-                        Ban Điều Hành {clubConfig.name} đang tổng hợp hình ảnh
-                        bàn giao thực địa, chứng từ giải ngân và thư cảm ơn từ đơn vị tiếp nhận.
+                        Ban Điều Hành &amp; Ban Đối Ngoại {clubConfig.name} đang tổng hợp hình ảnh
+                        bàn giao thực địa, chứng từ giải ngân và Thư cảm ơn từ đơn vị tiếp nhận.
                       </p>
                     </div>
                   ) : (
                     <>
                       {/* Thẻ xác nhận nghiệm thu tổng thể */}
-                      <div className="rounded-lg border border-moss-200/90 bg-moss-50/90 p-5">
+                      <div className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/90 via-white to-orange-50/40 p-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 rounded-md bg-moss-600 px-3 py-1 text-[11px] font-bold text-white">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-extrabold text-white">
                             <ShieldCheck className="h-3.5 w-3.5" />
                             <span>Chứng nhận Nghiệm thu &amp; Bàn giao</span>
                           </span>
                           {postReport?.completedDate && (
                             <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500">
-                              <Calendar className="h-3.5 w-3.5 text-moss-600" />
+                              <Calendar className="h-3.5 w-3.5 text-emerald-600" />
                               <span>Ngày nghiệm thu: {postReport.completedDate}</span>
                             </span>
                           )}
                         </div>
-                        <h2 className="mt-3 text-base font-bold text-slate-900 sm:text-lg">
-                          Báo cáo tổng kết: {campaign.title}
+                        <h2 className="mt-3 text-base font-extrabold text-slate-900 sm:text-lg">
+                          Báo cáo tổng kết hoạt động: {campaign.title}
                         </h2>
                         {postReport?.summary && (
                           <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">
                             {postReport.summary}
                           </p>
                         )}
-                        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-moss-100 pt-3 text-xs text-slate-600">
+                        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-emerald-100 pt-3 text-xs text-slate-600">
                           <span>Đơn vị tiếp nhận:</span>
                           <strong className="text-slate-900">{recipientOrg}</strong>
                           <span>•</span>
                           <span>Tổng quỹ tiếp nhận:</span>
-                          <strong className="text-ember">{formatVND(campaign.raised)}</strong>
+                          <strong className="text-[#FF6B2C]">{formatVND(campaign.raised)}</strong>
                         </div>
                       </div>
 
                       {/* Chỉ số tác động thực tế */}
                       {impactMetrics.length > 0 && (
                         <div>
-                          <h3 className="mb-3 text-sm font-semibold text-ink">
-                            Kết quả &amp; Tác động thực tế
+                          <h3 className="mb-3 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                            <Sparkles className="h-4 w-4 text-[#FF6B2C]" />
+                            <span>Kết quả &amp; Tác động thực tế</span>
                           </h3>
                           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                             {impactMetrics.map((metric, idx) => (
                               <div
                                 key={idx}
-                                className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-4 text-center"
+                                className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center"
                               >
-                                <p className="text-lg font-bold text-ember sm:text-xl">
+                                <p className="text-lg font-extrabold text-[#FF6B2C] sm:text-xl">
                                   {metric.value}
                                 </p>
                                 <p className="mt-1 text-xs font-semibold text-slate-600">
@@ -733,18 +724,18 @@ export default function CampaignDetailModal({
 
                       {/* Thư cảm ơn từ đơn vị tiếp nhận */}
                       {hasThankYouLetter && (
-                        <div className="rounded-lg border border-ember-200/80 bg-ember-50/40 p-5">
+                        <div className="rounded-2xl border border-orange-200/80 bg-orange-50/40 p-5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                              <FileCheck2 className="h-4 w-4 text-ember" />
+                            <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                              <FileCheck2 className="h-4 w-4 text-[#FF6B2C]" />
                               <span>Thư cảm ơn &amp; Xác nhận của Đơn vị tiếp nhận</span>
                             </h3>
                             {postReport?.thankYouLetterUrl && (
                               <a
-                                href={postReport.thankYouLetterUrl}
+                                href={safeUrl(postReport.thankYouLetterUrl)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded-md bg-white px-3 py-1 text-[11px] font-bold text-ember ring-1 ring-ember-200 hover:bg-ember-50"
+                                className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#FF6B2C] shadow-2xs ring-1 ring-orange-200 hover:bg-orange-50"
                               >
                                 <span>Mở bản gốc</span>
                                 <ExternalLink className="h-3 w-3" />
@@ -752,8 +743,8 @@ export default function CampaignDetailModal({
                             )}
                           </div>
                           {postReport?.thankYouNote && (
-                            <div className="mt-3 flex items-start gap-2.5 rounded-md bg-white p-3.5 text-xs leading-relaxed text-slate-700">
-                              <Quote className="mt-0.5 h-4 w-4 shrink-0 text-ember" />
+                            <div className="mt-3 flex items-start gap-2.5 rounded-xl bg-white p-3.5 text-xs leading-relaxed text-slate-700 shadow-2xs">
+                              <Quote className="mt-0.5 h-4 w-4 shrink-0 text-[#FF6B2C]" />
                               <p className="whitespace-pre-line">{postReport.thankYouNote}</p>
                             </div>
                           )}
@@ -762,7 +753,7 @@ export default function CampaignDetailModal({
                               {isLikelyImageUrl(postReport.thankYouLetterUrl) ? (
                                 <div
                                   onClick={() => openReportLightbox(postReport.thankYouLetterUrl)}
-                                  className="group relative cursor-zoom-in overflow-hidden rounded-lg border border-ember-200/80 bg-white"
+                                  className="group relative cursor-zoom-in overflow-hidden rounded-2xl border border-orange-200/80 bg-white"
                                 >
                                   <img
                                     src={optimizeCloudinaryUrl(
@@ -772,22 +763,22 @@ export default function CampaignDetailModal({
                                     alt={`Thư cảm ơn từ ${recipientOrg}`}
                                     loading="lazy"
                                     decoding="async"
-                                    className="max-h-96 w-full object-contain bg-slate-50 transition duration-300"
+                                    className="max-h-96 w-full object-contain bg-slate-50 transition duration-300 group-hover:scale-[1.01]"
                                   />
-                                  <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-md bg-slate-900/80 px-3 py-1.5 text-[11px] font-bold text-white">
+                                  <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 px-3 py-1.5 text-[11px] font-bold text-white">
                                     <ZoomIn className="h-3.5 w-3.5" />
                                     <span>Bấm phóng to thư cảm ơn</span>
                                   </div>
                                 </div>
                               ) : (
                                 <a
-                                  href={postReport.thankYouLetterUrl}
+                                  href={safeUrl(postReport.thankYouLetterUrl)}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="flex items-center justify-between gap-3 rounded-lg border border-ember-200 bg-white p-3.5 text-xs font-bold text-slate-800 transition hover:border-ember hover:text-ember"
+                                  className="flex items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-white p-3.5 text-xs font-bold text-slate-800 transition hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
                                 >
                                   <span className="flex items-center gap-2">
-                                    <FileCheck2 className="h-4 w-4 text-ember" />
+                                    <FileCheck2 className="h-4 w-4 text-[#FF6B2C]" />
                                     <span>Xem file Thư cảm ơn / Giấy xác nhận đính kèm</span>
                                   </span>
                                   <ExternalLink className="h-4 w-4 shrink-0" />
@@ -802,9 +793,9 @@ export default function CampaignDetailModal({
                       {acceptancePhotos.length > 0 && (
                         <div>
                           <div className="mb-3 flex items-center justify-between">
-                            <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
-                              <ImageIcon className="h-4 w-4 text-moss-600" />
-                              <span>Ảnh trao quà và nghiệm thu thực địa ({acceptancePhotos.length})</span>
+                            <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                              <ImageIcon className="h-4 w-4 text-emerald-600" />
+                              <span>Hình ảnh trao quà &amp; Nghiệm thu thực địa ({acceptancePhotos.length})</span>
                             </h3>
                             <span className="text-[11px] text-slate-400">Bấm vào ảnh để phóng to</span>
                           </div>
@@ -813,7 +804,7 @@ export default function CampaignDetailModal({
                               <figure
                                 key={photo.id || idx}
                                 onClick={() => openReportLightbox(photo.url)}
-                                className="group relative cursor-zoom-in overflow-hidden rounded-lg border border-slate-200/80 bg-slate-50"
+                                className="group relative cursor-zoom-in overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50"
                               >
                                 <div className="relative aspect-[4/3] w-full overflow-hidden">
                                   <img
@@ -821,7 +812,7 @@ export default function CampaignDetailModal({
                                     alt={photo.caption || `Ảnh nghiệm thu #${idx + 1}`}
                                     loading="lazy"
                                     decoding="async"
-                                    className="h-full w-full object-cover transition duration-300"
+                                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                                   />
                                   <span className="absolute right-2.5 top-2.5 rounded-full bg-slate-900/70 p-1.5 text-white opacity-0 transition group-hover:opacity-100">
                                     <ZoomIn className="h-3.5 w-3.5" />
@@ -840,20 +831,20 @@ export default function CampaignDetailModal({
 
                       {/* Liên kết biên bản bàn giao / hồ sơ đối soát */}
                       {postReport?.handoverDocUrl && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs">
                           <div>
-                            <p className="font-bold text-slate-900">
-                              Biên bản bàn giao và chứng từ tổng hợp
+                            <p className="font-extrabold text-slate-900">
+                              Biên bản bàn giao &amp; Chứng từ tổng hợp
                             </p>
                             <p className="text-slate-500">
                               Tài liệu đối soát chi tiết lưu trữ công khai bởi Ban Điều Hành.
                             </p>
                           </div>
                           <a
-                            href={postReport.handoverDocUrl}
+                            href={safeUrl(postReport.handoverDocUrl)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-4 py-2 font-bold text-white hover:bg-slate-800"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 font-bold text-white hover:bg-slate-800"
                           >
                             <span>Mở biên bản</span>
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -869,7 +860,7 @@ export default function CampaignDetailModal({
 
           {/* CỘT PHẢI */}
           <div className="space-y-5 lg:col-span-5">
-            <div className="rounded-lg border border-slate-200/80 bg-white p-6">
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-3">
                   <img
@@ -879,20 +870,20 @@ export default function CampaignDetailModal({
                     height="44"
                     loading="lazy"
                     decoding="async"
-                    className="h-11 w-11 rounded-full border border-ember-200 object-cover"
+                    className="h-11 w-11 rounded-full border border-orange-200 object-cover"
                   />
                   <div>
                     <p className="text-[11px] font-medium text-slate-400">Người vận động</p>
-                    <p className="flex items-center gap-1 text-xs font-bold uppercase text-slate-900">
+                    <p className="flex items-center gap-1 text-xs font-extrabold uppercase text-slate-900">
                       <span>{clubConfig.name}</span>
-                      <CheckCircle2 className="h-4 w-4 fill-ember text-white" />
+                      <CheckCircle2 className="h-4 w-4 fill-[#FF6B2C] text-white" />
                     </p>
                   </div>
                 </div>
                 {isEnded ? (
                   <div
-                    className="rounded-lg border border-slate-200 bg-slate-100 p-2.5 text-slate-400"
-                    title="Hoạt động đã diễn ra — Đã khóa mã QR chuyển khoản"
+                    className="rounded-2xl border border-slate-200 bg-slate-100 p-2.5 text-slate-400"
+                    title="Hoạt động đã diễn ra, đã khóa mã QR chuyển khoản"
                   >
                     <Lock className="h-5 w-5" />
                   </div>
@@ -900,7 +891,7 @@ export default function CampaignDetailModal({
                   <button
                     type="button"
                     onClick={() => onOpenDonate(campaign)}
-                    className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-slate-700 transition hover:border-ember-200 hover:bg-ember-50 hover:text-ember"
+                    className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5 text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
                     title="Mở mã VietQR"
                   >
                     <QrCode className="h-5 w-5" />
@@ -910,21 +901,23 @@ export default function CampaignDetailModal({
 
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="flex items-start gap-2.5">
-                  <Target className="mt-0.5 h-4 w-4 shrink-0 text-moss" />
+                  <span className="rounded-xl bg-emerald-50 p-2 text-emerald-600">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
                   <div>
                     <p className="text-[11px] text-slate-400">Mục tiêu</p>
-                    <p className="text-sm font-bold text-slate-900">
+                    <p className="text-sm font-extrabold text-slate-900">
                       {formatVND(campaign.goal)}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="rounded-md bg-slate-50 p-2 text-slate-600">
+                  <span className="rounded-xl bg-sky-50 p-2 text-sky-600">
                     <Clock className="h-4 w-4" />
                   </span>
                   <div>
                     <p className="text-[11px] text-slate-400">Trạng thái / Thời hạn</p>
-                    <p className="text-sm font-bold text-slate-900">
+                    <p className="text-sm font-extrabold text-slate-900">
                       {hasAcceptanceReport
                         ? 'Đã nghiệm thu'
                         : isEnded
@@ -939,24 +932,24 @@ export default function CampaignDetailModal({
                 <div className="flex items-baseline justify-between text-xs">
                   <span className="text-slate-500">
                     Đã đạt được{' '}
-                    <strong className="text-base font-bold text-ember">
+                    <strong className="text-base font-extrabold text-[#FF6B2C]">
                       {formatVND(campaign.raised)}
                     </strong>
                   </span>
-                  <span className="font-bold text-slate-800">{pct}%</span>
+                  <span className="font-extrabold text-slate-800">{pct}%</span>
                 </div>
                 <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
                       isEnded
-                        ? 'bg-moss-500'
-                        : 'bg-amber-400'
+                        ? 'bg-emerald-500'
+                        : 'bg-gradient-to-r from-amber-400 via-[#FF6B2C] to-rose-500'
                     }`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
                 <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
-                  <Users className="h-3.5 w-3.5 text-ember" />
+                  <Users className="h-3.5 w-3.5 text-[#FF6B2C]" />
                   <span>
                     Lượt ủng hộ:{' '}
                     <strong className="font-bold text-slate-800">
@@ -969,7 +962,7 @@ export default function CampaignDetailModal({
               <button
                 type="button"
                 onClick={handleExportCampaignCSV}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 transition hover:border-ember-200 hover:bg-ember-50 hover:text-ember"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Xuất sao kê hoạt động</span>
@@ -979,15 +972,15 @@ export default function CampaignDetailModal({
                 <button
                   type="button"
                   onClick={handleShareCampaign}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-moss-500 px-4 py-3 text-xs font-bold text-white transition hover:bg-moss-600"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-500 px-4 py-3 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-600"
                 >
                   {copiedShare ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
                   <span>{copiedShare ? 'Đã chép link' : 'Đồng hành gây quỹ'}</span>
                 </button>
                 {isEnded ? (
                   <div
-                    className="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-3 py-3 text-xs font-bold text-slate-500"
-                    title="Hoạt động đã diễn ra — Đã khóa chuyển khoản"
+                    className="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 px-3 py-3 text-xs font-extrabold text-slate-500"
+                    title="Hoạt động đã diễn ra, đã khóa chuyển khoản"
                   >
                     <Lock className="h-4 w-4" />
                     <span>Đã đóng CK</span>
@@ -996,7 +989,7 @@ export default function CampaignDetailModal({
                   <button
                     type="button"
                     onClick={() => onOpenDonate(campaign)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ember px-4 py-3 text-xs font-bold text-white transition hover:bg-ember-hover"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-[#FF7B39] to-[#F2561D] px-4 py-3 text-xs font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95"
                   >
                     <HeartHandshake className="h-4 w-4" />
                     <span>Ủng hộ</span>
@@ -1006,10 +999,10 @@ export default function CampaignDetailModal({
 
               {!isEnded && campaign.registrationUrl && (
                 <a
-                  href={campaign.registrationUrl}
+                  href={safeUrl(campaign.registrationUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-ember-200 bg-ember-50/80 py-2.5 text-xs font-bold text-ember transition hover:bg-ember-100"
+                  className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-orange-200 bg-orange-50/80 py-2.5 text-xs font-extrabold text-[#FF6B2C] transition hover:bg-orange-100"
                 >
                   <span>Điền Form đăng ký Workshop / Đặt ấn phẩm</span>
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -1017,8 +1010,8 @@ export default function CampaignDetailModal({
               )}
             </div>
 
-            <div className="rounded-lg border border-slate-200/80 bg-white p-5">
-              <h3 className="text-sm font-bold text-slate-900">Tổ chức tiếp nhận</h3>
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
+              <h3 className="text-sm font-extrabold text-slate-900">Tổ chức tiếp nhận</h3>
               <div className="mt-3.5 flex items-center gap-3">
                 <img
                   src={optimizeCloudinaryUrl(clubConfig.logo, 'f_auto,q_auto,w_120')}
@@ -1030,9 +1023,9 @@ export default function CampaignDetailModal({
                   className="h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover"
                 />
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1 truncate text-xs font-bold text-slate-900">
+                  <p className="flex items-center gap-1 truncate text-xs font-extrabold text-slate-900">
                     <span className="truncate">{recipientOrg}</span>
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-moss-500" />
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
                   </p>
                   <p className="text-[11px] text-slate-400">
                     @{clubConfig.name.toLowerCase().replace(/\s+/g, '')}
@@ -1041,8 +1034,11 @@ export default function CampaignDetailModal({
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200/80 bg-white p-5">
-              <h3 className="text-sm font-semibold text-ink">Kê khai khoản chi</h3>
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-slate-900">Kê khai khoản chi</h3>
+                <span className="text-[11px] font-semibold text-slate-400">Công khai</span>
+              </div>
               <div className="relative mx-auto mt-2 h-44 w-44">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -1063,7 +1059,7 @@ export default function CampaignDetailModal({
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
                   <span className="text-[10px] font-semibold text-slate-400">Tổng số tiền chi</span>
-                  <span className="mt-0.5 text-xs font-bold text-slate-900">
+                  <span className="mt-0.5 text-xs font-extrabold text-slate-900">
                     {formatVND(totalOutFromSheet)}
                   </span>
                 </div>
@@ -1071,7 +1067,7 @@ export default function CampaignDetailModal({
               <div className="mt-2 space-y-2 border-t border-slate-100 pt-3 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2 text-slate-600">
-                    <span className="h-2.5 w-2.5 rounded-full bg-moss-500" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                     Số tiền đã kê khai có chứng từ ({withReceiptPct}%)
                   </span>
                   <span className="font-bold text-slate-800">{formatVND(withReceiptAmount)}</span>
@@ -1088,18 +1084,18 @@ export default function CampaignDetailModal({
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200/80 bg-white p-5">
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900">Cơ cấu khoản chi dự kiến</h3>
+                <h3 className="text-sm font-extrabold text-slate-900">Cơ cấu khoản chi dự kiến</h3>
                 {totalBreakdownAmount > 0 && (
-                  <span className="text-[11px] font-bold text-ember">
+                  <span className="text-[11px] font-bold text-[#FF6B2C]">
                     {formatVND(totalBreakdownAmount)}
                   </span>
                 )}
               </div>
               {expenseBreakdown.length === 0 ? (
                 <div className="py-7 text-center">
-                  <div className="shrink-0 text-ember">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#FF6B2C]">
                     <FileSpreadsheet className="h-6 w-6" />
                   </div>
                   <p className="mt-2.5 text-xs text-slate-400">
@@ -1201,7 +1197,7 @@ export default function CampaignDetailModal({
                 'f_auto,q_auto,w_1600'
               )}
               alt={lightboxState.photos[lightboxState.index].caption}
-              className="max-h-[78vh] w-auto rounded-lg object-contain shadow-pop"
+              className="max-h-[78vh] w-auto rounded-2xl object-contain shadow-2xl"
             />
             <div className="mt-3 text-center text-xs text-slate-200">
               <p className="font-semibold">

@@ -3,13 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#B93815" />
-    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#FF6B2C" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="IGNISIA PTNK" />
     <meta name="robots" content="index, follow" />
 
+    <!-- Tiêu đề & Mô tả chuẩn SEO -->
     <title>IGNISIA PTNK | Thiện nguyện và sao kê thu chi công khai</title>
     <meta
       name="description"
@@ -18,26 +19,22 @@
     <link rel="canonical" href="https://ignisia-ptnk-web.vercel.app/" />
     <link rel="manifest" href="/manifest.json" />
 
+    <!-- Favicon & Apple Touch Icon khớp đúng file trong public/images/ -->
     <link rel="icon" type="image/jpeg" href="/images/logo-ignisia.jpg" />
     <link rel="apple-touch-icon" href="/images/logo-ignisia.jpg" />
-
-    <!-- Phông chữ có hỗ trợ đầy đủ dấu tiếng Việt -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap&subset=vietnamese"
-    />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="vi_VN" />
     <meta property="og:site_name" content="IGNISIA PTNK" />
     <meta property="og:url" content="https://ignisia-ptnk-web.vercel.app/" />
-    <meta property="og:title" content="IGNISIA PTNK | Thiện nguyện và sao kê thu chi công khai" />
+    <meta
+      property="og:title"
+      content="IGNISIA PTNK | Thiện nguyện và sao kê thu chi công khai"
+    />
     <meta
       property="og:description"
-      content="Học sinh Phổ thông Năng khiếu gây quỹ qua VietQR, công khai sao kê thu chi và biên bản bàn giao sau mỗi chuyến đi."
+      content="Câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu, ĐHQG-HCM. Nhận đóng góp qua VietQR, cập nhật thu chi từ Google Sheets và công khai biên bản bàn giao sau mỗi chuyến đi."
     />
     <meta
       property="og:image"
@@ -45,20 +42,24 @@
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Banner câu lạc bộ thiện nguyện IGNISIA PTNK" />
 
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="IGNISIA PTNK | Thiện nguyện và sao kê thu chi công khai" />
+    <meta
+      name="twitter:title"
+      content="IGNISIA PTNK | Thiện nguyện và sao kê thu chi công khai"
+    />
     <meta
       name="twitter:description"
-      content="Học sinh Phổ thông Năng khiếu gây quỹ qua VietQR, công khai sao kê thu chi và biên bản bàn giao sau mỗi chuyến đi."
+      content="Câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu, ĐHQG-HCM. Nhận đóng góp qua VietQR, cập nhật thu chi từ Google Sheets và công khai biên bản bàn giao sau mỗi chuyến đi."
     />
     <meta
       name="twitter:image"
       content="https://ignisia-ptnk-web.vercel.app/images/banner-ignisia.jpg"
     />
 
-    <!-- Dữ liệu có cấu trúc cho Google -->
+    <!-- Schema JSON-LD nhận diện tổ chức trên Google Search -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -67,11 +68,7 @@
         "alternateName": "IGNISIA PTNK",
         "url": "https://ignisia-ptnk-web.vercel.app/",
         "logo": "https://ignisia-ptnk-web.vercel.app/images/logo-ignisia.jpg",
-        "description": "Câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu, ĐHQG-HCM. Công khai sao kê thu chi và biên bản bàn giao của từng chiến dịch.",
-        "parentOrganization": {
-          "@type": "EducationalOrganization",
-          "name": "Trường Phổ thông Năng khiếu, ĐHQG-HCM"
-        },
+        "description": "Câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu (ĐHQG-HCM). Gây quỹ cho các chiến dịch cộng đồng và công khai sao kê thu chi.",
         "sameAs": [
           "https://www.facebook.com/ignisiaptnk",
           "https://www.tiktok.com/@ignisia.ptnk_"
@@ -79,11 +76,10 @@
       }
     </script>
   </head>
-  <body class="bg-paper text-ink antialiased">
+  <body class="bg-white text-slate-900 antialiased">
     <div id="root">
-      <!-- Nội dung hiển thị trước khi ứng dụng tải xong, đồng thời giúp công cụ tìm kiếm đọc được -->
-      <main class="mx-auto max-w-3xl px-6 py-12 text-ink">
-        <header class="flex items-center gap-4 border-b border-line pb-6">
+      <main class="mx-auto max-w-4xl px-6 py-12 text-slate-800">
+        <header class="flex items-center gap-4">
           <img
             src="/images/logo-ignisia.jpg"
             alt="Logo Câu lạc bộ Thiện nguyện IGNISIA PTNK"
@@ -91,27 +87,26 @@
             height="56"
           />
           <div>
-            <p class="text-xs font-semibold text-ink-soft">
+            <p class="text-xs font-bold uppercase tracking-wider text-orange-600">
               Trường Phổ thông Năng khiếu, ĐHQG-HCM
             </p>
-            <h1 class="text-2xl font-bold tracking-tight">
-              IGNISIA PTNK: thiện nguyện và sao kê thu chi công khai
+            <h1 class="text-2xl font-extrabold text-slate-900">
+              IGNISIA PTNK | Thiện nguyện và sao kê thu chi công khai
             </h1>
           </div>
         </header>
-        <section class="mt-6 space-y-3 text-sm leading-relaxed text-ink-soft">
+        <section class="mt-6 space-y-3 text-sm leading-relaxed text-slate-600">
+          <h2>Học sinh PTNK làm thiện nguyện, công khai từng khoản thu chi</h2>
           <p>
             IGNISIA PTNK là câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu,
-            Đại học Quốc gia TP. Hồ Chí Minh. Trang này tổng hợp các chiến dịch gây quỹ, lịch
-            sinh hoạt và sao kê thu chi của câu lạc bộ.
+            Đại học Quốc gia TP. Hồ Chí Minh. Website đăng thông tin các chiến dịch gây quỹ,
+            workshop, ấn phẩm gây quỹ và trang sao kê thu chi lấy dữ liệu từ Google Sheets của
+            câu lạc bộ.
           </p>
           <p>
-            Mọi khoản đóng góp qua VietQR được ghi vào bảng tính của câu lạc bộ và hiển thị lại
-            tại mục Sao kê. Sau mỗi chuyến đi, câu lạc bộ đăng chứng từ chi và biên bản bàn giao.
+            Các khoản đóng góp qua VietQR được ghi vào bảng sao kê công khai. Sau mỗi chiến dịch,
+            câu lạc bộ đăng hóa đơn giải ngân, ảnh trao quà và biên bản nghiệm thu.
           </p>
-          <noscript>
-            <p>Trang cần bật JavaScript để hiển thị sao kê và danh sách chiến dịch.</p>
-          </noscript>
         </section>
       </main>
     </div>

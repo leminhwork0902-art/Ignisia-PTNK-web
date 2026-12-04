@@ -6,8 +6,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FAF8F5",
-  "theme_color": "#B93815",
+  "background_color": "#ffffff",
+  "theme_color": "#FF6B2C",
   "lang": "vi",
   "categories": [
     "social",
@@ -37,7 +37,7 @@
     {
       "name": "Sao kê thu chi",
       "short_name": "Sao kê",
-      "description": "Tra cứu các giao dịch thu chi của quỹ",
+      "description": "Tra cứu từng giao dịch thu chi",
       "url": "/sao-ke",
       "icons": [
         {
@@ -49,7 +49,7 @@
     {
       "name": "Bản đồ thiện nguyện",
       "short_name": "Bản đồ",
-      "description": "Xem các điểm tiếp nhận và nơi triển khai chiến dịch",
+      "description": "Những nơi IGNISIA PTNK đã triển khai chiến dịch",
       "url": "/ban-do-thien-nguyen",
       "icons": [
         {

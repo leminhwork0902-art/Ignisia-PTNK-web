@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Clock,
   Edit3,
+  Flame,
   MapPin,
   Plus,
   Save,
@@ -17,6 +18,7 @@ import {
   SCHEDULE_DEPARTMENTS,
   SCHEDULE_STATUS_OPTIONS,
 } from '../data/clubSchedule';
+import { getTodayVn } from '../lib/time';
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
@@ -49,11 +51,12 @@ export default function ClubScheduleSection({
   onSaveItem,
   onDeleteItem,
 }) {
-  const today = useMemo(() => new Date(), []);
-  const todayStr = useMemo(
-    () => toISODate(today.getFullYear(), today.getMonth(), today.getDate()),
-    [today]
-  );
+  // "Hôm nay" luôn là ngày ở Việt Nam, kể cả khi người xem ở múi giờ khác.
+  const todayStr = useMemo(() => getTodayVn(), []);
+  const today = useMemo(() => {
+    const [y, m, d] = todayStr.split('-').map(Number);
+    return { getFullYear: () => y, getMonth: () => m - 1, getDate: () => d };
+  }, [todayStr]);
 
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth()); // 0..11
@@ -223,13 +226,16 @@ export default function ClubScheduleSection({
 
   return (
     <section id="thoi-khoa-bieu" className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
-      <div className="overflow-hidden rounded-lg border border-slate-200/80 bg-white">
+      <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
         {/* Thanh điều khiển Lịch tháng */}
         <div className="flex flex-col justify-between gap-4 border-b border-slate-200/80 bg-white p-5 sm:p-6 lg:flex-row lg:items-center">
           <div>
-            <p className="text-xs text-slate-500">Thời khóa biểu IGNISIA PTNK Gen 4.0</p>
-            <div className="mt-1 flex flex-wrap items-center gap-3">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-[#FF6B2C]">
+              <Flame className="h-3.5 w-3.5 fill-[#FF6B2C]" />
+              <span>Thời khóa biểu IGNISIA PTNK Gen 4.0</span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
                 Tháng {String(viewMonth + 1).padStart(2, '0')} / {viewYear}
               </h2>
 
@@ -237,7 +243,7 @@ export default function ClubScheduleSection({
                 <button
                   type="button"
                   onClick={handlePrevMonth}
-                  className="rounded-full p-1.5 text-slate-600 transition hover:bg-white hover:text-ember"
+                  className="rounded-full p-1.5 text-slate-600 transition hover:bg-white hover:text-[#FF6B2C]"
                   aria-label="Tháng trước"
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -245,14 +251,14 @@ export default function ClubScheduleSection({
                 <button
                   type="button"
                   onClick={handleGoToday}
-                  className="px-3 py-1 text-xs font-bold text-slate-700 transition hover:text-ember"
+                  className="px-3 py-1 text-xs font-bold text-slate-700 transition hover:text-[#FF6B2C]"
                 >
                   Hôm nay
                 </button>
                 <button
                   type="button"
                   onClick={handleNextMonth}
-                  className="rounded-full p-1.5 text-slate-600 transition hover:bg-white hover:text-ember"
+                  className="rounded-full p-1.5 text-slate-600 transition hover:bg-white hover:text-[#FF6B2C]"
                   aria-label="Tháng sau"
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -265,7 +271,7 @@ export default function ClubScheduleSection({
             <select
               value={deptFilter}
               onChange={(e) => setDeptFilter(e.target.value)}
-              className="rounded-md border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700 outline-none focus:border-ember"
+              className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#FF6B2C]"
             >
               <option value="ALL">Tất cả ban ({scheduleItems.length})</option>
               {SCHEDULE_DEPARTMENTS.map((d) => (
@@ -279,7 +285,7 @@ export default function ClubScheduleSection({
               <button
                 type="button"
                 onClick={() => openAddModal(todayStr)}
-                className="inline-flex items-center gap-2 rounded-md bg-ember px-5 py-2.5 text-xs font-bold text-white transition hover:bg-ember-hover"
+                className="inline-flex items-center gap-2 rounded-full bg-[#FF6B2C] px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:bg-[#e85a1d] active:scale-95"
               >
                 <Plus className="h-4 w-4" />
                 <span>Thêm lịch hoạt động</span>
@@ -293,8 +299,8 @@ export default function ClubScheduleSection({
           {WEEKDAYS.map((day, idx) => (
             <div
               key={day}
-              className={`py-3 text-center text-xs font-bold uppercase tracking-wider ${
-                idx >= 5 ? 'text-ember' : 'text-slate-600'
+              className={`py-3 text-center text-xs font-extrabold uppercase tracking-wider ${
+                idx >= 5 ? 'text-[#FF6B2C]' : 'text-slate-600'
               }`}
             >
               {day}
@@ -315,14 +321,14 @@ export default function ClubScheduleSection({
                 onClick={() => handleCellClick(cell)}
                 className={`group relative flex min-h-[88px] flex-col p-1.5 transition sm:min-h-[120px] sm:p-2.5 ${
                   cell.inCurrentMonth ? 'bg-white' : 'bg-slate-50/60 text-slate-400'
-                } ${hasEvents || isAdmin ? 'cursor-pointer hover:bg-ember-50/30' : ''}`}
+                } ${hasEvents || isAdmin ? 'cursor-pointer hover:bg-orange-50/30' : ''}`}
               >
                 {/* Số ngày + nút + nhanh cho Admin */}
                 <div className="flex items-center justify-between">
                   <span
                     className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
                       isToday
-                        ? 'bg-ember font-bold text-white'
+                        ? 'bg-[#FF6B2C] font-extrabold text-white shadow-xs'
                         : cell.inCurrentMonth
                         ? 'text-slate-800'
                         : 'text-slate-400'
@@ -339,7 +345,7 @@ export default function ClubScheduleSection({
                         openAddModal(cell.dateStr);
                       }}
                       title="Thêm hoạt động ngày này"
-                      className="hidden h-6 w-6 items-center justify-center rounded-full bg-ember-100 text-ember opacity-0 transition group-hover:opacity-100 sm:flex"
+                      className="hidden h-6 w-6 items-center justify-center rounded-full bg-orange-100 text-[#FF6B2C] opacity-0 transition group-hover:opacity-100 sm:flex"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -377,7 +383,7 @@ export default function ClubScheduleSection({
                           selectedEventId: dayEvents[0].id,
                         });
                       }}
-                      className="block w-full rounded-md bg-slate-100 px-1.5 py-0.5 text-left text-[10px] font-bold text-slate-600 hover:bg-ember-100 hover:text-ember"
+                      className="block w-full rounded-md bg-slate-100 px-1.5 py-0.5 text-left text-[10px] font-bold text-slate-600 hover:bg-orange-100 hover:text-[#FF6B2C]"
                     >
                       +{dayEvents.length - 2} hoạt động khác
                     </button>
@@ -392,10 +398,10 @@ export default function ClubScheduleSection({
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-3 text-xs text-slate-500">
           <div className="flex flex-wrap items-center gap-4">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-ember" /> Sắp diễn ra
+              <span className="h-2 w-2 rounded-full bg-[#FF6B2C]" /> Sắp diễn ra
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-moss-500" /> Đang diễn ra
+              <span className="h-2 w-2 rounded-full bg-emerald-500" /> Đang diễn ra
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-slate-400" /> Đã hoàn thành
@@ -409,15 +415,15 @@ export default function ClubScheduleSection({
       {detailModal.open && activeDetailEvent && (
         <div
           onClick={() => setDetailModal({ open: false, dateStr: '', selectedEventId: null })}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-slate-200 bg-white p-6 shadow-pop sm:p-7"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-7"
           >
             {/* Header ngày & nút đóng */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-ember">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#FF6B2C]">
                 <CalendarIcon className="h-4 w-4" />
                 <span>{formatVietnameseDate(detailModal.dateStr)}</span>
               </div>
@@ -440,10 +446,10 @@ export default function ClubScheduleSection({
                     onClick={() =>
                       setDetailModal((prev) => ({ ...prev, selectedEventId: ev.id }))
                     }
-                    className={`rounded-md px-3 py-1 text-xs font-bold transition ${
+                    className={`rounded-full px-3 py-1 text-xs font-bold transition ${
                       ev.id === activeDetailEvent.id
-                        ? 'bg-ember text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-ember-50'
+                        ? 'bg-[#FF6B2C] text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-orange-50'
                     }`}
                   >
                     Hoạt động {index + 1}
@@ -459,7 +465,7 @@ export default function ClubScheduleSection({
                   const visual = getStatusBadge(activeDetailEvent.status);
                   return (
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-xs font-bold ${visual.badge}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${visual.badge}`}
                     >
                       <span className={`h-2 w-2 rounded-full ${visual.dot}`} />
                       {visual.label}
@@ -467,19 +473,19 @@ export default function ClubScheduleSection({
                   );
                 })()}
 
-                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-                  <Users className="h-3.5 w-3.5 text-ember" />
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
+                  <Users className="h-3.5 w-3.5 text-[#FF6B2C]" />
                   {activeDetailEvent.department}
                 </span>
               </div>
 
-              <h3 className="text-xl font-bold leading-snug text-slate-900">
+              <h3 className="text-xl font-extrabold leading-snug text-slate-900">
                 {activeDetailEvent.title}
               </h3>
 
-              <div className="space-y-2.5 rounded-lg border border-slate-100 bg-slate-50 p-4 text-xs text-slate-700">
+              <div className="space-y-2.5 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-xs text-slate-700">
                 <div className="flex items-center gap-2.5">
-                  <Clock className="h-4 w-4 shrink-0 text-ember" />
+                  <Clock className="h-4 w-4 shrink-0 text-[#FF6B2C]" />
                   <span>
                     <strong>Thời gian:</strong>{' '}
                     {activeDetailEvent.startTime || 'Chưa cập nhật'}
@@ -488,7 +494,7 @@ export default function ClubScheduleSection({
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <MapPin className="h-4 w-4 shrink-0 text-ember" />
+                  <MapPin className="h-4 w-4 shrink-0 text-[#FF6B2C]" />
                   <span>
                     <strong>Địa điểm:</strong>{' '}
                     {activeDetailEvent.location || 'Chưa cập nhật địa điểm'}
@@ -513,7 +519,7 @@ export default function ClubScheduleSection({
                   <button
                     type="button"
                     onClick={() => openEditModal(activeDetailEvent)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 hover:border-ember-200 hover:bg-ember-50 hover:text-ember"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                     <span>Chỉnh sửa</span>
@@ -525,7 +531,7 @@ export default function ClubScheduleSection({
                       onDeleteItem(activeDetailEvent.id);
                       setDetailModal({ open: false, dateStr: '', selectedEventId: null });
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-wine-200 bg-wine-50 px-4 py-2 text-xs font-bold text-wine-600 hover:bg-wine-100"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Xóa</span>
@@ -538,7 +544,7 @@ export default function ClubScheduleSection({
                       setDetailModal({ open: false, dateStr: '', selectedEventId: null });
                       openAddModal(d);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-ember-50 px-4 py-2 text-xs font-bold text-ember hover:bg-ember-100"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-4 py-2 text-xs font-bold text-[#FF6B2C] hover:bg-orange-100"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Thêm vào ngày này</span>
@@ -551,7 +557,7 @@ export default function ClubScheduleSection({
               <button
                 type="button"
                 onClick={() => setDetailModal({ open: false, dateStr: '', selectedEventId: null })}
-                className="rounded-md bg-slate-900 px-5 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                className="rounded-full bg-slate-900 px-5 py-2 text-xs font-bold text-white hover:bg-slate-800"
               >
                 Đóng
               </button>
@@ -562,15 +568,15 @@ export default function ClubScheduleSection({
 
       {/* MODAL THÊM / SỬA LỊCH HOẠT ĐỘNG CHO BAN ĐIỀU HÀNH */}
       {editorModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-slate-200 bg-white p-6 shadow-pop sm:p-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
             <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2.5">
-                <div className="shrink-0 text-ember">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-100 text-[#FF6B2C]">
                   <CalendarIcon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900">
+                  <h3 className="text-lg font-extrabold text-slate-900">
                     {editorModal.editingItem ? 'Chỉnh sửa lịch hoạt động' : 'Thêm lịch hoạt động'}
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -598,7 +604,7 @@ export default function ClubScheduleSection({
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   placeholder="Nhập tên hoạt động..."
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
 
@@ -610,7 +616,7 @@ export default function ClubScheduleSection({
                     required
                     value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })}
-                    className="w-full rounded-md border border-slate-200 px-3 py-2.5 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
 
@@ -620,7 +626,7 @@ export default function ClubScheduleSection({
                     type="time"
                     value={form.startTime}
                     onChange={(e) => setForm({ ...form, startTime: e.target.value })}
-                    className="w-full rounded-md border border-slate-200 px-3 py-2.5 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
 
@@ -630,7 +636,7 @@ export default function ClubScheduleSection({
                     type="time"
                     value={form.endTime}
                     onChange={(e) => setForm({ ...form, endTime: e.target.value })}
-                    className="w-full rounded-md border border-slate-200 px-3 py-2.5 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
               </div>
@@ -643,7 +649,7 @@ export default function ClubScheduleSection({
                   <select
                     value={form.department}
                     onChange={(e) => setForm({ ...form, department: e.target.value })}
-                    className="w-full rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                   >
                     {SCHEDULE_DEPARTMENTS.map((d) => (
                       <option key={d} value={d}>
@@ -658,7 +664,7 @@ export default function ClubScheduleSection({
                   <select
                     value={form.status}
                     onChange={(e) => setForm({ ...form, status: e.target.value })}
-                    className="w-full rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                   >
                     {SCHEDULE_STATUS_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -678,7 +684,7 @@ export default function ClubScheduleSection({
                   value={form.location}
                   onChange={(e) => setForm({ ...form, location: e.target.value })}
                   placeholder="Nhập địa điểm hoặc đường dẫn..."
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
 
@@ -691,7 +697,7 @@ export default function ClubScheduleSection({
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                   placeholder="Nhập thông tin chi tiết về hoạt động..."
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
 
@@ -699,13 +705,13 @@ export default function ClubScheduleSection({
                 <button
                   type="button"
                   onClick={() => setEditorModal({ open: false, editingItem: null })}
-                  className="rounded-md border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 rounded-md bg-ember px-6 py-2.5 text-xs font-bold text-white hover:bg-ember-hover"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#FF6B2C] px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 hover:bg-[#e85a1d]"
                 >
                   <Save className="h-4 w-4" />
                   <span>Lưu lên lịch</span>

@@ -2,106 +2,72 @@
 @tailwind components;
 @tailwind utilities;
 
-/*
-  Design tokens của IGNISIA PTNK.
-  Giá trị là bộ ba RGB để Tailwind ghép được độ trong suốt (xem tailwind.config.js).
-*/
-:root {
-  --bg-paper: 250 248 245; /* #FAF8F5 giấy ấm */
-  --bg-paper-deep: 245 242 235; /* #F5F2EB giấy báo tường */
-  --line-ink: 230 225 214; /* #E6E1D6 viền mảnh */
-  --ink-primary: 28 25 23; /* #1C1917 mực than */
-  --ink-secondary: 87 83 78; /* #57534E */
-  --accent-ember: 185 56 21; /* #B93815 đỏ gạch */
-  --accent-ember-hover: 154 52 18; /* #9A3412 */
-  --signal-moss: 47 107 59; /* #2F6B3B xanh rêu */
-}
-
 @layer base {
   html {
     scroll-behavior: smooth;
-    -webkit-text-size-adjust: 100%;
-  }
-
-  body {
-    background-color: rgb(var(--bg-paper));
-    color: rgb(var(--ink-primary));
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    text-rendering: optimizeLegibility;
-  }
-
-  h1,
-  h2,
-  h3 {
-    letter-spacing: -0.01em;
-    text-wrap: balance;
-  }
-
-  ::selection {
-    background-color: rgb(var(--accent-ember) / 0.2);
-  }
-
-  :focus-visible {
-    outline: 2px solid rgb(var(--accent-ember));
-    outline-offset: 2px;
   }
 }
 
-@layer components {
-  /* Nhãn mục dạng chữ nhỏ, đặt trên đường kẻ như đầu mục sổ sách */
-  .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-wide text-ink-soft;
-  }
-}
-
-/* Thanh cuộn mảnh theo tông giấy */
+/* Custom thin scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: rgb(var(--bg-paper-deep));
+  background: #fff7ed;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d3ccbe;
+  background: #fdba74;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--accent-ember));
+  background: #f97316;
+}
+@keyframes ignisiaMascotPull {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.82) rotate(-6deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(3px) scale(1.05) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
 }
 
-/* Chỉ giữ hiệu ứng mở menu thả xuống (ngắn, có chức năng báo trạng thái) */
 @keyframes ignisiaDropdownReveal {
-  from {
+  0% {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-8px) scaleY(0.95);
   }
-  to {
+  100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scaleY(1);
   }
+}
+
+@keyframes ignisiaFlameWiggle {
+  0%, 100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(4deg) translateY(-1.5px);
+  }
+}
+
+.animate-mascot-pull {
+  animation: ignisiaMascotPull 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-dropdown-reveal {
   transform-origin: top center;
-  animation: ignisiaDropdownReveal 150ms ease-out forwards;
+  animation: ignisiaDropdownReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Giữ lại tên class cũ để không vỡ markup, nhưng bỏ chuyển động trang trí */
-.animate-mascot-pull,
 .animate-flame-wiggle {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+  transform-origin: bottom center;
+  animation: ignisiaFlameWiggle 1.8s ease-in-out infinite;
 }

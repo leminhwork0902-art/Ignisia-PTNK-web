@@ -14,6 +14,7 @@ import {
   FileText,
   Filter,
   Flag,
+  Flame,
   FolderKanban,
   Globe,
   HardDrive,
@@ -33,6 +34,7 @@ import {
   Send,
   ShieldCheck,
   Smile,
+  Sparkles,
   Square,
   Trash2,
   Upload,
@@ -44,7 +46,10 @@ import { CLUB_CONFIG } from '../data/clubConfig';
 import { DEPARTMENT_LABELS, DEPARTMENT_ORDER } from '../data/orgMembers';
 import { optimizeCloudinaryUrl, uploadImageToCloudinary } from '../lib/cloudinary';
 import ClubDriveHub from './ClubDriveHub';
+import { formatVnHm, getTodayVn } from '../lib/time';
 
+import { safeEmbedUrl, safeUrl } from '../lib/safeUrl';
+import { translateNow } from '../lib/i18n';
 const STATUS_META = {
   todo: {
     label: 'Cần làm',
@@ -53,8 +58,8 @@ const STATUS_META = {
   },
   in_progress: {
     label: 'Đang thực hiện',
-    badge: 'bg-slate-50 text-slate-700 border-slate-200',
-    dot: 'bg-slate-500',
+    badge: 'bg-sky-50 text-sky-700 border-sky-200',
+    dot: 'bg-sky-500',
   },
   review: {
     label: 'Chờ duyệt',
@@ -63,19 +68,19 @@ const STATUS_META = {
   },
   done: {
     label: 'Hoàn thành',
-    badge: 'bg-moss-50 text-moss-700 border-moss-200',
-    dot: 'bg-moss-500',
+    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    dot: 'bg-emerald-500',
   },
 };
 
 const PRIORITY_META = {
   urgent: {
     label: 'Khẩn cấp',
-    badge: 'bg-wine-50 text-wine-700 border-wine-200',
+    badge: 'bg-rose-50 text-rose-700 border-rose-200',
   },
   high: {
     label: 'Ưu tiên cao',
-    badge: 'bg-ember-50 text-ember border-ember-200',
+    badge: 'bg-orange-50 text-[#FF6B2C] border-orange-200',
   },
   normal: {
     label: 'Tiêu chuẩn',
@@ -95,42 +100,42 @@ const POST_BG_THEMES = [
   {
     id: 'ignisia',
     label: 'Cam lửa',
-    className: 'bg-ember text-white',
+    className: 'bg-gradient-to-br from-[#FF7B39] via-[#FF6B2C] to-[#E11D48] text-white',
   },
   {
     id: 'sunset',
     label: 'Hoàng hôn',
-    className: 'bg-ember-500 text-white',
+    className: 'bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 text-white',
   },
   {
     id: 'ocean',
     label: 'Xanh hy vọng',
-    className: 'bg-moss-700 text-white',
+    className: 'bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 text-white',
   },
   {
     id: 'emerald',
     label: 'Xanh lá',
-    className: 'bg-moss-500 text-white',
+    className: 'bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 text-white',
   },
   {
     id: 'night',
     label: 'Đêm sao PTNK',
-    className: 'bg-slate-800 text-white',
+    className: 'bg-gradient-to-br from-slate-800 via-indigo-950 to-slate-900 text-white',
   },
 ];
 
 const POST_FEELINGS = [
-  'đang tràn đầy nhiệt huyết',
-  'cảm thấy hạnh phúc và tự hào',
-  'đang ăn mừng cột mốc mới',
-  'đang chạy deadline cùng ban',
-  'đang tác nghiệp tại hiện trường',
-  'sẵn sàng đóng góp cho chiến dịch',
+  '🔥 đang tràn đầy nhiệt huyết',
+  '💖 cảm thấy hạnh phúc & tự hào',
+  '🎉 đang ăn mừng cột mốc mới',
+  '☕ đang chạy deadline cùng ban',
+  '📸 đang tác nghiệp tại hiện trường',
+  '🌟 háo hức cho chuyến đi sắp tới',
 ];
 
 const POST_LOCATIONS = [
-  'Trường PTNK — Cơ sở 1 (Quận 5)',
-  'Trường PTNK — Cơ sở 2 (Thủ Đức)',
+  'Trường PTNK, Cơ sở 1 (Quận 5)',
+  'Trường PTNK, Cơ sở 2 (Thủ Đức)',
   'Họp Online Google Meet',
   'Điểm trao quà thiện nguyện',
 ];
@@ -454,7 +459,7 @@ export default function InternalWorkspaceSection({
       const url = await uploadImageToCloudinary(file);
       updateTaskBlock(blockId, { url });
     } catch (err) {
-      alert(err.message || 'Lỗi tải ảnh lên Cloudinary.');
+      alert(translateNow(err.message || 'Lỗi tải ảnh lên Cloudinary.'));
     } finally {
       setUploadingTaskBlockId('');
       e.target.value = '';
@@ -464,7 +469,7 @@ export default function InternalWorkspaceSection({
   const handleTaskSubmit = (e) => {
     e.preventDefault();
     if (!taskForm.title.trim()) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayVn();
     const cleanSubUrl = taskForm.submissionUrl.trim();
     onSaveTask({
       ...(taskModal.task || {}),
@@ -490,7 +495,7 @@ export default function InternalWorkspaceSection({
     onSaveTask({
       ...task,
       status: nextStatus,
-      updatedAt: new Date().toISOString().slice(0, 10),
+      updatedAt: getTodayVn(),
     });
   };
 
@@ -507,7 +512,7 @@ export default function InternalWorkspaceSection({
     onSaveTask({
       ...task,
       taskBlocks: nextBlocks,
-      updatedAt: new Date().toISOString().slice(0, 10),
+      updatedAt: getTodayVn(),
     });
   };
 
@@ -535,7 +540,7 @@ export default function InternalWorkspaceSection({
     e.preventDefault();
     const cleanUrl = submissionDraft.url.trim();
     if (!cleanUrl) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayVn();
     onSaveTask({
       ...task,
       submissionUrl: cleanUrl,
@@ -575,7 +580,7 @@ export default function InternalWorkspaceSection({
       const secureUrl = await uploadImageToCloudinary(file);
       setPostForm((prev) => ({ ...prev, imageUrl: secureUrl, bgTheme: 'none' }));
     } catch (err) {
-      alert(err.message || 'Tải ảnh lên Cloudinary thất bại.');
+      alert(translateNow(err.message || 'Tải ảnh lên Cloudinary thất bại.'));
     } finally {
       setUploadingPostImage(false);
       e.target.value = '';
@@ -586,10 +591,7 @@ export default function InternalWorkspaceSection({
     e.preventDefault();
     if (!postForm.content.trim() && !postForm.imageUrl.trim() && !postForm.milestone.trim()) return;
     const now = new Date();
-    const dateStr = `${now.toISOString().slice(0, 10)} • ${now.toLocaleTimeString('vi-VN', {
-      hour: '2-digit',
-      minute: '2-digit',
-    })}`;
+    const dateStr = `${getTodayVn(now)} • ${formatVnHm(now)}`;
     onSaveAnnouncement({
       id: `ann-${Date.now()}`,
       title: postForm.title.trim(),
@@ -640,10 +642,7 @@ export default function InternalWorkspaceSection({
           id: `cmt-${Date.now()}`,
           author: currentUser?.fullName || 'Thành viên CLB',
           text,
-          createdAt: new Date().toLocaleTimeString('vi-VN', {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
+          createdAt: formatVnHm(),
         },
       ],
     });
@@ -714,12 +713,15 @@ export default function InternalWorkspaceSection({
   return (
     <section id="noi-bo" className="min-h-screen bg-slate-50/60 pb-20 pt-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="overflow-hidden rounded-lg border border-slate-200/80 bg-white p-6 sm:p-8">
+        <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
             <div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                <span>Không gian Nội bộ {clubConfig.name}</span>
-                <span className="inline-flex items-center gap-1.5 font-semibold text-moss">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-xs font-extrabold text-[#FF6B2C]">
+                  <Flame className="h-3.5 w-3.5 fill-[#FF6B2C]" />
+                  <span>Không gian Nội bộ {clubConfig.name}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   <span>
                     {isManager
@@ -728,7 +730,7 @@ export default function InternalWorkspaceSection({
                   </span>
                 </span>
               </div>
-              <h1 className="mt-2.5 text-2xl font-bold text-slate-900 sm:text-3xl">
+              <h1 className="mt-2.5 text-2xl font-extrabold text-slate-900 sm:text-3xl">
                 Điều phối Công việc &amp; Hoạt động Các Ban
               </h1>
               <p className="mt-1 text-sm text-slate-500">
@@ -742,16 +744,16 @@ export default function InternalWorkspaceSection({
                 <button
                   type="button"
                   onClick={() => setAccessDrawerOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-ember-200 hover:bg-ember-50 hover:text-ember"
+                  className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
                 >
-                  <UserCheck className="h-4 w-4 text-ember" />
+                  <UserCheck className="h-4 w-4 text-[#FF6B2C]" />
                   <span>Cấp quyền thành viên ({memberAccessList.length})</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => openFacebookComposer('')}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-2xs transition hover:bg-slate-800"
               >
                 <Megaphone className="h-4 w-4" />
                 <span>Đăng bài bảng tin</span>
@@ -760,7 +762,7 @@ export default function InternalWorkspaceSection({
                 <button
                   type="button"
                   onClick={openCreateTask}
-                  className="inline-flex items-center gap-2 rounded-lg bg-ember px-5 py-2.5 text-xs font-bold text-white transition hover:bg-ember-hover"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-[#FF6B2C] px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:bg-[#e85a1d]"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Giao công việc mới</span>
@@ -779,10 +781,10 @@ export default function InternalWorkspaceSection({
                   key={tab.id}
                   type="button"
                   onClick={() => onChangeSubTab && onChangeSubTab(tab.id)}
-                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
+                  className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-extrabold transition ${
                     active
-                      ? 'bg-ember text-white'
-                      : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-ember-200 hover:bg-ember-50 hover:text-ember'
+                      ? 'bg-[#FF6B2C] text-white shadow-xs'
+                      : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -794,21 +796,21 @@ export default function InternalWorkspaceSection({
 
           {showTasksSection && (
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg border border-slate-100 bg-slate-50/80 p-4">
+              <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
                 <p className="text-xs font-bold text-slate-500">Tổng đầu việc</p>
-                <p className="mt-1 text-2xl font-bold text-slate-900">{taskSummary.total}</p>
+                <p className="mt-1 text-2xl font-extrabold text-slate-900">{taskSummary.total}</p>
               </div>
-              <div className="rounded-lg border border-slate-100 bg-slate-50/80 p-4">
+              <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
                 <p className="text-xs font-bold text-slate-500">Cần triển khai</p>
-                <p className="mt-1 text-2xl font-bold text-slate-700">{taskSummary.todo}</p>
+                <p className="mt-1 text-2xl font-extrabold text-slate-700">{taskSummary.todo}</p>
               </div>
-              <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-4">
-                <p className="text-xs font-bold text-slate-700">Đang thực hiện / Chờ duyệt</p>
-                <p className="mt-1 text-2xl font-bold text-slate-700">{taskSummary.inProgress}</p>
+              <div className="rounded-2xl border border-sky-100 bg-sky-50/60 p-4">
+                <p className="text-xs font-bold text-sky-700">Đang thực hiện / Chờ duyệt</p>
+                <p className="mt-1 text-2xl font-extrabold text-sky-700">{taskSummary.inProgress}</p>
               </div>
-              <div className="rounded-lg border border-moss-100 bg-moss-50/60 p-4">
-                <p className="text-xs font-bold text-moss-700">Đã hoàn thành</p>
-                <p className="mt-1 text-2xl font-bold text-moss-700">{taskSummary.done}</p>
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
+                <p className="text-xs font-bold text-emerald-700">Đã hoàn thành</p>
+                <p className="mt-1 text-2xl font-extrabold text-emerald-700">{taskSummary.done}</p>
               </div>
             </div>
           )}
@@ -821,25 +823,25 @@ export default function InternalWorkspaceSection({
         {showFeedSection && (
           <div className="mt-6 space-y-5">
             {/* Thanh đăng bài nhanh giống Facebook */}
-            <div className="rounded-lg border border-slate-200/80 bg-white p-4 sm:p-5">
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-5">
               <div className="flex items-center gap-3">
                 {currentUser?.avatarUrl ? (
                   <img
                     src={currentUser.avatarUrl}
                     alt={currentUser.fullName}
-                    className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-ember-100"
+                    className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-orange-100"
                   />
                 ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ember text-sm font-bold text-white">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FF6B2C] text-sm font-extrabold text-white">
                     {(currentUser?.fullName || 'I').charAt(0).toUpperCase()}
                   </div>
                 )}
                 <button
                   type="button"
                   onClick={() => openFacebookComposer('')}
-                  className="flex-1 rounded-md border border-slate-200 bg-slate-100/80 px-4 py-2.5 text-left text-xs font-medium text-slate-500 transition hover:border-ember-200 hover:bg-ember-50/50 sm:text-sm"
+                  className="flex-1 rounded-full border border-slate-200 bg-slate-100/80 px-4 py-2.5 text-left text-xs font-medium text-slate-500 transition hover:border-orange-200 hover:bg-orange-50/50 sm:text-sm"
                 >
-                  {firstName} ơi, bạn đang nghĩ gì thế? Chia sẻ hoạt động cùng CLB nhé...
+                  {`${firstName} ơi, bạn đang nghĩ gì thế? Chia sẻ hoạt động cùng CLB nhé...`}
                 </button>
               </div>
 
@@ -847,15 +849,15 @@ export default function InternalWorkspaceSection({
                 <button
                   type="button"
                   onClick={() => openFacebookComposer('media')}
-                  className="inline-flex items-center justify-center gap-2 rounded-md py-2 text-xs font-bold text-slate-600 transition hover:bg-moss-50 hover:text-moss-700"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700"
                 >
-                  <ImageIcon className="h-4 w-4 text-moss-500" />
+                  <ImageIcon className="h-4 w-4 text-emerald-500" />
                   <span>Ảnh / Video</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => openFacebookComposer('feeling')}
-                  className="inline-flex items-center justify-center gap-2 rounded-md py-2 text-xs font-bold text-slate-600 transition hover:bg-amber-50 hover:text-amber-700"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold text-slate-600 transition hover:bg-amber-50 hover:text-amber-700"
                 >
                   <Smile className="h-4 w-4 text-amber-500" />
                   <span>Cảm xúc / Hoạt động</span>
@@ -863,9 +865,9 @@ export default function InternalWorkspaceSection({
                 <button
                   type="button"
                   onClick={() => openFacebookComposer('milestone')}
-                  className="inline-flex items-center justify-center gap-2 rounded-md py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50 hover:text-slate-700"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold text-slate-600 transition hover:bg-sky-50 hover:text-sky-700"
                 >
-                  <Flag className="h-4 w-4 text-slate-500" />
+                  <Flag className="h-4 w-4 text-sky-500" />
                   <span>Check-in / Cột mốc</span>
                 </button>
               </div>
@@ -894,7 +896,7 @@ export default function InternalWorkspaceSection({
                   return (
                     <article
                       key={post.id}
-                      className="flex flex-col justify-between overflow-hidden rounded-lg border border-slate-200/80 bg-white"
+                      className="flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xs"
                     >
                       <div>
                         {/* Header bài viết */}
@@ -904,20 +906,20 @@ export default function InternalWorkspaceSection({
                               <img
                                 src={post.authorAvatar}
                                 alt={post.author}
-                                className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-ember-100"
+                                className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-orange-100"
                               />
                             ) : (
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ember-100 text-sm font-bold text-ember">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-sm font-extrabold text-[#FF6B2C]">
                                 {(post.author || 'I').charAt(0).toUpperCase()}
                               </div>
                             )}
                             <div>
-                              <p className="text-xs font-bold leading-snug text-slate-900 sm:text-sm">
+                              <p className="text-xs font-extrabold leading-snug text-slate-900 sm:text-sm">
                                 <span>{post.author}</span>
                                 {post.feeling && (
                                   <span className="font-medium text-slate-600">
                                     {' '}
-                                    — {post.feeling}
+                                    , {post.feeling}
                                   </span>
                                 )}
                                 {post.taggedPeople && (
@@ -937,14 +939,14 @@ export default function InternalWorkspaceSection({
                               <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
                                 <span>{post.createdAt}</span>
                                 <span>•</span>
-                                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
                                   <Globe className="h-2.5 w-2.5" />
                                   {post.department === 'ALL'
                                     ? 'Toàn CLB'
                                     : `Ban ${post.department}`}
                                 </span>
                                 {post.pinned && (
-                                  <span className="inline-flex items-center gap-1 rounded-md bg-ember-100 px-2 py-0.5 text-[10px] font-bold text-ember">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-extrabold text-[#FF6B2C]">
                                     <Pin className="h-2.5 w-2.5" />
                                     Ghim
                                   </span>
@@ -957,7 +959,7 @@ export default function InternalWorkspaceSection({
                             <button
                               type="button"
                               onClick={() => onDeleteAnnouncement(post.id)}
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-wine-50 hover:text-wine-600"
+                              className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
                               title="Xóa bài viết"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -967,8 +969,8 @@ export default function InternalWorkspaceSection({
 
                         {/* Huy hiệu cột mốc (nếu có) */}
                         {post.milestone && (
-                          <div className="mx-4 mb-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800 sm:mx-5">
-                            <Flag className="h-4 w-4 shrink-0 text-slate-600" />
+                          <div className="mx-4 mb-3 flex items-center gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-extrabold text-sky-800 sm:mx-5">
+                            <Flag className="h-4 w-4 shrink-0 text-sky-600" />
                             <span>Cột mốc: {post.milestone}</span>
                           </div>
                         )}
@@ -979,16 +981,16 @@ export default function InternalWorkspaceSection({
                             className={`flex min-h-[180px] flex-col items-center justify-center px-6 py-8 text-center ${themeObj.className}`}
                           >
                             {post.title && (
-                              <h3 className="mb-2 text-base font-bold">{post.title}</h3>
+                              <h3 className="mb-2 text-base font-extrabold">{post.title}</h3>
                             )}
-                            <p className="whitespace-pre-line text-base font-bold leading-relaxed sm:text-lg">
+                            <p className="whitespace-pre-line text-base font-extrabold leading-relaxed sm:text-lg">
                               {post.content}
                             </p>
                           </div>
                         ) : (
                           <div className="px-4 pb-3 sm:px-5">
                             {post.title && (
-                              <h3 className="mb-1 text-sm font-bold text-slate-900">
+                              <h3 className="mb-1 text-sm font-extrabold text-slate-900">
                                 {post.title}
                               </h3>
                             )}
@@ -1024,16 +1026,16 @@ export default function InternalWorkspaceSection({
                           <button
                             type="button"
                             onClick={() => handleTogglePostLike(post)}
-                            className={`inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-bold transition ${
+                            className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-bold transition ${
                               isLiked
-                                ? 'bg-wine-50 text-wine-600'
-                                : 'text-slate-600 hover:bg-slate-50 hover:text-ember'
+                                ? 'bg-rose-50 text-rose-600'
+                                : 'text-slate-600 hover:bg-slate-50 hover:text-[#FF6B2C]'
                             }`}
                           >
-                            <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-wine-500' : ''}`} />
+                            <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-rose-500' : ''}`} />
                             <span>{isLiked ? 'Đã thả tim' : 'Thả tim'}</span>
                           </button>
-                          <div className="inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-bold text-slate-600">
+                          <div className="inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-bold text-slate-600">
                             <MessageCircle className="h-3.5 w-3.5 text-slate-400" />
                             <span>Bình luận</span>
                           </div>
@@ -1045,9 +1047,9 @@ export default function InternalWorkspaceSection({
                             {commentsArr.map((cmt) => (
                               <div
                                 key={cmt.id}
-                                className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs"
+                                className="rounded-2xl bg-slate-50 px-3 py-1.5 text-xs"
                               >
-                                <span className="font-bold text-slate-800">{cmt.author}: </span>
+                                <span className="font-extrabold text-slate-800">{cmt.author}: </span>
                                 <span className="text-slate-600">{cmt.text}</span>
                                 <span className="ml-1.5 text-[10px] text-slate-400">
                                   {cmt.createdAt}
@@ -1071,11 +1073,11 @@ export default function InternalWorkspaceSection({
                               }))
                             }
                             placeholder="Viết bình luận..."
-                            className="flex-1 rounded-md border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs outline-none focus:border-ember focus:bg-white"
+                            className="flex-1 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs outline-none focus:border-[#FF6B2C] focus:bg-white"
                           />
                           <button
                             type="submit"
-                            className="rounded-full bg-ember p-1.5 text-white transition hover:bg-ember-hover"
+                            className="rounded-full bg-[#FF6B2C] p-1.5 text-white transition hover:bg-[#e85a1d]"
                             title="Gửi bình luận"
                           >
                             <Send className="h-3.5 w-3.5" />
@@ -1093,7 +1095,7 @@ export default function InternalWorkspaceSection({
         {/* 3. QUẢN LÝ CÔNG VIỆC (TASKS) */}
         {showTasksSection && (
           <>
-            <div className="mt-6 rounded-lg border border-slate-200/80 bg-white p-5 sm:p-6">
+            <div className="mt-6 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs sm:p-6">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="relative max-w-md flex-1">
                   <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -1102,22 +1104,23 @@ export default function InternalWorkspaceSection({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Tìm đầu việc, người phụ trách, ban..."
-                    className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-xs outline-none focus:border-ember focus:bg-white"
+                    className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-xs outline-none focus:border-[#FF6B2C] focus:bg-white"
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setOnlyMine((v) => !v)}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-bold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
                       onlyMine
-                        ? 'bg-ember text-white'
-                        : 'border border-slate-200 bg-white text-slate-700 hover:border-ember-200 hover:text-ember'
+                        ? 'bg-[#FF6B2C] text-white'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:border-orange-200 hover:text-[#FF6B2C]'
                     }`}
                   >
+                    <Sparkles className="h-3.5 w-3.5" />
                     <span>Việc của ban tôi / tôi</span>
                   </button>
-                  <div className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
                     <Filter className="h-3.5 w-3.5 text-slate-400" />
                     <select
                       value={selectedStatus}
@@ -1141,10 +1144,10 @@ export default function InternalWorkspaceSection({
                       key={dept}
                       type="button"
                       onClick={() => setSelectedDept(dept)}
-                      className={`shrink-0 rounded-md px-3.5 py-1.5 text-xs font-bold transition ${
+                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                         active
                           ? 'bg-slate-900 text-white'
-                          : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-ember-200 hover:bg-ember-50 hover:text-ember'
+                          : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]'
                       }`}
                     >
                       {dept === 'ALL' ? 'Tất cả các ban' : dept} ({deptCounts[dept] || 0})
@@ -1155,9 +1158,9 @@ export default function InternalWorkspaceSection({
             </div>
 
             {filteredTasks.length === 0 ? (
-              <div className="mt-6 rounded-lg border border-dashed border-slate-300 bg-white p-12 text-center">
+              <div className="mt-6 rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
                 <FolderKanban className="mx-auto h-10 w-10 text-slate-300" />
-                <h3 className="mt-3 text-base font-bold text-slate-800">
+                <h3 className="mt-3 text-base font-extrabold text-slate-800">
                   Chưa có đầu việc nào trong mục này
                 </h3>
                 <p className="mt-1 text-xs text-slate-500">
@@ -1182,16 +1185,16 @@ export default function InternalWorkspaceSection({
                     return (
                       <article
                         key={task.id}
-                        className="flex flex-col justify-between rounded-lg border border-slate-200/80 bg-white p-5 transition"
+                        className="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md"
                       >
                         <div>
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="rounded-md bg-ember-50 px-2.5 py-0.5 text-[11px] font-bold text-ember">
+                              <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-extrabold text-[#FF6B2C]">
                                 {task.department}
                               </span>
                               <span
-                                className={`rounded-md border px-2.5 py-0.5 text-[10px] font-bold ${pr.badge}`}
+                                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${pr.badge}`}
                               >
                                 {pr.label}
                               </span>
@@ -1201,7 +1204,7 @@ export default function InternalWorkspaceSection({
                                 <button
                                   type="button"
                                   onClick={() => openEditTask(task)}
-                                  className="rounded-lg p-1.5 text-slate-400 hover:bg-ember-50 hover:text-ember"
+                                  className="rounded-lg p-1.5 text-slate-400 hover:bg-orange-50 hover:text-[#FF6B2C]"
                                   title="Sửa công việc"
                                 >
                                   <Edit3 className="h-3.5 w-3.5" />
@@ -1209,7 +1212,7 @@ export default function InternalWorkspaceSection({
                                 <button
                                   type="button"
                                   onClick={() => onDeleteTask(task.id)}
-                                  className="rounded-lg p-1.5 text-slate-400 hover:bg-wine-50 hover:text-wine-600"
+                                  className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
                                   title="Xóa công việc"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -1217,7 +1220,7 @@ export default function InternalWorkspaceSection({
                               </div>
                             )}
                           </div>
-                          <h3 className="mt-3 text-base font-bold text-slate-900">
+                          <h3 className="mt-3 text-base font-extrabold text-slate-900">
                             {task.title}
                           </h3>
                           {task.description && (
@@ -1236,11 +1239,11 @@ export default function InternalWorkspaceSection({
                                   return (
                                     <div
                                       key={blk.id}
-                                      className="rounded-lg border border-slate-100 bg-slate-50/80 p-3 text-xs"
+                                      className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3 text-xs"
                                     >
                                       <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-slate-700">
                                         <span>{blk.title || 'Checklist'}</span>
-                                        <span className="text-ember">
+                                        <span className="text-[#FF6B2C]">
                                           {doneCount}/{validItems.length}
                                         </span>
                                       </div>
@@ -1253,10 +1256,10 @@ export default function InternalWorkspaceSection({
                                             onClick={() =>
                                               handleToggleChecklistItem(task, blk.id, it.id)
                                             }
-                                            className="flex w-full items-start gap-2 text-left text-[11px] text-slate-700 hover:text-ember disabled:cursor-default"
+                                            className="flex w-full items-start gap-2 text-left text-[11px] text-slate-700 hover:text-[#FF6B2C] disabled:cursor-default"
                                           >
                                             {it.done ? (
-                                              <CheckSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-moss-600" />
+                                              <CheckSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                                             ) : (
                                               <Square className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
                                             )}
@@ -1277,7 +1280,7 @@ export default function InternalWorkspaceSection({
                                   return (
                                     <div
                                       key={blk.id}
-                                      className="rounded-md border-l-2 border-ember bg-ember-50/50 px-3 py-2 text-[11px] text-slate-700"
+                                      className="rounded-xl border-l-2 border-[#FF6B2C] bg-orange-50/50 px-3 py-2 text-[11px] text-slate-700"
                                     >
                                       {blk.title && (
                                         <p className="font-bold text-slate-900">{blk.title}</p>
@@ -1290,7 +1293,7 @@ export default function InternalWorkspaceSection({
                                   return (
                                     <div
                                       key={blk.id}
-                                      className="overflow-hidden rounded-md border border-slate-200"
+                                      className="overflow-hidden rounded-xl border border-slate-200"
                                     >
                                       <img
                                         src={optimizeCloudinaryUrl(blk.url, 'f_auto,q_auto,w_800')}
@@ -1313,7 +1316,7 @@ export default function InternalWorkspaceSection({
 
                           <div className="mt-4 space-y-1.5 text-xs text-slate-600">
                             <div className="flex items-center gap-2">
-                              <Users className="h-3.5 w-3.5 shrink-0 text-ember" />
+                              <Users className="h-3.5 w-3.5 shrink-0 text-[#FF6B2C]" />
                               <span className="font-semibold">Phụ trách:</span>
                               <span className="truncate font-bold text-slate-800">
                                 {task.assigneeName}
@@ -1333,7 +1336,7 @@ export default function InternalWorkspaceSection({
                                   <button
                                     type="button"
                                     onClick={() => openWorkspaceModal(task, 0)}
-                                    className="inline-flex items-center gap-1.5 rounded-md border border-ember-200 bg-ember-50 px-3 py-1.5 text-[11px] font-bold text-ember transition hover:bg-ember hover:text-white"
+                                    className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-[11px] font-extrabold text-[#FF6B2C] transition hover:bg-[#FF6B2C] hover:text-white"
                                   >
                                     <PanelTopOpen className="h-3.5 w-3.5" />
                                     <span>
@@ -1342,10 +1345,10 @@ export default function InternalWorkspaceSection({
                                     </span>
                                   </button>
                                   <a
-                                    href={resources[0].url}
+                                    href={safeUrl(resources[0].url)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:border-slate-300 hover:text-slate-900"
                                     title="Mở ở tab trình duyệt mới"
                                   >
                                     <ExternalLink className="h-3 w-3" />
@@ -1359,7 +1362,7 @@ export default function InternalWorkspaceSection({
                                         key={rIdx}
                                         type="button"
                                         onClick={() => openWorkspaceModal(task, rIdx)}
-                                        className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-ember-100 hover:text-ember"
+                                        className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-orange-100 hover:text-[#FF6B2C]"
                                       >
                                         <FileSpreadsheet className="h-2.5 w-2.5" />
                                         <span className="max-w-[130px] truncate">{res.label}</span>
@@ -1373,20 +1376,20 @@ export default function InternalWorkspaceSection({
 
                           <div className="mt-4 space-y-2">
                             {task.submissionUrl && (
-                              <div className="rounded-lg border border-moss-200 bg-moss-50/70 p-3 text-xs">
+                              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="inline-flex items-center gap-1.5 font-bold text-moss-800">
-                                    <CheckCircle2 className="h-3.5 w-3.5 text-moss-600" />
+                                  <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-800">
+                                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                                     <span>Sản phẩm đã nộp</span>
                                   </span>
                                   {task.submittedAt && (
-                                    <span className="text-[10px] font-semibold text-moss-700">
+                                    <span className="text-[10px] font-semibold text-emerald-700">
                                       {task.submittedAt}
                                     </span>
                                   )}
                                 </div>
                                 {task.submittedBy && (
-                                  <p className="mt-0.5 text-[11px] text-moss-800/90">
+                                  <p className="mt-0.5 text-[11px] text-emerald-800/90">
                                     Bởi: <strong>{task.submittedBy}</strong>
                                   </p>
                                 )}
@@ -1404,16 +1407,16 @@ export default function InternalWorkspaceSection({
                                         submissionResourceIdx >= 0 ? submissionResourceIdx : 0
                                       )
                                     }
-                                    className="inline-flex items-center gap-1 rounded-lg bg-moss-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-moss-700"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-extrabold text-white transition hover:bg-emerald-700"
                                   >
                                     <PanelTopOpen className="h-3 w-3" />
                                     <span>Kiểm tra bài nộp tại chỗ</span>
                                   </button>
                                   <a
-                                    href={task.submissionUrl}
+                                    href={safeUrl(task.submissionUrl)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 rounded-lg border border-moss-200 bg-white px-2 py-1 text-[11px] font-bold text-moss-700 hover:bg-moss-50"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50"
                                   >
                                     <ExternalLink className="h-3 w-3" />
                                     <span>Mở link</span>
@@ -1422,7 +1425,7 @@ export default function InternalWorkspaceSection({
                                     <button
                                       type="button"
                                       onClick={() => handleQuickStatusChange(task, 'done')}
-                                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-slate-800"
+                                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-slate-800"
                                     >
                                       <Check className="h-3 w-3" />
                                       <span>Duyệt đạt</span>
@@ -1436,9 +1439,9 @@ export default function InternalWorkspaceSection({
                               <button
                                 type="button"
                                 onClick={() => openSubmissionBox(task)}
-                                className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-slate-300 bg-slate-50/70 px-3 py-1.5 text-[11px] font-bold text-slate-700 transition hover:border-ember hover:bg-ember-50 hover:text-ember"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-3 py-1.5 text-[11px] font-bold text-slate-700 transition hover:border-[#FF6B2C] hover:bg-orange-50 hover:text-[#FF6B2C]"
                               >
-                                <Send className="h-3 w-3 text-ember" />
+                                <Send className="h-3 w-3 text-[#FF6B2C]" />
                                 <span>
                                   {task.submissionUrl
                                     ? 'Cập nhật link sản phẩm'
@@ -1450,10 +1453,10 @@ export default function InternalWorkspaceSection({
                             {submitDrawerTaskId === task.id && (
                               <form
                                 onSubmit={(e) => handleSubmissionSave(e, task)}
-                                className="space-y-2 rounded-lg border border-ember-200 bg-ember-50/60 p-3 text-xs"
+                                className="space-y-2 rounded-2xl border border-orange-200 bg-orange-50/60 p-3 text-xs"
                               >
                                 <div className="flex items-center justify-between">
-                                  <span className="font-bold text-ember">
+                                  <span className="font-extrabold text-[#FF6B2C]">
                                     Nộp link sản phẩm hoàn thiện
                                   </span>
                                   <button
@@ -1472,7 +1475,7 @@ export default function InternalWorkspaceSection({
                                     setSubmissionDraft((prev) => ({ ...prev, url: e.target.value }))
                                   }
                                   placeholder="Dán link Drive / Docs / Canva / Figma..."
-                                  className="w-full rounded-md border border-ember-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-ember"
+                                  className="w-full rounded-xl border border-orange-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                                 />
                                 <input
                                   type="text"
@@ -1484,7 +1487,7 @@ export default function InternalWorkspaceSection({
                                     }))
                                   }
                                   placeholder="Ghi chú bàn giao cho Head / BĐH (tùy chọn)..."
-                                  className="w-full rounded-md border border-ember-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-ember"
+                                  className="w-full rounded-xl border border-orange-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                                 />
                                 <div className="flex justify-end gap-1.5">
                                   <button
@@ -1496,7 +1499,7 @@ export default function InternalWorkspaceSection({
                                   </button>
                                   <button
                                     type="submit"
-                                    className="inline-flex items-center gap-1 rounded-lg bg-ember px-3 py-1 text-[11px] font-bold text-white hover:bg-ember-hover"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-[#FF6B2C] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#e85a1d]"
                                   >
                                     <Send className="h-3 w-3" />
                                     <span>Gửi nộp bài</span>
@@ -1509,7 +1512,7 @@ export default function InternalWorkspaceSection({
 
                         <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-bold ${st.badge}`}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${st.badge}`}
                           >
                             <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
                             {st.label}
@@ -1518,13 +1521,13 @@ export default function InternalWorkspaceSection({
                             <select
                               value={task.status}
                               onChange={(e) => handleQuickStatusChange(task, e.target.value)}
-                              className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 outline-none focus:border-ember"
+                              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[#FF6B2C]"
                               title="Cập nhật tiến độ"
                             >
                               <option value="todo">→ Cần làm</option>
                               <option value="in_progress">→ Đang thực hiện</option>
                               <option value="review">→ Chờ duyệt</option>
-                              {isManager && <option value="done">Duyệt hoàn thành</option>}
+                              {isManager && <option value="done">✓ Duyệt hoàn thành</option>}
                             </select>
                           )}
                         </div>
@@ -1537,7 +1540,7 @@ export default function InternalWorkspaceSection({
                     <button
                       type="button"
                       onClick={() => setVisibleTasksCount((c) => c + 15)}
-                      className="rounded-md border border-ember-200 bg-white px-5 py-2 text-xs font-bold text-ember transition hover:bg-ember-50"
+                      className="rounded-full border border-orange-200 bg-white px-5 py-2 text-xs font-bold text-[#FF6B2C] transition hover:bg-orange-50"
                     >
                       Xem thêm công việc ({filteredTasks.length - visibleTasksCount} việc nữa)
                     </button>
@@ -1559,19 +1562,19 @@ export default function InternalWorkspaceSection({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-[85vh] w-[94vw] max-w-6xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-pop"
+            className="flex h-[85vh] w-[94vw] max-w-6xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-6">
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="shrink-0 text-ember">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-[#FF6B2C]">
                   <FileSpreadsheet className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-ember-100 px-2 py-0.5 text-[10px] font-bold text-ember">
+                    <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-extrabold text-[#FF6B2C]">
                       {workspaceViewer.task?.department}
                     </span>
-                    <h3 className="truncate text-sm font-bold text-slate-900">
+                    <h3 className="truncate text-sm font-extrabold text-slate-900">
                       {workspaceViewer.task?.title}
                     </h3>
                   </div>
@@ -1583,7 +1586,7 @@ export default function InternalWorkspaceSection({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {workspaceViewer.resources.length > 1 && (
-                  <div className="flex items-center gap-1 rounded-md border border-slate-200 bg-white p-1">
+                  <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1">
                     {workspaceViewer.resources.map((res, idx) => (
                       <button
                         key={idx}
@@ -1593,7 +1596,7 @@ export default function InternalWorkspaceSection({
                         }
                         className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
                           workspaceViewer.activeIndex === idx
-                            ? 'bg-ember text-white'
+                            ? 'bg-[#FF6B2C] text-white'
                             : 'text-slate-600 hover:bg-slate-100'
                         }`}
                       >
@@ -1614,7 +1617,7 @@ export default function InternalWorkspaceSection({
                           task: { ...prev.task, status: 'done' },
                         }));
                       }}
-                      className="inline-flex items-center gap-1 rounded-md bg-moss-600 px-3 py-2 text-xs font-bold text-white hover:bg-moss-700"
+                      className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-700"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       <span>Duyệt hoàn thành</span>
@@ -1623,12 +1626,12 @@ export default function InternalWorkspaceSection({
                 <button
                   type="button"
                   onClick={handleCopyWorkspaceUrl}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-600 hover:border-ember hover:text-ember"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-600 hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
                   title="Sao chép liên kết tài liệu"
                 >
                   {copiedWorkspaceUrl ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-moss-600" />
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
                       <span>Đã chép</span>
                     </>
                   ) : (
@@ -1639,10 +1642,10 @@ export default function InternalWorkspaceSection({
                   )}
                 </button>
                 <a
-                  href={activeWorkspaceResource.url}
+                  href={safeUrl(activeWorkspaceResource.url)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-ember hover:text-ember"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>Mở tab mới</span>
@@ -1652,7 +1655,7 @@ export default function InternalWorkspaceSection({
                   onClick={() =>
                     setWorkspaceViewer({ open: false, task: null, resources: [], activeIndex: 0 })
                   }
-                  className="rounded-md bg-slate-900 p-2 text-white hover:bg-slate-800"
+                  className="rounded-xl bg-slate-900 p-2 text-white hover:bg-slate-800"
                   title="Đóng khung làm việc (ESC)"
                 >
                   <X className="h-4 w-4" />
@@ -1662,7 +1665,7 @@ export default function InternalWorkspaceSection({
             <div className="relative flex-1 bg-slate-100">
               <iframe
                 key={activeWorkspaceResource.url}
-                src={toEmbeddableWorkspaceUrl(activeWorkspaceResource.url)}
+                src={safeEmbedUrl(toEmbeddableWorkspaceUrl(activeWorkspaceResource.url))}
                 title={activeWorkspaceResource.label}
                 className="h-full w-full border-0"
                 allow="clipboard-read; clipboard-write"
@@ -1676,14 +1679,14 @@ export default function InternalWorkspaceSection({
       {postModalOpen && (
         <div
           onClick={() => setPostModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-3 sm:p-5"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-3 backdrop-blur-xs sm:p-5"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-pop"
+            className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
           >
             <div className="relative flex items-center justify-center border-b border-slate-100 px-5 py-4">
-              <h3 className="text-base font-bold text-slate-900">Tạo bài viết</h3>
+              <h3 className="text-base font-extrabold text-slate-900">Tạo bài viết</h3>
               <button
                 type="button"
                 onClick={() => setPostModalOpen(false)}
@@ -1704,15 +1707,15 @@ export default function InternalWorkspaceSection({
                     className="h-10 w-10 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-ember text-sm font-bold text-white">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FF6B2C] text-sm font-extrabold text-white">
                     {(currentUser?.fullName || 'I').charAt(0).toUpperCase()}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-slate-900">
+                  <p className="text-xs font-extrabold text-slate-900">
                     {currentUser?.fullName || 'Thành viên IGNISIA'}
                     {postForm.feeling && (
-                      <span className="font-normal text-slate-600"> — {postForm.feeling}</span>
+                      <span className="font-normal text-slate-600">, {postForm.feeling}</span>
                     )}
                     {postForm.location && (
                       <span className="font-normal text-slate-600"> tại {postForm.location}</span>
@@ -1724,21 +1727,21 @@ export default function InternalWorkspaceSection({
                       onChange={(e) => setPostForm({ ...postForm, department: e.target.value })}
                       className="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 outline-none"
                     >
-                      <option value="ALL">Toàn bộ CLB IGNISIA</option>
+                      <option value="ALL">🌐 Toàn bộ CLB IGNISIA</option>
                       {DEPARTMENTS_WITHOUT_ALL.map((d) => (
                         <option key={d} value={d}>
-                          Riêng Ban {d}
+                          🔒 Riêng Ban {d}
                         </option>
                       ))}
                     </select>
 
                     {isManager && (
-                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-ember-50 px-2 py-1 text-[11px] font-bold text-ember">
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-orange-50 px-2 py-1 text-[11px] font-bold text-[#FF6B2C]">
                         <input
                           type="checkbox"
                           checked={postForm.pinned}
                           onChange={(e) => setPostForm({ ...postForm, pinned: e.target.checked })}
-                          className="accent-ember"
+                          className="accent-[#FF6B2C]"
                         />
                         <span>Ghim đầu bảng tin</span>
                       </label>
@@ -1753,13 +1756,13 @@ export default function InternalWorkspaceSection({
                 value={postForm.title}
                 onChange={(e) => setPostForm({ ...postForm, title: e.target.value })}
                 placeholder="Tiêu đề ngắn (tùy chọn)..."
-                className="mt-3.5 w-full rounded-md border border-slate-100 bg-slate-50/70 px-3 py-1.5 text-xs font-bold text-slate-800 outline-none focus:border-ember-200 focus:bg-white"
+                className="mt-3.5 w-full rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-1.5 text-xs font-bold text-slate-800 outline-none focus:border-orange-200 focus:bg-white"
               />
 
               {/* Khung nhập nội dung chính (hỗ trợ nền màu Aa giống Facebook) */}
               {postForm.bgTheme !== 'none' && !postForm.imageUrl ? (
                 <div
-                  className={`mt-3 flex min-h-[170px] items-center justify-center rounded-lg p-5 ${
+                  className={`mt-3 flex min-h-[170px] items-center justify-center rounded-2xl p-5 ${
                     POST_BG_THEMES.find((t) => t.id === postForm.bgTheme)?.className || ''
                   }`}
                 >
@@ -1768,7 +1771,7 @@ export default function InternalWorkspaceSection({
                     value={postForm.content}
                     onChange={(e) => setPostForm({ ...postForm, content: e.target.value })}
                     placeholder={`${firstName} ơi, bạn đang nghĩ gì thế?`}
-                    className="w-full resize-none bg-transparent text-center text-base font-bold text-white placeholder-white/75 outline-none"
+                    className="w-full resize-none bg-transparent text-center text-base font-extrabold text-white placeholder-white/75 outline-none"
                   />
                 </div>
               ) : (
@@ -1784,7 +1787,7 @@ export default function InternalWorkspaceSection({
               {/* Bộ chọn nền màu Aa */}
               {!postForm.imageUrl && (
                 <div className="mt-2 flex items-center gap-1.5">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-ember-400 text-[11px] font-bold text-white">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-gradient-to-tr from-orange-400 via-pink-500 to-indigo-500 text-[11px] font-extrabold text-white">
                     Aa
                   </span>
                   {POST_BG_THEMES.map((theme) => (
@@ -1797,7 +1800,7 @@ export default function InternalWorkspaceSection({
                         theme.id === 'none'
                           ? 'border-slate-300 bg-slate-100'
                           : `border-white ${theme.className}`
-                      } ${postForm.bgTheme === theme.id ? 'scale-110 ring-2 ring-ember' : ''}`}
+                      } ${postForm.bgTheme === theme.id ? 'scale-110 ring-2 ring-[#FF6B2C]' : ''}`}
                     />
                   ))}
                 </div>
@@ -1805,12 +1808,12 @@ export default function InternalWorkspaceSection({
 
               {/* Các khung tiện ích mở rộng khi bấm nút ở thanh công cụ dưới */}
               {activeComposerAddon === 'media' && (
-                <div className="mt-3 space-y-2 rounded-lg border border-moss-200 bg-moss-50/50 p-3 text-xs">
+                <div className="mt-3 space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-moss-800">
+                    <span className="font-extrabold text-emerald-800">
                       Đính kèm hình ảnh (Lưu trực tiếp Cloudinary)
                     </span>
-                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-moss-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-moss-700">
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700">
                       {uploadingPostImage ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
                       ) : (
@@ -1833,14 +1836,14 @@ export default function InternalWorkspaceSection({
                       setPostForm({ ...postForm, imageUrl: e.target.value, bgTheme: 'none' })
                     }
                     placeholder="Hoặc dán trực tiếp link ảnh (https://...)..."
-                    className="w-full rounded-md border border-moss-200 bg-white px-3 py-1.5 text-xs outline-none"
+                    className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-xs outline-none"
                   />
                   {postForm.imageUrl && (
                     <div className="relative">
                       <img
                         src={optimizeCloudinaryUrl(postForm.imageUrl, 'f_auto,q_auto,w_700')}
                         alt="Xem trước ảnh bài viết"
-                        className="max-h-40 w-full rounded-md object-cover"
+                        className="max-h-40 w-full rounded-xl object-cover"
                       />
                       <button
                         type="button"
@@ -1855,8 +1858,8 @@ export default function InternalWorkspaceSection({
               )}
 
               {activeComposerAddon === 'feeling' && (
-                <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/50 p-3 text-xs">
-                  <p className="mb-2 font-bold text-amber-800">Bạn đang cảm thấy thế nào?</p>
+                <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50/50 p-3 text-xs">
+                  <p className="mb-2 font-extrabold text-amber-800">Bạn đang cảm thấy thế nào?</p>
                   <div className="flex flex-wrap gap-1.5">
                     {POST_FEELINGS.map((f) => (
                       <button
@@ -1865,7 +1868,7 @@ export default function InternalWorkspaceSection({
                         onClick={() =>
                           setPostForm({ ...postForm, feeling: postForm.feeling === f ? '' : f })
                         }
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
                           postForm.feeling === f
                             ? 'bg-amber-500 text-white'
                             : 'bg-white text-slate-700 hover:bg-amber-100'
@@ -1879,8 +1882,8 @@ export default function InternalWorkspaceSection({
               )}
 
               {activeComposerAddon === 'location' && (
-                <div className="mt-3 space-y-2 rounded-lg border border-wine-200 bg-wine-50/50 p-3 text-xs">
-                  <p className="font-bold text-wine-800">Check-in địa điểm</p>
+                <div className="mt-3 space-y-2 rounded-2xl border border-rose-200 bg-rose-50/50 p-3 text-xs">
+                  <p className="font-extrabold text-rose-800">Check-in địa điểm</p>
                   <div className="flex flex-wrap gap-1.5">
                     {POST_LOCATIONS.map((loc) => (
                       <button
@@ -1889,10 +1892,10 @@ export default function InternalWorkspaceSection({
                         onClick={() =>
                           setPostForm({ ...postForm, location: postForm.location === loc ? '' : loc })
                         }
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-bold ${
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
                           postForm.location === loc
-                            ? 'bg-wine-500 text-white'
-                            : 'bg-white text-slate-700 hover:bg-wine-100'
+                            ? 'bg-rose-500 text-white'
+                            : 'bg-white text-slate-700 hover:bg-rose-100'
                         }`}
                       >
                         {loc}
@@ -1904,40 +1907,40 @@ export default function InternalWorkspaceSection({
                     value={postForm.location}
                     onChange={(e) => setPostForm({ ...postForm, location: e.target.value })}
                     placeholder="Hoặc nhập địa điểm khác..."
-                    className="w-full rounded-md border border-wine-200 bg-white px-3 py-1.5 text-xs outline-none"
+                    className="w-full rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs outline-none"
                   />
                 </div>
               )}
 
               {activeComposerAddon === 'tag' && (
-                <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-xs">
-                  <p className="font-bold text-slate-800">Gắn thẻ thành viên / ban đồng hành</p>
+                <div className="mt-3 space-y-2 rounded-2xl border border-sky-200 bg-sky-50/50 p-3 text-xs">
+                  <p className="font-extrabold text-sky-800">Gắn thẻ thành viên / ban đồng hành</p>
                   <input
                     type="text"
                     value={postForm.taggedPeople}
                     onChange={(e) => setPostForm({ ...postForm, taggedPeople: e.target.value })}
-                    placeholder="Tên ban hoặc tên thành viên được nhắc đến"
-                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none"
+                    placeholder="VD: Ban PR, Ban Media, Nguyễn Văn A..."
+                    className="w-full rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-xs outline-none"
                   />
                 </div>
               )}
 
               {activeComposerAddon === 'milestone' && (
-                <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-xs">
-                  <p className="font-bold text-slate-800">Ghi dấu cột mốc chiến dịch</p>
+                <div className="mt-3 space-y-2 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3 text-xs">
+                  <p className="font-extrabold text-indigo-800">Ghi dấu cột mốc chiến dịch</p>
                   <input
                     type="text"
                     value={postForm.milestone}
                     onChange={(e) => setPostForm({ ...postForm, milestone: e.target.value })}
-                    placeholder="Tiêu đề thông báo"
-                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none"
+                    placeholder="VD: Chiến dịch Mùa Hè Xanh đã đủ quỹ!"
+                    className="w-full rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs outline-none"
                   />
                 </div>
               )}
 
               {/* Thanh "Thêm vào bài viết của bạn" giống ảnh Facebook bạn gửi */}
-              <div className="mt-4 flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5">
-                <span className="text-xs font-bold text-slate-700">
+              <div className="mt-4 flex items-center justify-between rounded-2xl border border-slate-200 px-3.5 py-2.5">
+                <span className="text-xs font-extrabold text-slate-700">
                   Thêm vào bài viết của bạn
                 </span>
                 <div className="flex items-center gap-1">
@@ -1949,8 +1952,8 @@ export default function InternalWorkspaceSection({
                     title="Ảnh / Video"
                     className={`rounded-full p-2 transition ${
                       activeComposerAddon === 'media'
-                        ? 'bg-moss-100 text-moss-700'
-                        : 'text-moss-500 hover:bg-slate-100'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'text-emerald-500 hover:bg-slate-100'
                     }`}
                   >
                     <ImageIcon className="h-4 w-4" />
@@ -1961,8 +1964,8 @@ export default function InternalWorkspaceSection({
                     title="Gắn thẻ người khác"
                     className={`rounded-full p-2 transition ${
                       activeComposerAddon === 'tag'
-                        ? 'bg-slate-100 text-slate-700'
-                        : 'text-slate-500 hover:bg-slate-100'
+                        ? 'bg-sky-100 text-sky-700'
+                        : 'text-sky-500 hover:bg-slate-100'
                     }`}
                   >
                     <AtSign className="h-4 w-4" />
@@ -1989,8 +1992,8 @@ export default function InternalWorkspaceSection({
                     title="Check in"
                     className={`rounded-full p-2 transition ${
                       activeComposerAddon === 'location'
-                        ? 'bg-wine-100 text-wine-700'
-                        : 'text-wine-500 hover:bg-slate-100'
+                        ? 'bg-rose-100 text-rose-700'
+                        : 'text-rose-500 hover:bg-slate-100'
                     }`}
                   >
                     <MapPin className="h-4 w-4" />
@@ -2003,8 +2006,8 @@ export default function InternalWorkspaceSection({
                     title="Cột mốc"
                     className={`rounded-full p-2 transition ${
                       activeComposerAddon === 'milestone'
-                        ? 'bg-slate-100 text-slate-700'
-                        : 'text-slate-500 hover:bg-slate-100'
+                        ? 'bg-indigo-100 text-indigo-700'
+                        : 'text-indigo-500 hover:bg-slate-100'
                     }`}
                   >
                     <Flag className="h-4 w-4" />
@@ -2020,7 +2023,7 @@ export default function InternalWorkspaceSection({
                     !postForm.imageUrl.trim() &&
                     !postForm.milestone.trim())
                 }
-                className="mt-4 w-full rounded-md bg-ember py-2.5 text-xs font-bold text-white transition hover:bg-ember-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                className="mt-4 w-full rounded-xl bg-[#FF6B2C] py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#e85a1d] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
               >
                 Đăng
               </button>
@@ -2032,10 +2035,10 @@ export default function InternalWorkspaceSection({
       {/* Modal Giao / Sửa công việc */}
       {taskModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-5">
-          <div className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg bg-slate-50 shadow-pop">
+          <div className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-slate-50 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
               <div>
-                <h3 className="text-lg font-bold text-slate-900">
+                <h3 className="text-lg font-extrabold text-slate-900">
                   {taskModal.task ? 'Cập nhật đầu việc' : 'Giao công việc mới cho Ban'}
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -2053,7 +2056,7 @@ export default function InternalWorkspaceSection({
             </div>
             <form onSubmit={handleTaskSubmit} className="flex flex-1 overflow-hidden">
               <div className="flex-1 space-y-3.5 overflow-y-auto p-5 text-sm sm:p-6">
-                <div className="space-y-3.5 rounded-lg border border-slate-200 border-t-4 border-t-ember bg-white p-4">
+                <div className="space-y-3.5 rounded-2xl border border-slate-200 border-t-4 border-t-[#FF6B2C] bg-white p-4 shadow-2xs">
                   <div>
                     <label className="block text-xs font-bold text-slate-600">Tên đầu việc *</label>
                     <input
@@ -2062,7 +2065,7 @@ export default function InternalWorkspaceSection({
                       value={taskForm.title}
                       onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })}
                       placeholder="VD: Thiết kế poster chiến dịch Mùa Hè Xanh..."
-                      className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C]"
                     />
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -2071,7 +2074,7 @@ export default function InternalWorkspaceSection({
                       <select
                         value={taskForm.department}
                         onChange={(e) => setTaskForm({ ...taskForm, department: e.target.value })}
-                        className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-ember"
+                        className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                       >
                         {DEPARTMENTS_WITHOUT_ALL.map((d) => (
                           <option key={d} value={d} disabled={!canManageDepartment(d)}>
@@ -2085,7 +2088,7 @@ export default function InternalWorkspaceSection({
                       <select
                         value={taskForm.priority}
                         onChange={(e) => setTaskForm({ ...taskForm, priority: e.target.value })}
-                        className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-ember"
+                        className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                       >
                         <option value="normal">Tiêu chuẩn</option>
                         <option value="high">Ưu tiên cao</option>
@@ -2104,7 +2107,7 @@ export default function InternalWorkspaceSection({
                         value={taskForm.assigneeName}
                         onChange={(e) => setTaskForm({ ...taskForm, assigneeName: e.target.value })}
                         placeholder="VD: Cả ban PR hoặc tên thành viên..."
-                        className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                       />
                       <datalist id="dept-members-list">
                         {deptMembersForSelect.map((m) => (
@@ -2120,8 +2123,8 @@ export default function InternalWorkspaceSection({
                         type="email"
                         value={taskForm.assigneeEmail}
                         onChange={(e) => setTaskForm({ ...taskForm, assigneeEmail: e.target.value })}
-                        placeholder="ten@example.com"
-                        className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                        placeholder="ten.thanhvien@example.com"
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                       />
                     </div>
                   </div>
@@ -2132,7 +2135,7 @@ export default function InternalWorkspaceSection({
                         type="date"
                         value={taskForm.dueDate}
                         onChange={(e) => setTaskForm({ ...taskForm, dueDate: e.target.value })}
-                        className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                       />
                     </div>
                     <div>
@@ -2140,7 +2143,7 @@ export default function InternalWorkspaceSection({
                       <select
                         value={taskForm.status}
                         onChange={(e) => setTaskForm({ ...taskForm, status: e.target.value })}
-                        className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-ember"
+                        className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                       >
                         <option value="todo">Cần làm</option>
                         <option value="in_progress">Đang thực hiện</option>
@@ -2158,7 +2161,7 @@ export default function InternalWorkspaceSection({
                       value={taskForm.docUrl}
                       onChange={(e) => setTaskForm({ ...taskForm, docUrl: e.target.value })}
                       placeholder="https://docs.google.com/spreadsheets/d/..."
-                      className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                     />
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -2173,7 +2176,7 @@ export default function InternalWorkspaceSection({
                           setTaskForm({ ...taskForm, submissionUrl: e.target.value })
                         }
                         placeholder="https://drive.google.com/..."
-                        className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                       />
                     </div>
                     <div>
@@ -2187,7 +2190,7 @@ export default function InternalWorkspaceSection({
                           setTaskForm({ ...taskForm, submissionNote: e.target.value })
                         }
                         placeholder="VD: Bản final sau khi duyệt..."
-                        className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                       />
                     </div>
                   </div>
@@ -2200,13 +2203,13 @@ export default function InternalWorkspaceSection({
                       value={taskForm.description}
                       onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })}
                       placeholder="Ghi rõ mục tiêu chung của đầu việc..."
-                      className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                     />
                   </div>
                 </div>
 
                 {/* Thanh công cụ + ngang trên mobile */}
-                <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-2 sm:hidden">
+                <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-white p-2 sm:hidden">
                   {TASK_BLOCK_TYPES.map((bt) => {
                     const Icon = bt.icon;
                     return (
@@ -2214,9 +2217,9 @@ export default function InternalWorkspaceSection({
                         key={bt.type}
                         type="button"
                         onClick={() => addTaskBlock(bt.type)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700"
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700"
                       >
-                        <Icon className="h-3.5 w-3.5 text-ember" />
+                        <Icon className="h-3.5 w-3.5 text-[#FF6B2C]" />
                         <span>{bt.label}</span>
                       </button>
                     );
@@ -2226,10 +2229,10 @@ export default function InternalWorkspaceSection({
                 {taskForm.taskBlocks.map((block, index) => (
                   <div
                     key={block.id}
-                    className="rounded-lg border border-slate-200 border-l-4 border-l-ember bg-white p-4"
+                    className="rounded-2xl border border-slate-200 border-l-4 border-l-[#FF6B2C] bg-white p-4 shadow-2xs"
                   >
                     <div className="mb-2.5 flex items-center justify-between border-b border-slate-100 pb-2">
-                      <span className="text-[11px] font-bold uppercase text-ember">
+                      <span className="text-[11px] font-extrabold uppercase text-[#FF6B2C]">
                         Mục #{index + 1} •{' '}
                         {TASK_BLOCK_TYPES.find((b) => b.type === block.type)?.label}
                       </span>
@@ -2255,7 +2258,7 @@ export default function InternalWorkspaceSection({
                         <button
                           type="button"
                           onClick={() => duplicateTaskBlock(index)}
-                          className="rounded-lg p-1 text-slate-400 hover:bg-ember-50 hover:text-ember"
+                          className="rounded-lg p-1 text-slate-400 hover:bg-orange-50 hover:text-[#FF6B2C]"
                           title="Nhân bản"
                         >
                           <Copy className="h-3.5 w-3.5" />
@@ -2263,7 +2266,7 @@ export default function InternalWorkspaceSection({
                         <button
                           type="button"
                           onClick={() => removeTaskBlock(block.id)}
-                          className="rounded-lg p-1 text-slate-400 hover:bg-wine-50 hover:text-wine-600"
+                          className="rounded-lg p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
                           title="Xóa"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -2279,7 +2282,7 @@ export default function InternalWorkspaceSection({
                             updateTaskBlock(block.id, { title: e.target.value })
                           }
                           placeholder="Tiêu đề checklist..."
-                          className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                          className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                         />
                         {(block.items || []).map((it, idx) => (
                           <div key={it.id} className="flex items-center gap-2">
@@ -2293,7 +2296,7 @@ export default function InternalWorkspaceSection({
                                 updateTaskBlock(block.id, { items: next });
                               }}
                               placeholder={`Đầu việc nhỏ ${idx + 1}...`}
-                              className="flex-1 rounded-md border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember"
+                              className="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                             />
                             <button
                               type="button"
@@ -2305,7 +2308,7 @@ export default function InternalWorkspaceSection({
                                     : [{ id: `chk-${Date.now()}`, text: '', done: false }],
                                 });
                               }}
-                              className="p-1 text-slate-400 hover:text-wine-500"
+                              className="p-1 text-slate-400 hover:text-red-500"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
@@ -2321,7 +2324,7 @@ export default function InternalWorkspaceSection({
                               ],
                             })
                           }
-                          className="inline-flex items-center gap-1 text-xs font-bold text-ember hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#FF6B2C] hover:underline"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           <span>Thêm đầu việc con</span>
@@ -2337,7 +2340,7 @@ export default function InternalWorkspaceSection({
                             updateTaskBlock(block.id, { title: e.target.value })
                           }
                           placeholder="Tiêu đề lưu ý..."
-                          className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                          className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                         />
                         <textarea
                           rows={2}
@@ -2346,7 +2349,7 @@ export default function InternalWorkspaceSection({
                             updateTaskBlock(block.id, { text: e.target.value })
                           }
                           placeholder="Ghi chú kích thước ảnh, tone màu, format file..."
-                          className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember"
+                          className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                         />
                       </div>
                     )}
@@ -2360,9 +2363,9 @@ export default function InternalWorkspaceSection({
                               updateTaskBlock(block.id, { url: e.target.value })
                             }
                             placeholder="Link ảnh mẫu hoặc tải lên..."
-                            className="min-w-0 flex-1 rounded-md border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember"
+                            className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                           />
-                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-ember-200 bg-ember-50 px-3 py-1.5 text-xs font-bold text-ember">
+                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-bold text-[#FF6B2C]">
                             {uploadingTaskBlockId === block.id ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
@@ -2382,7 +2385,7 @@ export default function InternalWorkspaceSection({
                           <img
                             src={optimizeCloudinaryUrl(block.url, 'f_auto,q_auto,w_800')}
                             alt="Xem trước ảnh mẫu"
-                            className="max-h-32 w-full rounded-md border border-slate-200 object-cover"
+                            className="max-h-32 w-full rounded-xl border border-slate-200 object-cover"
                           />
                         )}
                         <input
@@ -2392,7 +2395,7 @@ export default function InternalWorkspaceSection({
                             updateTaskBlock(block.id, { caption: e.target.value })
                           }
                           placeholder="Mô tả ảnh mẫu..."
-                          className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember"
+                          className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                         />
                       </div>
                     )}
@@ -2405,7 +2408,7 @@ export default function InternalWorkspaceSection({
                             updateTaskBlock(block.id, { label: e.target.value })
                           }
                           placeholder="Tên tài liệu (VD: Sheet ngân sách)"
-                          className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-ember sm:col-span-5"
+                          className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C] sm:col-span-5"
                         />
                         <input
                           type="url"
@@ -2414,7 +2417,7 @@ export default function InternalWorkspaceSection({
                             updateTaskBlock(block.id, { url: e.target.value })
                           }
                           placeholder="https://docs.google.com/..."
-                          className="rounded-md border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember sm:col-span-7"
+                          className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C] sm:col-span-7"
                         />
                       </div>
                     )}
@@ -2425,14 +2428,14 @@ export default function InternalWorkspaceSection({
                   <button
                     type="button"
                     onClick={() => setTaskModal({ open: false, task: null })}
-                    className="rounded-md border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600"
+                    className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
                     disabled={Boolean(uploadingTaskBlockId)}
-                    className="rounded-md bg-ember px-5 py-2 text-xs font-bold text-white hover:bg-ember-hover disabled:opacity-50"
+                    className="rounded-xl bg-[#FF6B2C] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#e85a1d] disabled:opacity-50"
                   >
                     Lưu công việc
                   </button>
@@ -2440,7 +2443,7 @@ export default function InternalWorkspaceSection({
               </div>
 
               <div className="hidden w-14 shrink-0 flex-col items-center gap-2 border-l border-slate-200 bg-white py-4 sm:flex">
-                <span className="text-[10px] font-bold uppercase text-slate-400">Thêm</span>
+                <span className="text-[10px] font-extrabold uppercase text-slate-400">Thêm</span>
                 {TASK_BLOCK_TYPES.map((bt) => {
                   const Icon = bt.icon;
                   return (
@@ -2449,7 +2452,7 @@ export default function InternalWorkspaceSection({
                       type="button"
                       onClick={() => addTaskBlock(bt.type)}
                       title={`Thêm ${bt.label}`}
-                      className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-ember hover:bg-ember-50 hover:text-ember"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-[#FF6B2C] hover:bg-orange-50 hover:text-[#FF6B2C]"
                     >
                       <Icon className="h-4 w-4" />
                     </button>
@@ -2464,7 +2467,7 @@ export default function InternalWorkspaceSection({
       {/* Modal Cấp quyền Email thành viên CLB */}
       {accessDrawerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-pop">
+          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
             <button
               type="button"
               onClick={() => setAccessDrawerOpen(false)}
@@ -2472,7 +2475,7 @@ export default function InternalWorkspaceSection({
             >
               <X className="h-5 w-5" />
             </button>
-            <h3 className="text-lg font-bold text-slate-900">
+            <h3 className="text-lg font-extrabold text-slate-900">
               Quản lý quyền truy cập Nội bộ CLB
             </h3>
             <p className="mt-1 text-xs text-slate-500">
@@ -2482,7 +2485,7 @@ export default function InternalWorkspaceSection({
             </p>
             <form
               onSubmit={handleAddMemberAccess}
-              className="mt-4 grid gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-12"
+              className="mt-4 grid gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-12"
             >
               <input
                 type="email"
@@ -2490,7 +2493,7 @@ export default function InternalWorkspaceSection({
                 value={newMemberEntry.email}
                 onChange={(e) => setNewMemberEntry({ ...newMemberEntry, email: e.target.value })}
                 placeholder="Email thành viên (Gmail) *"
-                className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-ember sm:col-span-4"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#FF6B2C] sm:col-span-4"
               />
               <input
                 type="text"
@@ -2499,14 +2502,14 @@ export default function InternalWorkspaceSection({
                   setNewMemberEntry({ ...newMemberEntry, fullName: e.target.value })
                 }
                 placeholder="Họ tên thành viên"
-                className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-ember sm:col-span-3"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#FF6B2C] sm:col-span-3"
               />
               <select
                 value={newMemberEntry.department}
                 onChange={(e) =>
                   setNewMemberEntry({ ...newMemberEntry, department: e.target.value })
                 }
-                className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold outline-none sm:col-span-2"
+                className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold outline-none sm:col-span-2"
               >
                 {DEPARTMENTS_WITHOUT_ALL.map((d) => (
                   <option key={d} value={d}>
@@ -2517,14 +2520,14 @@ export default function InternalWorkspaceSection({
               <select
                 value={newMemberEntry.role}
                 onChange={(e) => setNewMemberEntry({ ...newMemberEntry, role: e.target.value })}
-                className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold outline-none sm:col-span-2"
+                className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold outline-none sm:col-span-2"
               >
                 <option value="Member">Member</option>
                 <option value="Head">Head / Quản lý</option>
               </select>
               <button
                 type="submit"
-                className="rounded-md bg-ember px-3 py-2 text-xs font-bold text-white hover:bg-ember-hover sm:col-span-1"
+                className="rounded-xl bg-[#FF6B2C] px-3 py-2 text-xs font-bold text-white hover:bg-[#e85a1d] sm:col-span-1"
                 title="Thêm"
               >
                 +
@@ -2539,7 +2542,7 @@ export default function InternalWorkspaceSection({
                 memberAccessList.map((item) => (
                   <div
                     key={item.email}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white px-4 py-2.5 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 text-xs"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-bold text-slate-900">
@@ -2547,13 +2550,13 @@ export default function InternalWorkspaceSection({
                         <span className="font-normal text-slate-500">({item.email})</span>
                       </p>
                       <div className="mt-0.5 flex items-center gap-1.5">
-                        <span className="rounded-md bg-ember-50 px-2 py-0.5 text-[10px] font-bold text-ember">
+                        <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-[#FF6B2C]">
                           {item.department}
                         </span>
                         <span
-                          className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             item.role === 'Head' || item.role === 'Vice Head'
-                              ? 'bg-moss-50 text-moss-700'
+                              ? 'bg-emerald-50 text-emerald-700'
                               : 'bg-slate-100 text-slate-600'
                           }`}
                         >
@@ -2566,7 +2569,7 @@ export default function InternalWorkspaceSection({
                     <button
                       type="button"
                       onClick={() => handleRemoveMemberAccess(item.email)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-wine-50 hover:text-wine-600"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
                       title="Gỡ quyền"
                     >
                       <Trash2 className="h-4 w-4" />

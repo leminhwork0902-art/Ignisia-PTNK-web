@@ -36,11 +36,11 @@ const TRANSLATIONS = {
     'nav.mapDesc': 'Vị trí các điểm trao quà và chiến dịch',
     'nav.scheduleClub': 'Thời khóa biểu CLB',
     'nav.scheduleClubDesc': 'Lịch hoạt động và sự kiện sắp tới',
-    'nav.statement': 'Sao kê công khai',
+    'nav.statement': 'Sao kê thu chi',
     'nav.statementDesc': 'Từng khoản thu và chi, kèm chứng từ',
     'nav.clubIgnisia': 'CLB Ignisia PTNK',
     'nav.social': 'Bảng tin MXH',
-    'nav.socialDesc': 'Hoạt động Facebook & TikTok CLB',
+    'nav.socialDesc': 'Hoạt động Facebook và TikTok của CLB',
     'nav.aboutClub': 'Giới thiệu câu lạc bộ',
     'nav.aboutClubDesc': 'Sứ mệnh, cơ cấu và nhân sự Gen 4.0',
     'nav.internal': 'Nội bộ CLB',
@@ -57,64 +57,76 @@ const TRANSLATIONS = {
     'nav.login': 'Đăng nhập',
     'nav.logout': 'Đăng xuất',
     'nav.donate': 'Ủng hộ ngay',
+    'hero.clubPrefix': 'CLB Thiện nguyện',
+    'hero.titleBefore': 'Thiện nguyện học sinh PTNK,',
+    'hero.titleHighlight': 'công khai',
+    'hero.titleAfter': 'từng khoản thu chi',
     'hero.subtitle':
-      'IGNISIA là câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu, ĐHQG-HCM. Chúng mình nhận đóng góp qua VietQR, cập nhật thu chi tự động từ Google Sheets và công khai biên bản bàn giao sau mỗi chuyến đi.',
+      'IGNISIA là câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu, ĐHQG-HCM. Chúng mình nhận đóng góp qua VietQR, cập nhật thu chi từ Google Sheets và công khai biên bản bàn giao sau mỗi chuyến đi.',
     'hero.ctaDonate': 'Quyên góp qua VietQR',
     'hero.ctaStatement': 'Xem sao kê',
+    'hero.ctaMenu': 'Danh mục',
+    'hero.accountLabel': 'Tài khoản quỹ:',
     'hero.copyAccount': 'Sao chép',
     'hero.copied': 'Đã chép',
-    'hero.fundPrefix': 'Quỹ thiện nguyện',
+    'hero.fundPrefix': 'Quỹ Thiện nguyện',
+    'hero.fundSync': 'Cập nhật từ Google Sheets mỗi 15 phút',
     'hero.statIn': 'Tổng thu vào',
     'hero.statInSub': 'lượt đóng góp ghi nhận',
-    'hero.statOut': 'Tổng chi ra',
-    'hero.statOutSub': 'khoản chi công khai',
+    'hero.statOut': 'Tổng đã giải ngân',
+    'hero.statOutSub': 'đợt chi công khai',
     'hero.statBalance': 'Số dư quỹ hiện tại',
-    'hero.statBalanceSub': 'Thu trừ chi theo sao kê',
-    'hero.exploreTitle': 'Các mục trên trang',
-    'hero.exploreSub': 'Chiến dịch, sao kê, bảng tin và thông tin về nhân sự.',
+    'hero.statBalanceSub': 'Số dư thực tế theo sao kê',
+    'hero.statTransparency': 'Sao kê công khai',
+    'hero.statPublic': 'giao dịch công khai',
+    'hero.statPublicSub': 'Lấy từ Google Sheets của CLB',
+    'hero.exploreTitle': 'Khám phá các phân mục',
+    'hero.exploreSub': 'Chọn từng chuyên mục để xem thông tin chi tiết',
     'hero.cardCampTitle': 'Chiến dịch gây quỹ',
-    'hero.cardCampSub': 'chiến dịch đang hiển thị',
-    'hero.cardCampDesc': 'Mục tiêu, tiến độ quyên góp và hồ sơ nghiệm thu của từng chiến dịch.',
-    'hero.cardStmtTitle': 'Sao kê công khai',
-    'hero.cardStmtSub': 'giao dịch đã ghi',
-    'hero.cardStmtDesc':
-      'Từng khoản thu và chi, kèm chứng từ khi có. Dữ liệu lấy từ Google Sheets của câu lạc bộ.',
+    'hero.cardCampSub': 'chiến dịch đang mở',
+    'hero.cardCampDesc':
+      'Theo dõi tiến độ quyên góp và lịch hoạt động thiện nguyện của IGNISIA PTNK.',
+    'hero.cardStmtTitle': 'Sao kê thu chi',
+    'hero.cardStmtSub': 'giao dịch công khai',
+    'hero.cardStmtDesc': 'Xem từng khoản thu và chi, lấy từ Google Sheets của câu lạc bộ.',
     'hero.cardSocialTitle': 'Bảng tin và hoạt động',
-    'hero.cardSocialSub': 'Facebook và TikTok',
-    'hero.cardSocialDesc': 'Ảnh, bài viết và video từ các chuyến đi.',
+    'hero.cardSocialSub': 'Facebook và TikTok chính thức',
+    'hero.cardSocialDesc': 'Ảnh, video và nhật ký các chuyến đi thiện nguyện của CLB.',
     'hero.cardAboutTitle': 'Tổ chức và nhân sự',
     'hero.cardAboutSub': 'thành viên, 8 ban',
-    'hero.cardAboutDesc': 'Sứ mệnh, các ban và Ban Điều Hành.',
-    'stmt.title': 'Thu chi và chứng từ công khai',
+    'hero.cardAboutDesc':
+      'Giới thiệu câu lạc bộ, Ban Điều Hành và danh sách thành viên IGNISIA PTNK.',
+    'stmt.badge': 'Sao kê thu chi',
+    'stmt.title': 'Dòng tiền thu chi và chứng từ công khai',
     'stmt.subtitle':
-      'Số liệu lấy từ Google Sheets của câu lạc bộ và cập nhật định kỳ 15 phút một lần.',
-    'stmt.liveBadge': 'Đã đồng bộ từ Google Sheets',
-    'stmt.emptyBadge': 'Google Sheets chưa có giao dịch',
+      'Dữ liệu lấy từ Google Sheets (Apps Script) của câu lạc bộ, cập nhật định kỳ mỗi 15 phút.',
+    'stmt.liveBadge': 'Đang đồng bộ Google Sheets',
+    'stmt.emptyBadge': 'Chưa có giao dịch trên Sheet',
     'stmt.exportCsv': 'Xuất CSV',
     'stmt.refresh': 'Làm mới',
-    'stmt.chartTitle': 'Thu và chi theo ngày',
+    'stmt.chartTitle': 'Biểu đồ thu chi theo ngày',
     'stmt.updatedAt': 'Cập nhật lúc:',
     'stmt.chartIn': 'Thu vào (VNĐ)',
     'stmt.chartOut': 'Chi ra (VNĐ)',
-    'stmt.searchPlaceholder': 'Tìm theo tên người gửi, nội dung chuyển khoản hoặc mã giao dịch',
+    'stmt.searchPlaceholder': 'Tìm tên người ủng hộ, nội dung CK, mã GD...',
     'stmt.all': 'Tất cả',
-    'stmt.in': 'Thu vào',
-    'stmt.out': 'Chi ra',
+    'stmt.in': 'Thu vào (+)',
+    'stmt.out': 'Chi ra (-)',
     'stmt.campaignPrefix': 'Chiến dịch:',
     'stmt.reset': 'Đặt lại',
     'stmt.summaryIn': 'Thu',
     'stmt.summaryOut': 'Chi',
     'stmt.summaryDiff': 'Chênh lệch',
-    'stmt.colTime': 'Thời gian / mã GD',
-    'stmt.colSender': 'Người gửi / đơn vị',
+    'stmt.colTime': 'Thời gian / Mã GD',
+    'stmt.colSender': 'Người gửi / Đơn vị',
     'stmt.colNote': 'Nội dung giao dịch',
     'stmt.colCampaign': 'Chiến dịch',
     'stmt.colReceipt': 'Chứng từ',
     'stmt.colAmount': 'Số tiền',
     'stmt.emptyFiltered': 'Không tìm thấy giao dịch phù hợp với điều kiện lọc hiện tại.',
     'stmt.emptyDefault':
-      'Chưa có giao dịch nào trên bảng sao kê. Giao dịch sẽ hiện ra khi Google Sheets của câu lạc bộ có dữ liệu.',
-    'stmt.viewReceipt': 'Xem chứng từ',
+      'Chưa có giao dịch nào trên bảng sao kê. Dữ liệu sẽ hiện ra khi câu lạc bộ cập nhật Google Sheets.',
+    'stmt.viewReceipt': 'Xem hóa đơn',
     'stmt.loadMore': 'Xem thêm giao dịch',
     'stmt.receiptModalTitle': 'Chứng từ giao dịch',
     'stmt.openNewTab': 'Mở tab mới',
@@ -122,16 +134,6 @@ const TRANSLATIONS = {
     'stmt.receiptPdfDesc':
       'Trình duyệt không hiển thị trực tiếp định dạng tệp này. Bấm nút bên dưới để mở toàn bộ hồ sơ chứng từ.',
     'stmt.openDrive': 'Mở chứng từ trên Google Drive',
-    'hero.title': 'Câu lạc bộ thiện nguyện học sinh PTNK, thu chi công khai từng khoản',
-    'hero.accountTitle': 'Tài khoản nhận quỹ',
-    'hero.accountOwner': 'Chủ tài khoản',
-    'hero.accountBank': 'Ngân hàng hoặc ví',
-    'hero.accountNumber': 'Số tài khoản',
-    'hero.ledgerTitle': 'Sổ thu chi hiện tại',
-    'hero.statSync': 'Cập nhật lần cuối',
-    'hero.syncLive': 'Đã đồng bộ từ Google Sheets',
-    'hero.syncOffline': 'Chưa kết nối nguồn dữ liệu',
-    'hero.syncPending': 'Đang tải dữ liệu',
   },
   en: {
     'nav.tagline': 'PTNK student charity',
@@ -143,11 +145,11 @@ const TRANSLATIONS = {
     'nav.mapDesc': 'Gift handover points and campaign locations',
     'nav.scheduleClub': 'Club Schedule',
     'nav.scheduleClubDesc': 'Upcoming activities and events',
-    'nav.statement': 'Public statement',
+    'nav.statement': 'Income and expense statement',
     'nav.statementDesc': 'Every income and expense, with receipts',
     'nav.clubIgnisia': 'IGNISIA PTNK',
     'nav.social': 'Social Feed',
-    'nav.socialDesc': 'Official Facebook & TikTok updates',
+    'nav.socialDesc': 'The club’s Facebook and TikTok activity',
     'nav.aboutClub': 'About the Club',
     'nav.aboutClubDesc': 'Mission, structure and the Gen 4.0 team',
     'nav.internal': 'Club Workspace',
@@ -164,65 +166,76 @@ const TRANSLATIONS = {
     'nav.login': 'Sign In',
     'nav.logout': 'Sign Out',
     'nav.donate': 'Donate Now',
+    'hero.clubPrefix': 'Charity Club',
+    'hero.titleBefore': 'PTNK student charity with',
+    'hero.titleHighlight': 'every donation',
+    'hero.titleAfter': 'and expense made public',
     'hero.subtitle':
-      'IGNISIA is a charity club run by students of the VNU-HCM High School for the Gifted (PTNK). We accept donations through VietQR, update income and expenses automatically from Google Sheets, and publish a handover report after every trip.',
+      'IGNISIA is a charity club run by students of the VNU-HCM High School for the Gifted (PTNK). We accept donations through VietQR, update income and expenses from Google Sheets, and publish a handover report after every trip.',
     'hero.ctaDonate': 'Donate via VietQR',
     'hero.ctaStatement': 'View the statement',
+    'hero.ctaMenu': 'Directory',
+    'hero.accountLabel': 'Fund account:',
     'hero.copyAccount': 'Copy',
     'hero.copied': 'Copied',
-    'hero.fundPrefix': 'Charity fund',
-    'hero.statIn': 'Total income',
+    'hero.fundPrefix': 'Charity Fund',
+    'hero.fundSync': 'Updated from Google Sheets every 15 minutes',
+    'hero.statIn': 'Total Received',
     'hero.statInSub': 'donations recorded',
-    'hero.statOut': 'Total spent',
-    'hero.statOutSub': 'public expenses',
-    'hero.statBalance': 'Current fund balance',
-    'hero.statBalanceSub': 'Income minus expenses',
-    'hero.exploreTitle': 'On this site',
-    'hero.exploreSub':
-      'Campaigns, the statement, the news feed and the people behind the club.',
-    'hero.cardCampTitle': 'Fundraising campaigns',
-    'hero.cardCampSub': 'campaigns listed',
-    'hero.cardCampDesc': 'Goal, fundraising progress and acceptance report of each campaign.',
-    'hero.cardStmtTitle': 'Public statement',
-    'hero.cardStmtSub': 'transactions recorded',
-    'hero.cardStmtDesc':
-      'Every income and expense, with receipts where available. Data comes from the club\'s Google Sheets.',
+    'hero.statOut': 'Total Disbursed',
+    'hero.statOutSub': 'public disbursements',
+    'hero.statBalance': 'Current Balance',
+    'hero.statBalanceSub': 'Actual balance per ledger',
+    'hero.statTransparency': 'Public statement',
+    'hero.statPublic': 'public transactions',
+    'hero.statPublicSub': 'Taken from the club’s Google Sheets',
+    'hero.exploreTitle': 'Explore Sections',
+    'hero.exploreSub': 'Select any category to view full details',
+    'hero.cardCampTitle': 'Fundraising Campaigns',
+    'hero.cardCampSub': 'active campaigns',
+    'hero.cardCampDesc':
+      'Track fundraising progress and upcoming charity activities of IGNISIA PTNK.',
+    'hero.cardStmtTitle': 'Income and expense statement',
+    'hero.cardStmtSub': 'public transactions',
+    'hero.cardStmtDesc': 'See every income and expense, taken from the club’s Google Sheets.',
     'hero.cardSocialTitle': 'News feed and activities',
-    'hero.cardSocialSub': 'Facebook and TikTok',
-    'hero.cardSocialDesc': 'Photos, posts and videos from our trips.',
-    'hero.cardAboutTitle': 'Organization and people',
+    'hero.cardSocialSub': 'Official Facebook and TikTok',
+    'hero.cardSocialDesc': 'Photos, videos and logs from the club’s charity trips.',
+    'hero.cardAboutTitle': 'Organization and members',
     'hero.cardAboutSub': 'members, 8 departments',
-    'hero.cardAboutDesc': 'Mission, departments and the Executive Board.',
-    'stmt.title': 'Public income, expenses and receipts',
+    'hero.cardAboutDesc':
+      'Meet our club, Executive Board, and student members at IGNISIA PTNK.',
+    'stmt.badge': 'Income and expense statement',
+    'stmt.title': 'Income, expenses and public receipts',
     'stmt.subtitle':
-      'Figures come from the club\'s Google Sheets and refresh every 15 minutes.',
-    'stmt.liveBadge': 'Synced from Google Sheets',
-    'stmt.emptyBadge': 'No transactions in Google Sheets yet',
+      'Data comes from the club’s Google Sheets (Apps Script) and refreshes every 15 minutes.',
+    'stmt.liveBadge': 'Synced with Google Sheets',
+    'stmt.emptyBadge': 'No sheet transactions yet',
     'stmt.exportCsv': 'Export CSV',
     'stmt.refresh': 'Refresh',
-    'stmt.chartTitle': 'Income and expenses by day',
+    'stmt.chartTitle': 'Daily income and expense chart',
     'stmt.updatedAt': 'Updated at:',
     'stmt.chartIn': 'Income (VND)',
     'stmt.chartOut': 'Expense (VND)',
-    'stmt.searchPlaceholder': 'Search by sender, transfer note or transaction ID',
+    'stmt.searchPlaceholder': 'Search donor name, transfer note, or TX ID...',
     'stmt.all': 'All',
-    'stmt.in': 'Income',
-    'stmt.out': 'Expense',
+    'stmt.in': 'Income (+)',
+    'stmt.out': 'Expense (-)',
     'stmt.campaignPrefix': 'Campaign:',
     'stmt.reset': 'Reset',
     'stmt.summaryIn': 'Income',
     'stmt.summaryOut': 'Expense',
     'stmt.summaryDiff': 'Net Balance',
     'stmt.colTime': 'Date / TX ID',
-    'stmt.colSender': 'Sender / payee',
-    'stmt.colNote': 'Transaction note',
+    'stmt.colSender': 'Sender / Payee',
+    'stmt.colNote': 'Transaction Note',
     'stmt.colCampaign': 'Campaign',
     'stmt.colReceipt': 'Receipt',
     'stmt.colAmount': 'Amount',
     'stmt.emptyFiltered': 'No transactions match your current filter criteria.',
     'stmt.emptyDefault':
-      'No transactions yet. They will appear once the club\'s Google Sheets has data.',
-    'stmt.viewReceipt': 'View receipt',
+      'No transactions on the statement yet. Data will appear once the club updates its Google Sheets.',
+    'stmt.viewReceipt': 'View Receipt',
     'stmt.loadMore': 'Load more transactions',
     'stmt.receiptModalTitle': 'Transaction Receipt',
     'stmt.openNewTab': 'Open in new tab',
@@ -230,17 +243,6 @@ const TRANSLATIONS = {
     'stmt.receiptPdfDesc':
       'Browser preview is unavailable for this file type. Click below to view the full receipt archive.',
     'stmt.openDrive': 'Open Receipt on Google Drive',
-    'hero.title':
-      'A student charity club at PTNK, with every donation and expense made public',
-    'hero.accountTitle': 'Fund account',
-    'hero.accountOwner': 'Account holder',
-    'hero.accountBank': 'Bank or wallet',
-    'hero.accountNumber': 'Account number',
-    'hero.ledgerTitle': 'Current ledger',
-    'hero.statSync': 'Last updated',
-    'hero.syncLive': 'Synced from Google Sheets',
-    'hero.syncOffline': 'Data source not connected',
-    'hero.syncPending': 'Loading data',
   },
   zh: {
     'nav.tagline': 'PTNK 学生公益',
@@ -252,11 +254,11 @@ const TRANSLATIONS = {
     'nav.mapDesc': '赠礼地点与项目所在地',
     'nav.scheduleClub': '社团日程表',
     'nav.scheduleClubDesc': '近期活动与事件',
-    'nav.statement': '公开收支明细',
+    'nav.statement': '收支明细',
     'nav.statementDesc': '每一笔收支及凭证',
     'nav.clubIgnisia': 'IGNISIA PTNK 社团',
     'nav.social': '社交动态',
-    'nav.socialDesc': 'Facebook 与 TikTok 官方动态',
+    'nav.socialDesc': '社团的 Facebook 和 TikTok 动态',
     'nav.aboutClub': '关于社团',
     'nav.aboutClubDesc': '使命、架构与 Gen 4.0 成员',
     'nav.internal': '社团内部',
@@ -273,60 +275,71 @@ const TRANSLATIONS = {
     'nav.login': '登录',
     'nav.logout': '退出登录',
     'nav.donate': '立即捐赠',
+    'hero.clubPrefix': '学生公益社团',
+    'hero.titleBefore': 'PTNK 学生公益，',
+    'hero.titleHighlight': '每一笔收支',
+    'hero.titleAfter': '都公开可查',
     'hero.subtitle':
-      'IGNISIA 是胡志明市国家大学附属天才高中（PTNK）学生的公益社团。我们通过 VietQR 接收捐款，收支自动从 Google Sheets 更新，并在每次行程结束后公开交接报告。',
+      'IGNISIA 是胡志明市国家大学附属天才高中（PTNK）学生的公益社团。我们通过 VietQR 接收捐款，收支从 Google Sheets 更新，并在每次行程结束后公开交接报告。',
     'hero.ctaDonate': '通过 VietQR 捐赠',
     'hero.ctaStatement': '查看收支明细',
+    'hero.ctaMenu': '功能目录',
+    'hero.accountLabel': '公益账户：',
     'hero.copyAccount': '复制账号',
     'hero.copied': '已复制',
     'hero.fundPrefix': '公益基金',
-    'hero.statIn': '收入总额',
+    'hero.fundSync': '每 15 分钟从 Google Sheets 更新',
+    'hero.statIn': '累计收入',
     'hero.statInSub': '笔已记录捐赠',
-    'hero.statOut': '支出总额',
-    'hero.statOutSub': '笔公开支出',
+    'hero.statOut': '累计支出',
+    'hero.statOutSub': '笔公开拨款',
     'hero.statBalance': '当前基金余额',
-    'hero.statBalanceSub': '收入减去支出',
-    'hero.exploreTitle': '本站栏目',
-    'hero.exploreSub': '公益项目、收支明细、动态资讯和成员信息。',
-    'hero.cardCampTitle': '募捐项目',
-    'hero.cardCampSub': '个项目已列出',
-    'hero.cardCampDesc': '每个项目的目标、筹款进度和验收报告。',
-    'hero.cardStmtTitle': '公开收支明细',
-    'hero.cardStmtSub': '笔交易已记录',
-    'hero.cardStmtDesc': '每一笔收支，有凭证时一并展示。数据来自社团的 Google Sheets。',
+    'hero.statBalanceSub': '账目实时实际余额',
+    'hero.statTransparency': '公开收支明细',
+    'hero.statPublic': '笔公开交易',
+    'hero.statPublicSub': '来自社团的 Google Sheets',
+    'hero.exploreTitle': '探索板块',
+    'hero.exploreSub': '选择任意板块查看详细信息',
+    'hero.cardCampTitle': '募捐公益项目',
+    'hero.cardCampSub': '个进行中项目',
+    'hero.cardCampDesc': '查看 IGNISIA PTNK 募捐进度与公益活动日程。',
+    'hero.cardStmtTitle': '收支明细',
+    'hero.cardStmtSub': '笔公开交易',
+    'hero.cardStmtDesc': '查看每一笔收入和支出，数据来自社团的 Google Sheets。',
     'hero.cardSocialTitle': '动态与活动',
-    'hero.cardSocialSub': 'Facebook 与 TikTok',
-    'hero.cardSocialDesc': '来自各次行程的照片、文章和视频。',
+    'hero.cardSocialSub': '官方 Facebook 和 TikTok',
+    'hero.cardSocialDesc': '社团公益行程的照片、视频和日志。',
     'hero.cardAboutTitle': '组织与成员',
     'hero.cardAboutSub': '名成员，8 个部门',
-    'hero.cardAboutDesc': '使命、各部门与执行委员会。',
+    'hero.cardAboutDesc': '介绍社团宗旨、理事会及 IGNISIA PTNK 成员名录。',
+    'stmt.badge': '收支明细',
     'stmt.title': '公开的收支与凭证',
-    'stmt.subtitle': '数据来自社团的 Google Sheets，每 15 分钟更新一次。',
-    'stmt.liveBadge': '已从 Google Sheets 同步',
-    'stmt.emptyBadge': 'Google Sheets 中暂无交易',
+    'stmt.subtitle': '数据来自社团的 Google Sheets（Apps Script），每 15 分钟刷新一次。',
+    'stmt.liveBadge': '已与 Google Sheets 同步',
+    'stmt.emptyBadge': '表格暂无交易记录',
     'stmt.exportCsv': '导出 CSV',
     'stmt.refresh': '刷新',
-    'stmt.chartTitle': '每日收入与支出',
+    'stmt.chartTitle': '每日收支图表',
     'stmt.updatedAt': '更新时间：',
-    'stmt.chartIn': '收入 (VNĐ)',
-    'stmt.chartOut': '支出 (VNĐ)',
-    'stmt.searchPlaceholder': '按付款人、转账内容或交易编号搜索',
+    'stmt.chartIn': '收入 (VND)',
+    'stmt.chartOut': '支出 (VND)',
+    'stmt.searchPlaceholder': '搜索捐赠人、转账备注或交易编号...',
     'stmt.all': '全部',
-    'stmt.in': '收入',
-    'stmt.out': '支出',
+    'stmt.in': '收入 (+)',
+    'stmt.out': '支出 (-)',
     'stmt.campaignPrefix': '项目：',
     'stmt.reset': '重置',
     'stmt.summaryIn': '收入',
     'stmt.summaryOut': '支出',
     'stmt.summaryDiff': '收支结余',
     'stmt.colTime': '时间 / 交易编号',
-    'stmt.colSender': '付款人 / 单位',
-    'stmt.colNote': '交易内容',
+    'stmt.colSender': '捐赠人 / 收款方',
+    'stmt.colNote': '交易备注',
     'stmt.colCampaign': '所属项目',
     'stmt.colReceipt': '凭证',
     'stmt.colAmount': '金额',
     'stmt.emptyFiltered': '未找到符合当前筛选条件的交易记录。',
-    'stmt.emptyDefault': '暂无交易。社团的 Google Sheets 有数据后会自动显示。',
+    'stmt.emptyDefault': '收支明细中暂无交易。社团更新 Google Sheets 后数据会显示在这里。',
     'stmt.viewReceipt': '查看凭证',
     'stmt.loadMore': '查看更多交易',
     'stmt.receiptModalTitle': '交易凭证',
@@ -334,16 +347,6 @@ const TRANSLATIONS = {
     'stmt.receiptPdfTitle': 'PDF 文件或 Google Drive 文件夹',
     'stmt.receiptPdfDesc': '浏览器无法直接预览此格式，请点击下方按钮打开完整凭证档案。',
     'stmt.openDrive': '在 Google Drive 中打开凭证',
-    'hero.title': 'PTNK 学生公益社团，每一笔收支都公开可查',
-    'hero.accountTitle': '收款账户',
-    'hero.accountOwner': '账户持有人',
-    'hero.accountBank': '银行或电子钱包',
-    'hero.accountNumber': '账号',
-    'hero.ledgerTitle': '当前收支账目',
-    'hero.statSync': '最近更新',
-    'hero.syncLive': '已从 Google Sheets 同步',
-    'hero.syncOffline': '尚未连接数据源',
-    'hero.syncPending': '正在加载数据',
   },
 };
 
@@ -1058,9 +1061,9 @@ const AUTO_PHRASES = {
   'Mở biên bản': { en: 'Open Minutes', zh: '查看记录文件' },
   'Người vận động': { en: 'Organizer', zh: '发起方' },
   'Mục tiêu': { en: 'Goal', zh: '筹款目标' },
-  'Mục tiêu (VNĐ) *': { en: 'Goal (VND) *', zh: '目标金额 (VNĐ) *' },
-  'Đã nhận (VNĐ)': { en: 'Raised (VND)', zh: '已筹金额 (VNĐ)' },
-  'Số tiền (VNĐ)': { en: 'Amount (VND)', zh: '金额 (VNĐ)' },
+  'Mục tiêu (VNĐ) *': { en: 'Goal (VND) *', zh: '目标金额 (VND) *' },
+  'Đã nhận (VNĐ)': { en: 'Raised (VND)', zh: '已筹金额 (VND)' },
+  'Số tiền (VNĐ)': { en: 'Amount (VND)', zh: '金额 (VND)' },
   'Lượt ủng hộ': { en: 'Supporters', zh: '支持人次' },
   'Số ngày còn lại': { en: 'Days Remaining', zh: '剩余天数' },
   'Trạng thái / Thời hạn': { en: 'Status / Deadline', zh: '状态 / 截止时间' },
@@ -1683,7 +1686,7 @@ const AUTO_PHRASES = {
   },
   'Mức ủng hộ (VD: 55.000đ)': {
     en: 'Contribution amount (e.g., 55,000 VND)',
-    zh: '支持金额（例：55,000 VNĐ）',
+    zh: '支持金额（例：55,000 VND）',
   },
   'Ngày (VD: 15/12/2026)': {
     en: 'Date (e.g., 15/12/2026)',
@@ -1819,18 +1822,210 @@ const AUTO_PHRASES = {
     en: 'e.g., Wrapped In Wonder Pre-order Launch',
     zh: '例：Wrapped In Wonder 义卖预售开启',
   },
-  // Đồng bộ đợt thiết kế lại: chữ mới trong giao diện và dữ liệu mặc định
+  // Đợt chỉnh sửa câu chữ và bổ sung bản dịch (2026-12)
+  'Sao kê thu chi': {
+    en: 'Income and expense statement',
+    zh: '收支明细',
+  },
+  'Thiện nguyện và sao kê công khai': {
+    en: 'Charity work and a public statement',
+    zh: '公益活动与公开收支明细',
+  },
+  'Trang sao kê chỉ lấy tên người gửi và nội dung chuyển khoản do ngân hàng hoặc ví điện tử cung cấp, để đối soát thu chi. Chúng tôi không thu thập số dư tài khoản cá nhân hay mật khẩu ngân hàng, và không bán dữ liệu cho bên thứ ba.': {
+    en: 'The statement page only shows the sender name and transfer note provided by the bank or e-wallet, so that income and expenses can be reconciled. We do not collect personal account balances or banking passwords, and we do not sell data to third parties.',
+    zh: '收支明细页面只显示银行或电子钱包提供的付款人姓名和转账备注，用于核对收支。我们不收集个人账户余额或银行密码，也不向第三方出售数据。',
+  },
+  'Mọi khoản đóng góp qua tài khoản chính thức': {
+    en: 'Every donation made to the official account',
+    zh: '通过官方账户收到的每一笔捐款',
+  },
+  '1. Yêu cầu ẩn tên trên bảng sao kê': {
+    en: '1. Request to hide your name on the statement',
+    zh: '1. 申请在收支明细中隐藏姓名',
+  },
+  '1. Mục đích thu thập và sử dụng thông tin': {
+    en: '1. Purpose of collecting and using information',
+    zh: '1. 信息收集与使用目的',
+  },
+  '3. Lưu trữ và bảo mật': {
+    en: '3. Storage and security',
+    zh: '3. 存储与安全',
+  },
+  '1. Nguyên tắc tiếp nhận và giải ngân quỹ': {
+    en: '1. Principles for receiving and disbursing funds',
+    zh: '1. 基金接收与支出原则',
+  },
+  '2. Cú pháp chuyển khoản và xử lý chuyển nhầm': {
+    en: '2. Transfer note format and handling wrong transfers',
+    zh: '2. 转账备注格式与误转处理',
+  },
+  '3. Nghiệm thu và chứng từ': {
+    en: '3. Acceptance and receipts',
+    zh: '3. 验收与凭证',
+  },
+  '2. Yêu cầu xóa tài khoản và dữ liệu cá nhân': {
+    en: '2. Request to delete your account and personal data',
+    zh: '2. 申请删除账户与个人数据',
+  },
+  'Quét QR': {
+    en: 'Scan QR',
+    zh: '扫码',
+  },
+  'Câu lạc bộ Thiện nguyện IGNISIA, Trường Phổ thông Năng khiếu (Gen 4.0)': {
+    en: 'IGNISIA Charity Club, High School for the Gifted (Gen 4.0)',
+    zh: 'IGNISIA 公益社团，天才高中（Gen 4.0）',
+  },
+  'Học sinh PTNK làm thiện nguyện và công khai từng khoản thu chi': {
+    en: 'PTNK students doing charity work and publishing every income and expense',
+    zh: 'PTNK 学生做公益，并公开每一笔收支',
+  },
+  'IGNISIA PTNK (Gen 4.0) là câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu (ĐHQG-HCM). Chúng mình gây quỹ cho trẻ em và các cộng đồng khó khăn, nhận đóng góp qua VietQR và công khai sao kê thu chi cập nhật từ Google Sheets.': {
+    en: 'IGNISIA PTNK (Gen 4.0) is a charity club run by students of the High School for the Gifted (VNU-HCM). We raise funds for children and disadvantaged communities, accept donations through VietQR, and publish an income and expense statement updated from Google Sheets.',
+    zh: 'IGNISIA PTNK（Gen 4.0）是天才高中（胡志明市国家大学）学生的公益社团。我们为儿童和困难社区筹款，通过 VietQR 接收捐款，并公开从 Google Sheets 更新的收支明细。',
+  },
+  'Đưa học sinh Phổ thông Năng khiếu đến với các hoạt động thiện nguyện cụ thể, có người chịu trách nhiệm và có báo cáo sau mỗi chuyến đi.': {
+    en: 'Bringing PTNK students into specific charity activities, each with someone accountable and a report after every trip.',
+    zh: '让 PTNK 学生参与具体的公益活动，每项活动都有负责人，每次行程后都有报告。',
+  },
+  'Sao kê công khai': {
+    en: 'Public statement',
+    zh: '公开收支明细',
+  },
+  'Các khoản thu và chi được ghi vào Google Sheets của câu lạc bộ, rồi cập nhật lên website mỗi 15 phút.': {
+    en: 'Income and expenses are recorded in the club’s Google Sheets, then updated on this website every 15 minutes.',
+    zh: '收入与支出先记录在社团的 Google Sheets 中，再每 15 分钟更新到本网站。',
+  },
+  'Nhân sự Gen 4.0 chia thành 8 ban: Executive, Web Developer, HR-ER, Content, Logs, Design, Photography và PR.': {
+    en: 'The Gen 4.0 team is split into 8 departments: Executive, Web Developer, HR-ER, Content, Logs, Design, Photography and PR.',
+    zh: 'Gen 4.0 团队分为 8 个部门：Executive、Web Developer、HR-ER、Content、Logs、Design、Photography 和 PR。',
+  },
+  'Trường Phổ thông Năng khiếu, Cơ sở 1 (Quận 5)': {
+    en: 'High School for the Gifted, Campus 1 (District 5)',
+    zh: '天才高中第一校区（第五郡）',
+  },
+  'Trường Phổ thông Năng khiếu, Cơ sở 2 (Thủ Đức)': {
+    en: 'High School for the Gifted, Campus 2 (Thu Duc)',
+    zh: '天才高中第二校区（守德）',
+  },
+  'CLB Thiện nguyện IGNISIA, Trường Phổ thông Năng khiếu': {
+    en: 'IGNISIA Charity Club, High School for the Gifted',
+    zh: 'IGNISIA 公益社团，天才高中',
+  },
+  'Đăng nhập để theo dõi chiến dịch, xem không gian nội bộ và quản lý nội dung nếu bạn có quyền.': {
+    en: 'Sign in to follow campaigns, open the internal workspace and manage content if you have permission.',
+    zh: '登录后可关注项目、进入内部工作区，有权限的话还能管理内容。',
+  },
+  'Tiêu đề khung 2 (VD: Sao kê công khai)': {
+    en: 'Title of box 2 (e.g. Public statement)',
+    zh: '第 2 栏标题（例如：公开收支明细）',
+  },
+  'VD: “150” và “Phần quà trao tận tay”; “12” và “Hộ gia đình được hỗ trợ”.': {
+    en: 'e.g. “150” and “Gifts handed over in person”; “12” and “Households supported”.',
+    zh: '例如：“150”和“当面送出的礼物”；“12”和“获得帮助的家庭”。',
+  },
+  '🌟 háo hức cho chuyến đi sắp tới': {
+    en: '🌟 excited for the next trip',
+    zh: '🌟 期待下一次行程',
+  },
+  'VD: Chiến dịch Mùa Hè Xanh đã đủ quỹ!': {
+    en: 'e.g. The Green Summer campaign has reached its funding goal!',
+    zh: '例如：绿色夏天项目已筹满资金！',
+  },
+  'Trường PTNK, Cơ sở 1 (Quận 5)': {
+    en: 'PTNK School, Campus 1 (District 5)',
+    zh: 'PTNK 学校第一校区（第五郡）',
+  },
+  'Trường PTNK, Cơ sở 2 (Thủ Đức)': {
+    en: 'PTNK School, Campus 2 (Thu Duc)',
+    zh: 'PTNK 学校第二校区（守德）',
+  },
+  'nhằm kết nối sự chung tay của thầy cô, học sinh và các nhà hảo tâm. Toàn bộ đóng góp được sao kê công khai theo mã cú pháp': {
+    en: 'to bring teachers, students and donors together. Every donation is listed publicly under the transfer code',
+    zh: '为凝聚老师、学生和爱心人士的力量而发起。所有捐款都按转账代码公开列出，代码为',
+  },
+  'Báo cáo tổng kết hoạt động:': {
+    en: 'Activity summary report:',
+    zh: '活动总结报告：',
+  },
+  'Hoạt động đã diễn ra, đã khóa mã QR chuyển khoản': {
+    en: 'Activity has taken place, the transfer QR code is locked',
+    zh: '活动已举行，转账二维码已锁定',
+  },
+  'Hoạt động đã diễn ra, đã khóa chuyển khoản': {
+    en: 'Activity has taken place, transfers are locked',
+    zh: '活动已举行，转账已锁定',
+  },
+  'Những nơi IGNISIA PTNK đã đến': {
+    en: 'Where IGNISIA PTNK has been',
+    zh: 'IGNISIA PTNK 去过的地方',
+  },
+  'Bản đồ Google Maps các điểm thiện nguyện của IGNISIA PTNK': {
+    en: 'Google Maps of IGNISIA PTNK charity locations',
+    zh: 'IGNISIA PTNK 公益地点的 Google 地图',
+  },
+  'VD: Điểm tiếp nhận hiện vật, Trường PTNK Cơ sở 1': {
+    en: 'e.g. In-kind donation point, PTNK Campus 1',
+    zh: '例如：实物捐赠接收点，PTNK 第一校区',
+  },
+  'Vĩ độ (Lat, tùy chọn)': {
+    en: 'Latitude (Lat, optional)',
+    zh: '纬度（Lat，可选）',
+  },
+  'Kinh độ (Lng, tùy chọn)': {
+    en: 'Longitude (Lng, optional)',
+    zh: '经度（Lng，可选）',
+  },
+  'Lưu ý nhanh cho Ban': {
+    en: 'Quick notes for the',
+    zh: '给以下部门的提示：',
+  },
+  'Chủ nhiệm IGNISIA PTNK Gen 4.0, điều hành chung các chiến dịch thiện nguyện.': {
+    en: 'President of IGNISIA PTNK Gen 4.0, overseeing all charity campaigns.',
+    zh: 'IGNISIA PTNK Gen 4.0 社长，统筹所有公益项目。',
+  },
+  'Head Web Developer và thành viên Ban Logs, xây dựng website thiện nguyện IGNISIA PTNK.': {
+    en: 'Head Web Developer and Logs member, building the IGNISIA PTNK charity website.',
+    zh: 'Web Developer 部长兼 Logs 成员，负责搭建 IGNISIA PTNK 公益网站。',
+  },
+  'Chiến dịch và lịch hoạt động': {
+    en: 'Campaigns and activity schedule',
+    zh: '项目与活动日程',
+  },
+  'Bảng tin và hoạt động': {
+    en: 'News feed and activities',
+    zh: '动态与活动',
+  },
+  'Tổ chức và nhân sự': {
+    en: 'Organization and members',
+    zh: '组织与成员',
+  },
+  'Không gian nội bộ': {
+    en: 'Internal workspace',
+    zh: '内部工作区',
+  },
+  'Mọi khoản thu, chi và chứng từ giải ngân, cập nhật từ Google Sheets mỗi 15 phút': {
+    en: 'Every income, expense and disbursement receipt, updated from Google Sheets every 15 minutes',
+    zh: '每一笔收入、支出和拨款凭证，每 15 分钟从 Google Sheets 更新',
+  },
+  'Ảnh, bài viết fanpage và video từ các chuyến đi thiện nguyện của IGNISIA PTNK': {
+    en: 'Photos, fanpage posts and videos from IGNISIA PTNK charity trips',
+    zh: 'IGNISIA PTNK 公益行程的照片、粉丝页帖子和视频',
+  },
+  'Vị trí các chiến dịch, mái ấm và điểm tiếp nhận quyên góp của IGNISIA PTNK trên Google Maps': {
+    en: 'Locations of IGNISIA PTNK campaigns, shelters and donation points on Google Maps',
+    zh: 'IGNISIA PTNK 的项目、收容所和捐赠接收点在 Google 地图上的位置',
+  },
   'IGNISIA PTNK | Thiện nguyện và sao kê thu chi công khai': {
-    en: 'IGNISIA PTNK | Charity work and public income and expense statements',
+    en: 'IGNISIA PTNK | Charity work with a public income and expense statement',
     zh: 'IGNISIA PTNK | 公益活动与公开收支明细',
   },
   'Chiến dịch gây quỹ | IGNISIA PTNK': {
     en: 'Fundraising campaigns | IGNISIA PTNK',
-    zh: '募捐项目 | IGNISIA PTNK',
+    zh: '筹款项目 | IGNISIA PTNK',
   },
   'Thời khóa biểu và lịch hoạt động | IGNISIA PTNK': {
-    en: 'Schedule and activities | IGNISIA PTNK',
-    zh: '日程与活动 | IGNISIA PTNK',
+    en: 'Schedule and club activities | IGNISIA PTNK',
+    zh: '课表与社团活动日程 | IGNISIA PTNK',
   },
   'Bản đồ thiện nguyện | IGNISIA PTNK': {
     en: 'Charity map | IGNISIA PTNK',
@@ -1845,151 +2040,83 @@ const AUTO_PHRASES = {
     zh: '动态与活动 | IGNISIA PTNK',
   },
   'Tổ chức và nhân sự | IGNISIA PTNK': {
-    en: 'Organization and people | IGNISIA PTNK',
+    en: 'Organization and members | IGNISIA PTNK',
     zh: '组织与成员 | IGNISIA PTNK',
   },
   'Không gian nội bộ | IGNISIA PTNK': {
     en: 'Internal workspace | IGNISIA PTNK',
-    zh: '内部空间 | IGNISIA PTNK',
+    zh: '内部工作区 | IGNISIA PTNK',
   },
-  'Câu lạc bộ Thiện nguyện IGNISIA, Trường Phổ thông Năng khiếu (Gen 4.0)': {
-    en: 'IGNISIA Charity Club, High School for the Gifted (Gen 4.0)',
-    zh: 'IGNISIA 公益社团，天才高中（Gen 4.0）',
+  'Hủy': {
+    en: 'Cancel',
+    zh: '取消',
   },
-  'Học sinh Phổ thông Năng khiếu làm thiện nguyện và công khai thu chi': {
-    en: 'Students of the High School for the Gifted doing charity work with public income and expenses',
-    zh: '天才高中学生做公益，收支公开',
-  },
-  'IGNISIA là câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu, ĐHQG-HCM. Chúng mình nhận đóng góp qua VietQR, cập nhật thu chi tự động từ Google Sheets và công khai biên bản bàn giao sau mỗi chuyến đi.': {
-    en: 'IGNISIA is a charity club run by students of the VNU-HCM High School for the Gifted (PTNK). We accept donations through VietQR, update income and expenses automatically from Google Sheets, and publish a handover report after every trip.',
-    zh: 'IGNISIA 是胡志明市国家大学附属天才高中（PTNK）学生的公益社团。我们通过 VietQR 接收捐款，收支自动从 Google Sheets 更新，并在每次行程结束后公开交接报告。',
-  },
-  'Đưa học sinh Phổ thông Năng khiếu đến với các hoạt động thiện nguyện cụ thể, có người chịu trách nhiệm và có báo cáo.': {
-    en: 'Bringing students of the High School for the Gifted into concrete charity work, with someone accountable and a report at the end.',
-    zh: '让天才高中的学生参与具体的公益活动，每项活动都有负责人，并有总结报告。',
-  },
-  'Sao kê công khai': {
-    en: 'Public statement',
-    zh: '公开收支明细',
-  },
-  'Các khoản thu và chi được ghi vào Google Sheets của câu lạc bộ và hiển thị lại trên trang này.': {
-    en: 'Income and expenses are recorded in the club\'s Google Sheets and shown again on this page.',
-    zh: '收入和支出记录在社团的 Google Sheets 中，并在本页重新显示。',
-  },
-  'Nhân sự Gen 4.0 chia thành 8 ban: Executive, Web Developer, HR-ER, Content, Logs, Design, Photography và PR.': {
-    en: 'Gen 4.0 members are organized into 8 departments: Executive, Web Developer, HR-ER, Content, Logs, Design, Photography and PR.',
-    zh: 'Gen 4.0 成员分为 8 个部门：Executive、Web Developer、HR-ER、Content、Logs、Design、Photography 和 PR。',
-  },
-  'Điểm tiếp nhận và trụ sở': {
-    en: 'Collection point and headquarters',
-    zh: '接收点与总部',
-  },
-  'Trường Phổ thông Năng khiếu, Cơ sở 1 (Quận 5)': {
-    en: 'High School for the Gifted, Campus 1 (District 5)',
-    zh: '天才高中一部（第五郡）',
-  },
-  '153 Nguyễn Chí Thanh, Phường 9, Quận 5, TP. Hồ Chí Minh': {
-    en: '153 Nguyen Chi Thanh, Ward 9, District 5, Ho Chi Minh City',
-    zh: '胡志明市第五郡第 9 坊阮志清路 153 号',
-  },
-  'Trường Phổ thông Năng khiếu, Cơ sở 2 (Thủ Đức)': {
-    en: 'High School for the Gifted, Campus 2 (Thu Duc)',
-    zh: '天才高中二部（守德）',
-  },
-  'Khu đô thị Đại học Quốc gia TP.HCM, Phường Linh Trung, TP. Thủ Đức': {
-    en: 'VNU-HCM Urban Area, Linh Trung Ward, Thu Duc City',
-    zh: '胡志明市国家大学城，岭中坊，守德市',
-  },
-  'Toàn CLB': {
-    en: 'Whole club',
-    zh: '全社团',
-  },
-  'Mọi đầu việc của các ban (Executive, Web Developer, HR-ER, Content, Logs, Design, Photography, PR) được cập nhật tập trung tại đây. Thành viên chủ động cập nhật tiến độ công việc trước deadline nhé!': {
-    en: 'Tasks from every department (Executive, Web Developer, HR-ER, Content, Logs, Design, Photography, PR) are updated in one place here. Members, please update your progress before the deadline!',
-    zh: '各部门（Executive、Web Developer、HR-ER、Content、Logs、Design、Photography、PR）的任务都集中更新在这里。请各位成员在截止日期前主动更新进度！',
-  },
-  'Đảm bảo mọi giao dịch thử nghiệm hiển thị chính xác mã cú pháp và link hóa đơn trên mục Sao kê công khai.': {
-    en: 'Make sure every test transaction shows the correct syntax code and invoice link in the public statement section.',
-    zh: '确保所有测试交易在公开收支明细栏目中正确显示转账代码和发票链接。',
-  },
-  'Tổ chức và nhân sự': {
-    en: 'Organization and people',
-    zh: '组织与成员',
-  },
-  'Ủng hộ quỹ': {
-    en: 'Donate to the fund',
-    zh: '捐款',
-  },
-  'Sửa mô tả và ảnh bìa': {
-    en: 'Edit description and cover',
-    zh: '编辑简介和封面',
-  },
-  'Sứ mệnh': {
-    en: 'Mission',
-    zh: '使命',
-  },
-  'Ban Điều Hành và thành viên': {
-    en: 'Executive Board and members',
-    zh: '执行委员会与成员',
-  },
-  'Hiển thị': {
-    en: 'Showing',
-    zh: '显示',
-  },
-  'hồ sơ nhân sự': {
-    en: 'staff profiles',
-    zh: '份成员档案',
+  'Đóng': {
+    en: 'Close',
+    zh: '关闭',
   },
   'Tất cả': {
     en: 'All',
     zh: '全部',
   },
+  'Hoạt động': {
+    en: 'Activities',
+    zh: '活动',
+  },
+  'Mới': {
+    en: 'New',
+    zh: '新',
+  },
+  'Hiển thị': {
+    en: 'Showing',
+    zh: '显示',
+  },
+  'Ban Điều Hành & Thành viên': {
+    en: 'Executive Board and Members',
+    zh: '理事会与成员',
+  },
+  'hồ sơ nhân sự': {
+    en: 'member profiles',
+    zh: '份成员档案',
+  },
   'Không tìm thấy thành viên phù hợp với từ khóa "': {
-    en: 'No member matches the keyword "',
-    zh: '没有找到与关键词匹配的成员："',
+    en: 'No members match the keyword "',
+    zh: '没有找到符合关键词 "',
   },
   'Xóa bộ lọc': {
     en: 'Clear filters',
     zh: '清除筛选',
   },
-  'Đồng hành cùng các chiến dịch gây quỹ và hoạt động cộng đồng của IGNISIA PTNK': {
-    en: 'Taking part in the fundraising campaigns and community activities of IGNISIA PTNK',
-    zh: '参与 IGNISIA PTNK 的募捐项目和社区活动',
+  'Thắp sáng ngọn lửa sẻ chia': {
+    en: 'Light the flame of sharing',
+    zh: '点亮分享的火焰',
   },
-  'Tài khoản cho thành viên câu lạc bộ và người theo dõi chiến dịch': {
-    en: 'Accounts for club members and people following campaigns',
-    zh: '面向社团成员和关注项目者的账户',
+  'Trường Phổ thông Năng khiếu • ĐHQG-HCM': {
+    en: 'High School for the Gifted • VNU-HCM',
+    zh: '天才高中 • 胡志明市国家大学',
   },
-  'Ai cũng xem được sao kê và chiến dịch mà không cần đăng nhập. Không gian nội bộ chỉ mở cho thành viên đã được Ban Điều Hành cấp quyền.': {
-    en: 'Anyone can view the statement and campaigns without signing in. The internal workspace is open only to members approved by the Executive Board.',
-    zh: '无需登录即可查看收支明细和项目。内部空间仅向已获执行委员会授权的成员开放。',
-  },
-  'Trường Phổ thông Năng khiếu, ĐHQG-HCM': {
-    en: 'High School for the Gifted, VNU-HCM',
-    zh: '胡志明市国家大学附属天才高中',
-  },
-  'Đăng nhập bằng tài khoản thành viên hoặc Ban Điều Hành để tiếp tục': {
-    en: 'Sign in with a member or Executive Board account to continue',
-    zh: '请使用成员或执行委员会账户登录后继续',
+  'Đăng nhập tài khoản Ban Điều Hành / Thành viên CLB để tiếp tục': {
+    en: 'Sign in with your Executive Board or club member account to continue',
+    zh: '请使用理事会或社团成员账号登录后继续',
   },
   'hoặc': {
     en: 'or',
     zh: '或',
   },
   'Bạn chưa có tài khoản?': {
-    en: 'Don\'t have an account yet?',
-    zh: '还没有账户？',
+    en: 'Don’t have an account yet?',
+    zh: '还没有账号？',
   },
   'Bằng việc tiếp tục, bạn đã đồng ý với': {
-    en: 'By continuing, you agree to',
+    en: 'By continuing, you agree to the',
     zh: '继续即表示您同意',
   },
   'của': {
-    en: 'of',
-    zh: '的',
+    en: 'for',
+    zh: '适用于',
   },
   'Lớp / Đơn vị (hoặc Ban nếu là thành viên CLB)': {
-    en: 'Class / unit (or department if you are a club member)',
+    en: 'Class / Unit (or department, if you are a club member)',
     zh: '班级 / 单位（社团成员请填所在部门）',
   },
   'Xác nhận mật khẩu *': {
@@ -1998,47 +2125,31 @@ const AUTO_PHRASES = {
   },
   'Đã có tài khoản?': {
     en: 'Already have an account?',
-    zh: '已有账户？',
+    zh: '已有账号？',
   },
   'Nhập địa chỉ email đã đăng ký tài khoản, hệ thống sẽ gửi liên kết đặt lại mật khẩu mới.': {
-    en: 'Enter the email you registered with and we will send a link to reset your password.',
-    zh: '请输入注册时使用的邮箱，我们会发送重置密码的链接。',
+    en: 'Enter the email address you registered with and we will send you a link to reset your password.',
+    zh: '请输入注册账号时使用的邮箱，我们会发送重设密码的链接。',
   },
-  'Quay lại đăng nhập': {
-    en: 'Back to sign in',
-    zh: '返回登录',
-  },
-  'Đăng nhập IGNISIA PTNK': {
-    en: 'Sign in to IGNISIA PTNK',
-    zh: '登录 IGNISIA PTNK',
-  },
-  'Đóng': {
-    en: 'Close',
-    zh: '关闭',
-  },
-  'Họ và tên': {
-    en: 'Full name',
-    zh: '姓名',
-  },
-  'Lớp, ban đang tham gia': {
-    en: 'Class and department',
-    zh: '班级与所在部门',
+  '← Quay lại Đăng nhập': {
+    en: '← Back to sign in',
+    zh: '← 返回登录',
   },
   'Mã CK:': {
     en: 'Transfer code:',
     zh: '转账代码：',
   },
-  'Hồ sơ tổng kết và nghiệm thu đã công bố': {
-    en: 'Summary and acceptance report published',
-    zh: '总结与验收报告已发布',
+  'Hồ sơ Tổng kết & Nghiệm thu đã công bố': {
+    en: 'Final report and completion dossier published',
+    zh: '总结报告与验收档案已公布',
   },
-  'Xem hình ảnh bàn giao thực địa, số liệu tác động và thư cảm ơn từ': {
-    en: 'See photos of the on-site handover, impact figures and the thank-you letter from',
-    zh: '查看现场交接照片、成效数据，以及来自以下单位的感谢信：',
+  'Xem hình ảnh bàn giao thực địa, số liệu tác động và Thư cảm ơn từ': {
+    en: 'See the on-site handover photos, impact figures and the thank-you letter from',
+    zh: '查看现场交接照片、成效数据和感谢信，来源：',
   },
   'Xem hồ sơ nghiệm thu': {
-    en: 'View acceptance report',
-    zh: '查看验收报告',
+    en: 'View completion dossier',
+    zh: '查看验收档案',
   },
   'Câu chuyện': {
     en: 'Story',
@@ -2046,55 +2157,47 @@ const AUTO_PHRASES = {
   },
   'Danh sách ủng hộ (': {
     en: 'Supporters (',
-    zh: '捐款名单（',
-  },
-  'Mới': {
-    en: 'New',
-    zh: '新',
+    zh: '捐赠名单 (',
   },
   'Hoạt động được khởi xướng bởi': {
     en: 'This activity was started by',
-    zh: '本活动由以下组织发起：',
-  },
-  'nhằm kết nối sự chung tay của thầy cô, học sinh và các nhà hảo tâm. Toàn bộ đóng góp được sao kê công khai theo mã cú pháp': {
-    en: 'to bring together teachers, students and donors. All contributions are published in the public statement under the code',
-    zh: '旨在汇聚师生与爱心人士的力量。所有捐款均按代码公开记录在收支明细中，代码为',
+    zh: '本活动由',
   },
   'Các mốc hoạt động thực địa và cập nhật triển khai sẽ được Ban Điều Hành cập nhật liên tục tại đây.': {
-    en: 'Field milestones and implementation updates will be posted here by the Executive Board.',
-    zh: '现场活动节点和进展将由执行委员会持续在此更新。',
+    en: 'Field milestones and progress updates will be posted here by the Executive Board.',
+    zh: '实地活动节点与进展将由理事会在此持续更新。',
   },
   'Ủng hộ ngay': {
     en: 'Donate now',
-    zh: '立即捐款',
+    zh: '立即捐赠',
   },
   'Hồ sơ nghiệm thu đang được hoàn thiện': {
-    en: 'The acceptance report is being completed',
-    zh: '验收报告正在整理中',
+    en: 'The completion dossier is being prepared',
+    zh: '验收档案正在整理中',
   },
-  'đang tổng hợp hình ảnh bàn giao thực địa, chứng từ giải ngân và thư cảm ơn từ đơn vị tiếp nhận.': {
-    en: 'is compiling photos of the on-site handover, disbursement receipts and the thank-you letter from the receiving organization.',
-    zh: '正在整理现场交接照片、拨款凭证以及接收单位的感谢信。',
+  'Ban Điều Hành & Ban Đối Ngoại': {
+    en: 'The Executive Board and External Relations team of',
+    zh: '',
+  },
+  'đang tổng hợp hình ảnh bàn giao thực địa, chứng từ giải ngân và Thư cảm ơn từ đơn vị tiếp nhận.': {
+    en: 'are gathering the on-site handover photos, disbursement receipts and the thank-you letter from the recipient.',
+    zh: '理事会与外联部正在整理现场交接照片、拨款凭证和接收单位的感谢信。',
   },
   'Ngày nghiệm thu:': {
-    en: 'Acceptance date:',
+    en: 'Completion date:',
     zh: '验收日期：',
   },
-  'Báo cáo tổng kết:': {
-    en: 'Summary report:',
-    zh: '总结报告：',
+  'Hình ảnh trao quà & Nghiệm thu thực địa (': {
+    en: 'Gift handover and on-site completion photos (',
+    zh: '赠礼与实地验收照片 (',
   },
-  'Ảnh trao quà và nghiệm thu thực địa (': {
-    en: 'Gift handover and on-site acceptance photos (',
-    zh: '赠礼与现场验收照片（',
-  },
-  'Biên bản bàn giao và chứng từ tổng hợp': {
-    en: 'Handover record and combined receipts',
-    zh: '交接记录与汇总凭证',
+  'Biên bản bàn giao & Chứng từ tổng hợp': {
+    en: 'Handover report and combined receipts',
+    zh: '交接报告与凭证汇总',
   },
   'Tài liệu đối soát chi tiết lưu trữ công khai bởi Ban Điều Hành.': {
-    en: 'Detailed reconciliation documents kept publicly by the Executive Board.',
-    zh: '执行委员会公开保存的详细核对文件。',
+    en: 'Detailed reconciliation documents stored publicly by the Executive Board.',
+    zh: '详细的对账资料由理事会公开存档。',
   },
   'Đã đạt được': {
     en: 'Raised so far',
@@ -2102,31 +2205,171 @@ const AUTO_PHRASES = {
   },
   'Số tiền đã kê khai có chứng từ (': {
     en: 'Declared amount with receipts (',
-    zh: '已申报且有凭证的金额（',
+    zh: '已申报且有凭证的金额 (',
   },
   'Số tiền đã kê khai chưa chứng từ (': {
     en: 'Declared amount without receipts (',
-    zh: '已申报但无凭证的金额（',
+    zh: '已申报但无凭证的金额 (',
   },
   'Chiến dịch hiện chưa ghi nhận chi tiết cơ cấu khoản chi': {
-    en: 'This campaign has no breakdown of expenses recorded yet',
+    en: 'No expense breakdown has been recorded for this campaign yet',
     zh: '该项目暂未记录支出明细',
   },
-  'Ấn phẩm và workshop gây quỹ': {
-    en: 'Fundraising prints and workshops',
-    zh: '义卖周边与筹款工作坊',
+  'TP. Hồ Chí Minh': {
+    en: 'Ho Chi Minh City',
+    zh: '胡志明市',
+  },
+  '2. Câu chuyện & Khối chi tiết': {
+    en: '2. Story and detail blocks',
+    zh: '2. 故事与详情板块',
+  },
+  '3. Hoạt động & Cơ cấu chi (': {
+    en: '3. Activities and expense breakdown (',
+    zh: '3. 活动与支出构成 (',
+  },
+  '4. Nghiệm thu & Thư cảm ơn': {
+    en: '4. Completion and thank-you letter',
+    zh: '4. 验收与感谢信',
+  },
+  'Hiển thị ở thẻ *': {
+    en: 'Shown on the card *',
+    zh: '卡片上显示 *',
+  },
+  'Trạng thái hoạt động *': {
+    en: 'Activity status *',
+    zh: '活动状态 *',
+  },
+  'Tên chiến dịch / Workshop / Ấn phẩm *': {
+    en: 'Campaign / workshop / publication name *',
+    zh: '项目 / 工作坊 / 出版物名称 *',
+  },
+  'Địa điểm thực hiện': {
+    en: 'Location',
+    zh: '举办地点',
+  },
+  'Tổ chức / Đơn vị tiếp nhận quỹ': {
+    en: 'Organization / fund recipient',
+    zh: '接收善款的组织 / 单位',
+  },
+  'Link Form đăng ký Workshop / Đặt Merch (nếu có)': {
+    en: 'Workshop sign-up / merch order form link (if any)',
+    zh: '工作坊报名 / 周边订购表单链接（如有）',
+  },
+  'Ngày kết thúc': {
+    en: 'End date',
+    zh: '结束日期',
+  },
+  'Không bắt buộc. Nếu điền, số ngày còn lại tự tính theo giờ Việt Nam.': {
+    en: 'Optional. If filled in, the days left are counted automatically in Vietnam time.',
+    zh: '选填。填写后，剩余天数会按越南时间自动计算。',
+  },
+  'Ảnh bìa chiến dịch (Dán link ảnh hoặc tải lên Cloudinary)': {
+    en: 'Campaign cover image (paste an image link or upload to Cloudinary)',
+    zh: '项目封面图（粘贴图片链接或上传到 Cloudinary）',
+  },
+  'Tóm tắt ngắn hiển thị trên thẻ chiến dịch': {
+    en: 'Short summary shown on the campaign card',
+    zh: '显示在项目卡片上的简短介绍',
+  },
+  'Tiêu đề câu chuyện (Hiển thị đầu tab Câu chuyện)': {
+    en: 'Story title (shown at the top of the Story tab)',
+    zh: '故事标题（显示在“故事”标签页顶部）',
+  },
+  'Nội dung câu chuyện chi tiết (Nhấn Enter để xuống đoạn mới)': {
+    en: 'Full story (press Enter for a new paragraph)',
+    zh: '完整故事（按 Enter 换段）',
+  },
+  'Khối #': {
+    en: 'Block #',
+    zh: '板块 #',
+  },
+  'Nội dung': {
+    en: 'Content',
+    zh: '内容',
+  },
+  'Các mốc hoạt động & Tiến trình': {
+    en: 'Activity milestones and progress',
+    zh: '活动节点与进展',
+  },
+  'Hiển thị trong tab "Hoạt động" trên trang chi tiết chiến dịch': {
+    en: 'Shown in the "Activities" tab on the campaign detail page',
+    zh: '显示在项目详情页的“活动”标签页中',
+  },
+  'Chưa có mốc hoạt động nào. Bấm "Thêm mốc" để nhập chặng triển khai.': {
+    en: 'No milestones yet. Click "Add Milestone" to enter a stage of the rollout.',
+    zh: '还没有活动节点。点击“添加里程碑”填写实施阶段。',
+  },
+  'Tự động vẽ biểu đồ tỷ lệ phân bổ ngân sách ở cột phải trang chi tiết': {
+    en: 'The budget allocation chart is drawn automatically in the right column of the detail page',
+    zh: '预算分配比例图会自动显示在详情页右侧',
+  },
+  'Chưa có hạng mục ngân sách nào. VD: Quà tặng hiện vật (12.000.000), Học bổng (8.000.000).': {
+    en: 'No budget items yet. e.g. In-kind gifts (12,000,000), Scholarships (8,000,000).',
+    zh: '还没有预算项目。例如：实物礼品 (12.000.000)，奖学金 (8.000.000)。',
+  },
+  'Hồ sơ Nghiệm thu & Minh bạch sau chiến dịch': {
+    en: 'Completion and transparency dossier after the campaign',
+    zh: '项目结束后的验收与公开档案',
+  },
+  'Khi nhập thông tin tại đây, thẻ chiến dịch sẽ gắn huy hiệu "Đã nghiệm thu" và hiển thị trang Hồ sơ Nghiệm thu cho nhà tài trợ.': {
+    en: 'Once you fill this in, the campaign card gets a "Verified & Handed Over" badge and the Completion Dossier page is shown to donors.',
+    zh: '填写后，项目卡片会显示“已验收”徽章，并向捐赠者展示验收档案页面。',
+  },
+  'Ngày hoàn thành / Trao quà thực tế': {
+    en: 'Actual completion / gift handover date',
+    zh: '实际完成 / 赠礼日期',
+  },
+  'Tiêu đề / Lời trích Thư cảm ơn': {
+    en: 'Thank-you letter title / quote',
+    zh: '感谢信标题 / 摘录',
+  },
+  'Báo cáo tổng kết kết quả & Lời tri ân': {
+    en: 'Results summary and words of thanks',
+    zh: '成果总结与致谢',
+  },
+  'Chỉ số tác động thực tế (Impact Numbers)': {
+    en: 'Actual impact figures (Impact Numbers)',
+    zh: '实际成效指标（Impact Numbers）',
+  },
+  'Thư cảm ơn / Giấy xác nhận tiếp nhận từ đơn vị thụ hưởng': {
+    en: 'Thank-you letter / receipt confirmation from the beneficiary',
+    zh: '受益单位的感谢信 / 接收确认书',
+  },
+  'Thư viện ảnh nghiệm thu thực địa (': {
+    en: 'On-site completion photo gallery (',
+    zh: '实地验收照片库 (',
+  },
+  'Có thể chọn cùng lúc nhiều ảnh trao quà, hóa đơn, khoảnh khắc thực tế để tải lên Cloudinary': {
+    en: 'You can select several handover photos, invoices and real moments at once to upload to Cloudinary',
+    zh: '可一次选择多张赠礼照片、发票和现场瞬间上传到 Cloudinary',
+  },
+  'Chưa có ảnh nghiệm thu nào. Bấm "Tải nhiều ảnh nghiệm thu" để thêm hình ảnh trao quà thực tế.': {
+    en: 'No completion photos yet. Click "Upload several completion photos" to add real gift handover photos.',
+    zh: '还没有验收照片。点击“批量上传验收照片”添加实际赠礼照片。',
+  },
+  'Thời gian': {
+    en: 'Time',
+    zh: '时间',
+  },
+  'Ảnh được lưu trên Cloudinary, tải nhanh hơn và không làm nặng website.': {
+    en: 'Images are stored on Cloudinary, so they load faster and keep the site light.',
+    zh: '图片保存在 Cloudinary 上，加载更快，也不会拖慢网站。',
+  },
+  'Hoạt động gây quỹ công khai': {
+    en: 'Public fundraising activities',
+    zh: '公开筹款活动',
   },
   'Dự án gây quỹ (': {
     en: 'Fundraising projects (',
-    zh: '募捐项目（',
+    zh: '筹款项目 (',
   },
-  'Ấn phẩm và workshop (': {
-    en: 'Prints and workshops (',
-    zh: '周边与工作坊（',
+  'Ấn phẩm & Workshop (': {
+    en: 'Publications and workshops (',
+    zh: '出版物与工作坊 (',
   },
-  'Các hoạt động chính thức sẽ được Ban Điều Hành cập nhật tại đây. Trong lúc chờ, bạn vẫn có thể ủng hộ Quỹ chung IGNISIA qua VietQR.': {
-    en: 'Official activities will be posted here by the Executive Board. In the meantime you can still donate to the IGNISIA general fund through VietQR.',
-    zh: '官方活动将由执行委员会在此发布。在此期间，您仍可通过 VietQR 向 IGNISIA 总基金捐款。',
+  'Toàn bộ hoạt động chính thức sẽ được Ban Điều Hành & Ban Dev IGNISIA PTNK cập nhật tại đây. Bạn vẫn có thể ủng hộ trực tiếp vào Quỹ chung IGNISIA qua VietQR.': {
+    en: 'All official activities will be posted here by the IGNISIA PTNK Executive Board and Dev Team. You can still donate directly to the IGNISIA general fund via VietQR.',
+    zh: 'IGNISIA PTNK 理事会与开发组将在此更新所有官方活动。您仍可通过 VietQR 直接向 IGNISIA 总基金捐款。',
   },
   'Đang gây quỹ': {
     en: 'Fundraising',
@@ -2134,71 +2377,67 @@ const AUTO_PHRASES = {
   },
   'lượt ủng hộ •': {
     en: 'donations •',
-    zh: '次捐款 •',
-  },
-  'Những nơi IGNISIA PTNK đã đến': {
-    en: 'Places IGNISIA PTNK has been',
-    zh: 'IGNISIA PTNK 去过的地方',
+    zh: '次捐赠 •',
   },
   'Mỗi': {
     en: 'Each',
     zh: '每个',
   },
-  'trên bản đồ là một địa điểm câu lạc bộ đã triển khai chiến dịch. Bấm vào dấu chỉ để xem chiến dịch và hồ sơ giải ngân.': {
-    en: 'on the map is a place where the club has run a campaign. Click a pin to see the campaign and its disbursement records.',
-    zh: '地图上代表社团开展过项目的地点。点击图钉可查看项目和拨款记录。',
+  'trên bản đồ Google Maps là một địa điểm câu lạc bộ đã triển khai chiến dịch. Bấm trực tiếp vào dấu chỉ đỏ để xem chi tiết chiến dịch và hồ sơ giải ngân.': {
+    en: 'on the Google Maps map is a place where the club has run a campaign. Click a red pin to see the campaign details and disbursement records.',
+    zh: '在 Google 地图上都代表社团开展过项目的地点。点击红色图钉可查看项目详情和拨款记录。',
   },
-  'Mở bản đồ toàn trang': {
-    en: 'Open full-page map',
-    zh: '打开全页地图',
+  'Bản đồ Việt Nam trên Google Maps (': {
+    en: 'Vietnam on Google Maps (',
+    zh: '越南 Google 地图 (',
+  },
+  'dấu chỉ đỏ)': {
+    en: 'red pins)',
+    zh: '个红色图钉)',
   },
   'QĐ. Hoàng Sa (Việt Nam)': {
-    en: 'Hoang Sa Islands (Vietnam)',
+    en: 'Hoang Sa Archipelago (Vietnam)',
     zh: '黄沙群岛（越南）',
   },
   'QĐ. Trường Sa (Việt Nam)': {
-    en: 'Truong Sa Islands (Vietnam)',
+    en: 'Truong Sa Archipelago (Vietnam)',
     zh: '长沙群岛（越南）',
   },
   'Đã đạt': {
-    en: 'Reached',
-    zh: '已达',
+    en: 'Raised',
+    zh: '已筹得',
   },
   'Không tìm thấy địa điểm phù hợp': {
-    en: 'No matching place found',
-    zh: '没有找到匹配的地点',
+    en: 'No matching location found',
+    zh: '没有找到合适的地点',
   },
   'Thử đổi bộ lọc hoặc nhập địa chỉ vào thanh tìm kiếm Google Maps phía trên.': {
     en: 'Try changing the filter or enter an address in the Google Maps search bar above.',
-    zh: '请尝试更改筛选条件，或在上方的 Google 地图搜索栏中输入地址。',
+    zh: '请尝试更换筛选条件，或在上方的 Google 地图搜索栏输入地址。',
   },
-  'Lưu trực tiếp vào cấu hình bản đồ thiện nguyện trên Supabase': {
-    en: 'Save directly to the charity map settings on Supabase',
+  'Lưu trực tiếp vào cấu hình Bản đồ thiện nguyện trên Supabase': {
+    en: 'Saved directly to the Charity Map settings on Supabase',
     zh: '直接保存到 Supabase 上的公益地图配置',
   },
   'Tên địa điểm / Mái ấm / Điểm quyên góp *': {
     en: 'Place / shelter / donation point name *',
-    zh: '地点 / 收容所 / 捐赠点名称 *',
+    zh: '地点 / 福利院 / 捐赠点名称 *',
   },
   'Từ khóa định vị Google Maps': {
     en: 'Google Maps search keyword',
     zh: 'Google 地图定位关键词',
   },
-  'Vĩ độ (Lat, không bắt buộc)': {
-    en: 'Latitude (Lat, optional)',
-    zh: '纬度（Lat，选填）',
+  'Chưa gắn ban': {
+    en: 'Not assigned',
+    zh: '未分配',
   },
-  'Kinh độ (Lng, không bắt buộc)': {
-    en: 'Longitude (Lng, optional)',
-    zh: '经度（Lng，选填）',
-  },
-  'Hủy': {
-    en: 'Cancel',
-    zh: '取消',
+  'Mở thư mục Drive': {
+    en: 'Open Drive folder',
+    zh: '打开 Drive 文件夹',
   },
   'Tháng': {
     en: 'Month',
-    zh: '月份',
+    zh: '月',
   },
   'Hôm nay': {
     en: 'Today',
@@ -2206,26 +2445,22 @@ const AUTO_PHRASES = {
   },
   'Tất cả ban (': {
     en: 'All departments (',
-    zh: '全部部门（',
+    zh: '全部部门 (',
   },
   'hoạt động khác': {
-    en: 'more activities',
+    en: 'more events',
     zh: '项其他活动',
   },
-  'Hoạt động': {
-    en: 'Activities',
-    zh: '活动',
-  },
   'Cập nhật trực tiếp lên Thời khóa biểu IGNISIA PTNK': {
-    en: 'Update the IGNISIA PTNK schedule directly',
-    zh: '直接更新 IGNISIA PTNK 日程表',
+    en: 'Updates the IGNISIA PTNK schedule directly',
+    zh: '直接更新到 IGNISIA PTNK 日程表',
   },
   'Tên hoạt động / Sự kiện *': {
     en: 'Activity / event name *',
     zh: '活动 / 事件名称 *',
   },
   'Ban phụ trách': {
-    en: 'Responsible department',
+    en: 'Department in charge',
     zh: '负责部门',
   },
   'Địa điểm / Link họp': {
@@ -2236,341 +2471,313 @@ const AUTO_PHRASES = {
     en: 'Details',
     zh: '详细内容',
   },
-  'Quyên góp qua VietQR': {
-    en: 'Donate via VietQR',
-    zh: '通过 VietQR 捐款',
+  'Cài đặt thông tin chung CLB': {
+    en: 'General club settings',
+    zh: '社团基本信息设置',
+  },
+  'Chỉnh sửa trực tiếp nội dung hiển thị và quyền quản trị trên toàn trang web IGNISIA PTNK': {
+    en: 'Edit the content shown and the admin permissions across the whole IGNISIA PTNK website',
+    zh: '直接编辑 IGNISIA PTNK 全站显示的内容和管理权限',
+  },
+  'Tên viết tắt CLB': {
+    en: 'Club short name',
+    zh: '社团简称',
+  },
+  'Nhiệm kỳ (Gen)': {
+    en: 'Term (Gen)',
+    zh: '届别 (Gen)',
+  },
+  'Tên đầy đủ tổ chức': {
+    en: 'Full organization name',
+    zh: '组织全称',
+  },
+  'Khẩu hiệu (Slogan)': {
+    en: 'Slogan',
+    zh: '口号 (Slogan)',
+  },
+  'Mô tả tổng quan CLB (hiển thị ở Trang chủ & Giới thiệu)': {
+    en: 'Club overview (shown on the Home and About pages)',
+    zh: '社团简介（显示在首页和“关于”页面）',
+  },
+  '3 Khung giá trị cốt lõi (Trang Tổ chức & Nhân sự)': {
+    en: '3 core value boxes (Organization and Members page)',
+    zh: '3 个核心价值栏（“组织与成员”页面）',
+  },
+  'Ảnh bìa Banner chính thức': {
+    en: 'Official banner cover image',
+    zh: '官方横幅封面图',
+  },
+  'Tài khoản công khai trên Trang chủ & Hộp thoại Quyên góp VietQR': {
+    en: 'Public account shown on the Home page and the VietQR donation dialog',
+    zh: '首页和 VietQR 捐赠窗口中公开显示的账户',
+  },
+  'Tên chủ tài khoản nhận quỹ': {
+    en: 'Fund account holder name',
+    zh: '收款账户户名',
+  },
+  'Ngân hàng / Ví điện tử': {
+    en: 'Bank / e-wallet',
+    zh: '银行 / 电子钱包',
+  },
+  'Cú pháp chuyển khoản mặc định': {
+    en: 'Default transfer note',
+    zh: '默认转账备注',
+  },
+  'Đường dẫn Fanpage Facebook chính thức': {
+    en: 'Official Facebook fanpage link',
+    zh: '官方 Facebook 粉丝页链接',
+  },
+  'Đường dẫn kênh TikTok chính thức': {
+    en: 'Official TikTok channel link',
+    zh: '官方 TikTok 频道链接',
+  },
+  'Bàn giao & Phân quyền Ban Điều Hành (Gen 4.0 → Gen 5.0+)': {
+    en: 'Handover and permissions for the Executive Board (Gen 4.0 → Gen 5.0+)',
+    zh: '理事会交接与权限分配（Gen 4.0 → Gen 5.0+）',
+  },
+  'Các tài khoản đăng nhập bằng email thuộc danh sách dưới đây sẽ có quyền thêm/sửa/xóa Chiến dịch, Thời khóa biểu CLB, Nhân sự, Cài đặt chung và Ghim bài MXH.': {
+    en: 'Accounts that sign in with an email in the list below can add, edit and delete campaigns, the club schedule, members, general settings and pinned social posts.',
+    zh: '使用下方名单中的邮箱登录的账号，可以添加、编辑和删除项目、社团日程、成员、基本设置和置顶的社交媒体帖子。',
+  },
+  'Thêm email quản trị viên mới': {
+    en: 'Add a new admin email',
+    zh: '添加新的管理员邮箱',
+  },
+  'Danh sách Email Admin lưu trên web (': {
+    en: 'Admin emails saved on the website (',
+    zh: '网站上保存的管理员邮箱列表 (',
+  },
+  'Chưa có email nào được thêm trực tiếp trên web.': {
+    en: 'No emails have been added on the website yet.',
+    zh: '网站上还没有直接添加的邮箱。',
+  },
+  'Quyên góp minh bạch qua VietQR': {
+    en: 'Transparent donations via VietQR',
+    zh: '通过 VietQR 公开透明地捐赠',
   },
   'Hoạt động “': {
     en: 'The activity “',
     zh: '活动“',
   },
-  '” đã diễn ra và đã đóng nhận quỹ riêng.': {
-    en: '” has taken place and no longer accepts separate donations.',
-    zh: '”已举行，不再单独接收捐款。',
+  '” đã diễn ra & đóng nhận quỹ riêng.': {
+    en: '” has taken place and no longer takes its own donations.',
+    zh: '”已举行，不再单独接收善款。',
   },
-  'Nội dung chuyển khoản bên dưới đã đổi sang': {
-    en: 'The transfer content below has switched to',
-    zh: '下方的转账内容已改为',
+  'Hệ thống đã tự động chuyển sang mã cú pháp': {
+    en: 'The system has automatically switched to the transfer code for the',
+    zh: '系统已自动切换为转账代码：',
   },
-  'quỹ chung': {
-    en: 'the general fund of',
-    zh: '总基金：',
+  'Quỹ chung': {
+    en: 'General Fund',
+    zh: '总基金',
   },
-  '. Khoản đóng góp của bạn sẽ dùng cho các hoạt động tiếp theo.': {
-    en: '. Your contribution will go to upcoming activities.',
-    zh: '。您的捐款将用于后续活动。',
+  'để đảm bảo đóng góp của bạn được phân bổ cho các dự án kế tiếp.': {
+    en: 'so that your donation goes to upcoming projects.',
+    zh: '，以便您的捐款用于后续的项目。',
   },
-  'Quét bằng app ngân hàng hoặc MoMo': {
+  'Quét bằng App Ngân hàng hoặc MoMo': {
     en: 'Scan with your banking app or MoMo',
-    zh: '请使用银行 App 或 MoMo 扫码',
+    zh: '用银行 App 或 MoMo 扫码',
   },
-  'Sao kê cập nhật từ Google Sheets, định kỳ 15 phút một lần.': {
-    en: 'The statement updates from Google Sheets every 15 minutes.',
-    zh: '收支明细每 15 分钟从 Google Sheets 更新一次。',
-  },
-  'Ngân hàng hoặc ví nhận quỹ': {
-    en: 'Receiving bank or wallet',
-    zh: '收款银行或电子钱包',
-  },
-  'Số tài khoản': {
-    en: 'Account number',
-    zh: '账号',
+  'Sao kê cập nhật mỗi 15 phút': {
+    en: 'Statement updated every 15 minutes',
+    zh: '收支明细每 15 分钟更新',
   },
   'Mức đóng góp tham khảo': {
     en: 'Suggested amounts',
     zh: '参考捐款金额',
   },
-  'Họ tên và lớp (không bắt buộc)': {
-    en: 'Name and class (optional)',
-    zh: '姓名与班级（选填）',
+  'đ': {
+    en: 'VND',
+    zh: '越南盾',
   },
-  'Nội dung chuyển khoản': {
-    en: 'Transfer content',
-    zh: '转账内容',
+  'Tên / Lớp của bạn (tùy chọn)': {
+    en: 'Your name / class (optional)',
+    zh: '您的姓名 / 班级（选填）',
   },
-  'Viết không dấu, ví dụ: tên + lớp': {
-    en: 'No diacritics, e.g. name + class',
-    zh: '不带越南语声调符号，例：姓名 + 班级',
+  'Nội dung chuyển khoản:': {
+    en: 'Transfer note:',
+    zh: '转账备注：',
   },
-  'Nhật ký hoạt động trên Facebook': {
-    en: 'Activity log on Facebook',
-    zh: 'Facebook 活动记录',
+  'Nhật ký hoạt động': {
+    en: 'Activity log',
+    zh: '活动日志',
   },
-  'Ảnh chụp tại các chuyến đi, thông báo tuyển thành viên và bài tổng kết sau mỗi đợt trao quà được đăng trên fanpage chính thức của câu lạc bộ.': {
-    en: 'Photos from our trips, recruitment announcements and wrap-up posts after each gift handover are published on the club\'s official fanpage.',
-    zh: '行程照片、招募通知和每次赠礼后的总结文章，都发布在社团官方粉丝页上。',
+  'Theo dõi những hình ảnh thực tế, thông báo tuyển thành viên và các đợt trao quà thiện nguyện mới nhất được cập nhật liên tục trên Fanpage chính thức của câu lạc bộ.': {
+    en: 'See real photos, recruitment notices and the latest charity handovers, updated regularly on the club’s official fanpage.',
+    zh: '在社团官方粉丝页上查看最新的现场照片、招新通知和公益赠礼动态，内容会定期更新。',
   },
-  'Khung bên cạnh cuộn được. Nếu trình duyệt đang chặn quảng cáo và khung không hiện, hãy mở fanpage ở tab mới.': {
-    en: 'The frame beside this text scrolls. If your browser is blocking ads and the frame does not show, open the fanpage in a new tab.',
-    zh: '旁边的窗口可以滚动。如果浏览器拦截了广告导致窗口不显示，请在新标签页打开粉丝页。',
+  'Bạn có thể cuộn trực tiếp bên trong khung bên cạnh để đọc bài đăng, hoặc bấm nút bên dưới để mở trang Facebook đầy đủ nếu trình duyệt đang bật chặn quảng cáo.': {
+    en: 'You can scroll inside the frame next to this to read posts, or click the button below to open the full Facebook page if your browser has an ad blocker on.',
+    zh: '您可以直接在旁边的窗口内滚动阅读帖子；如果浏览器开启了广告拦截，请点击下方按钮打开完整的 Facebook 页面。',
   },
-  'Mở fanpage': {
-    en: 'Open fanpage',
-    zh: '打开粉丝页',
-  },
-  'Kênh TikTok của CLB': {
-    en: 'Club TikTok channel',
-    zh: '社团 TikTok 频道',
-  },
-  'Các mục': {
-    en: 'Sections',
-    zh: '栏目',
-  },
-  'Tài khoản nhận quỹ': {
-    en: 'Fund account',
-    zh: '收款账户',
-  },
-  'Ngân hàng hoặc ví': {
-    en: 'Bank or wallet',
-    zh: '银行或电子钱包',
-  },
-  'Điều hướng chân trang': {
-    en: 'Footer navigation',
-    zh: '页脚导航',
-  },
-  'Điều khoản sử dụng và minh bạch quỹ': {
-    en: 'Terms of use and fund transparency',
-    zh: '使用条款与资金公开',
-  },
-  'Hướng dẫn ẩn danh và xóa dữ liệu': {
-    en: 'How to go anonymous and delete data',
-    zh: '匿名与删除数据指南',
-  },
-  'Quy định, minh bạch và quyền dữ liệu cá nhân': {
+  'Quy định, Minh bạch & Quyền dữ liệu cá nhân': {
     en: 'Rules, transparency and personal data rights',
     zh: '规定、公开透明与个人数据权利',
   },
-  '1. Mục đích thu thập và sử dụng thông tin': {
-    en: '1. Purpose of collecting and using information',
-    zh: '1. 信息收集与使用目的',
+  'Cổng thông tin': {
+    en: 'The',
+    zh: '',
   },
-  'chỉ thu thập thông tin cơ bản khi bạn tự đăng nhập bằng Google hoặc email (họ tên, địa chỉ email, ảnh đại diện công khai). Thông tin này dùng để xác thực thành viên câu lạc bộ và phân quyền trong không gian nội bộ.': {
-    en: 'only collects basic information when you sign in with Google or email (full name, email address, public profile picture). It is used to verify club members and assign permissions in the internal workspace.',
-    zh: '仅在您通过 Google 或邮箱登录时收集基本信息（姓名、邮箱地址、公开头像）。这些信息用于验证社团成员，并在内部空间分配权限。',
+  'chỉ thu thập thông tin cơ bản khi bạn chủ động đăng nhập bằng Google/Email (họ tên, địa chỉ email, ảnh đại diện công khai) để xác thực thành viên câu lạc bộ và phân quyền quản trị nội bộ.': {
+    en: 'portal only collects basic information when you choose to sign in with Google or email (full name, email address, public profile picture), to verify club members and manage internal permissions.',
+    zh: '门户网站仅在您主动使用 Google 或邮箱登录时收集基本信息（姓名、邮箱地址、公开头像），用于验证社团成员身份和分配内部管理权限。',
   },
-  '2. Dữ liệu sao kê giao dịch': {
-    en: '2. Statement data',
-    zh: '2. 收支明细数据',
+  '2. Dữ liệu sao kê giao dịch cộng đồng': {
+    en: '2. Community transaction statement data',
+    zh: '2. 社区交易明细数据',
   },
-  'Mục sao kê chỉ hiển thị tên người gửi và nội dung chuyển khoản do ngân hàng hoặc ví điện tử cung cấp, để mọi người đối chiếu được các khoản thu chi. Câu lạc bộ không thu thập số dư tài khoản cá nhân hay mật khẩu ngân hàng, và không bán dữ liệu cho bên thứ ba.': {
-    en: 'The statement shows only the sender\'s name and the transfer content provided by the bank or e-wallet, so anyone can cross-check income and expenses. The club does not collect personal account balances or banking passwords, and does not sell data to third parties.',
-    zh: '收支明细只显示银行或电子钱包提供的付款人姓名和转账内容，方便大家核对收支。社团不收集个人账户余额或银行密码，也不向第三方出售数据。',
+  'Dữ liệu được lưu trữ có phân quyền bảo mật trên hạ tầng Supabase và kết nối mã hóa HTTPS. Phiên đăng nhập cá nhân tự động xóa khỏi bộ nhớ tạm khi bạn đăng xuất.': {
+    en: 'Data is stored on Supabase with access controls and an encrypted HTTPS connection. Your personal sign-in session is cleared from temporary storage when you sign out.',
+    zh: '数据存放在 Supabase 上并设有访问权限控制，连接使用 HTTPS 加密。您退出登录时，个人登录会话会从临时存储中清除。',
   },
-  '3. Lưu trữ và bảo mật': {
-    en: '3. Storage and security',
-    zh: '3. 存储与安全',
+  ') được ghi nhận trên bảng sao kê công khai và sử dụng đúng mục đích thiện nguyện của từng chiến dịch.': {
+    en: ') is recorded on the public statement and used only for the charity purpose of its campaign.',
+    zh: ')会记录在公开的收支明细中，并只用于各项目的公益用途。',
   },
-  'Dữ liệu được lưu trên Supabase, truyền qua kết nối HTTPS và giới hạn quyền xem theo vai trò. Phiên đăng nhập trên trình duyệt được xóa khi bạn đăng xuất.': {
-    en: 'Data is stored on Supabase, sent over HTTPS, and access is limited by role. The browser sign-in session is cleared when you sign out.',
-    zh: '数据存储在 Supabase，通过 HTTPS 传输，并按角色限制查看权限。退出登录后，浏览器中的登录会话会被清除。',
+  'Nhà hảo tâm vui lòng ghi đúng mã chiến dịch (VD:': {
+    en: 'Donors, please write the correct campaign code (e.g.',
+    zh: '捐赠者请填写正确的项目代码（例如：',
   },
-  '1. Nguyên tắc tiếp nhận và giải ngân quỹ': {
-    en: '1. Principles for receiving and disbursing funds',
-    zh: '1. 资金接收与拨付原则',
+  '). Trường hợp chuyển khoản không ghi mã chiến dịch, khoản đóng góp sẽ được phân bổ vào Quỹ chung IGNISIA để hỗ trợ các dự án cộng đồng đang triển khai. Nếu chuyển nhầm số tiền, vui lòng liên hệ Fanpage trong vòng 48 giờ kèm biên lai giao dịch để được đối soát hoàn trả.': {
+    en: '). If a transfer has no campaign code, the donation goes to the IGNISIA general fund to support ongoing community projects. If you sent the wrong amount, contact the fanpage within 48 hours with the transaction receipt so we can check and refund it.',
+    zh: '）。如果转账时没有填写项目代码，这笔捐款将计入 IGNISIA 总基金，用于支持正在进行的社区项目。如果转错了金额，请在 48 小时内带上转账凭证联系粉丝页，我们核对后会退还。',
   },
-  'Các khoản đóng góp vào tài khoản chính thức': {
-    en: 'Contributions to the official account',
-    zh: '向官方账户',
+  'Sau khi kết thúc mỗi dự án, Ban Điều Hành công bố đầy đủ hóa đơn giải ngân, hình ảnh trao tặng và thư cảm ơn tại thẻ chiến dịch tương ứng.': {
+    en: 'After each project ends, the Executive Board publishes the disbursement invoices, handover photos and thank-you letters on the matching campaign card.',
+    zh: '每个项目结束后，理事会会在相应的项目卡片上公布完整的拨款发票、赠礼照片和感谢信。',
   },
-  ') được ghi vào bảng sao kê công khai và dùng đúng mục đích của từng chiến dịch.': {
-    en: ') are recorded in the public statement and used for the stated purpose of each campaign.',
-    zh: ') 的捐款会记录在公开收支明细中，并按各项目的既定用途使用。',
+  'Nếu bạn muốn đóng góp ẩn danh hoặc ẩn họ tên hiển thị trên lịch sử giao dịch công khai, vui lòng nhắn tin trực tiếp tới Fanpage chính thức của': {
+    en: 'If you want to donate anonymously or hide your name in the public transaction history, message the official fanpage of',
+    zh: '如果您想匿名捐款，或在公开交易记录中隐藏姓名，请私信',
   },
-  '2. Cú pháp chuyển khoản và xử lý chuyển nhầm': {
-    en: '2. Transfer syntax and handling mistaken transfers',
-    zh: '2. 转账格式与误转处理',
-  },
-  'Khi chuyển khoản, bạn ghi mã chiến dịch vào nội dung, ví dụ': {
-    en: 'When you transfer, put the campaign code in the transfer content, for example',
-    zh: '转账时，请在转账内容中写明项目代码，例如',
-  },
-  '. Nếu không ghi mã, khoản đóng góp được tính vào Quỹ chung IGNISIA để hỗ trợ các dự án đang triển khai. Nếu chuyển nhầm, bạn nhắn Fanpage trong vòng 48 giờ kèm biên lai để câu lạc bộ đối soát và hoàn trả.': {
-    en: '. If you leave out the code, your contribution goes to the IGNISIA general fund for ongoing projects. If you transferred by mistake, message the Fanpage within 48 hours with the receipt so the club can reconcile and refund.',
-    zh: '。如未填写代码，捐款将计入 IGNISIA 总基金，用于正在进行的项目。如误转账，请在 48 小时内联系粉丝页并附上回执，社团将核对并退款。',
-  },
-  '3. Nghiệm thu và chứng từ': {
-    en: '3. Acceptance and receipts',
-    zh: '3. 验收与凭证',
-  },
-  'Khi một dự án kết thúc, Ban Điều Hành đăng hóa đơn giải ngân, ảnh trao tặng và thư cảm ơn ở trang chiến dịch tương ứng.': {
-    en: 'When a project ends, the Executive Board posts disbursement invoices, handover photos and thank-you letters on the matching campaign page.',
-    zh: '项目结束后，执行委员会会在对应项目页面发布拨款发票、赠礼照片和感谢信。',
-  },
-  '1. Yêu cầu ẩn tên trên bảng sao kê': {
-    en: '1. Requesting to hide your name in the statement',
-    zh: '1. 申请在收支明细中隐藏姓名',
-  },
-  'Nếu bạn muốn đóng góp ẩn danh hoặc ẩn họ tên trong lịch sử giao dịch công khai, hãy nhắn Fanpage chính thức của': {
-    en: 'If you want to donate anonymously or hide your name in the public transaction history, message the official Fanpage of',
-    zh: '如果您希望匿名捐款，或在公开交易记录中隐藏姓名，请联系',
-  },
-  'kèm mã giao dịch và thời gian chuyển khoản. Ban Điều Hành sẽ đổi tên hiển thị thành': {
-    en: 'with the transaction code and the time of transfer. The Executive Board will change the display name to',
-    zh: '官方粉丝页，并附上交易编号和转账时间。执行委员会会将显示名称改为',
+  'kèm mã giao dịch và thời gian chuyển khoản. Ban Điều Hành sẽ cập nhật sang trạng thái': {
+    en: 'with your transaction code and transfer time. The Executive Board will switch the status to',
+    zh: '的官方粉丝页，并附上交易编号和转账时间。理事会会把状态更新为',
   },
   'trong vòng 24 giờ.': {
     en: 'within 24 hours.',
-    zh: '，处理时间为 24 小时内。',
+    zh: '，24 小时内完成。',
   },
-  '2. Yêu cầu xóa tài khoản và dữ liệu cá nhân': {
-    en: '2. Requesting deletion of your account and personal data',
-    zh: '2. 申请删除账户和个人数据',
-  },
-  'Thành viên hoặc người dùng đã đăng ký bằng Google hoặc email có thể yêu cầu xóa hồ sơ đăng nhập bất cứ lúc nào, bằng cách nhắn Fanpage Facebook của câu lạc bộ. Dữ liệu định danh sẽ được gỡ trong vòng 48 giờ làm việc.': {
-    en: 'Members and users who registered with Google or email can ask for their sign-in profile to be deleted at any time by messaging the club\'s Facebook Fanpage. Identifying data will be removed within 48 working hours.',
-    zh: '通过 Google 或邮箱注册的成员或用户可随时联系社团的 Facebook 粉丝页，申请删除登录档案。身份数据将在 48 个工作小时内删除。',
-  },
-  'Nhắn Fanpage IGNISIA PTNK': {
-    en: 'Message the IGNISIA PTNK Fanpage',
-    zh: '联系 IGNISIA PTNK 粉丝页',
-  },
-  'Trợ lý AI IGNISIA • Sẵn sàng hỗ trợ': {
-    en: 'IGNISIA AI assistant • Ready to help',
-    zh: 'IGNISIA AI 助手 • 随时为您服务',
-  },
-  'Bé Lửa đang trả lời': {
-    en: 'Little Flame is replying',
-    zh: '小火苗正在回复',
-  },
-  'Xem sao kê công khai ở đâu?': {
-    en: 'Where can I see the public statement?',
-    zh: '在哪里查看公开收支明细？',
-  },
-  'Toàn bộ CLB IGNISIA': {
-    en: 'The whole IGNISIA club',
-    zh: '整个 IGNISIA 社团',
-  },
-  'Tên ban hoặc tên thành viên được nhắc đến': {
-    en: 'Department or member being mentioned',
-    zh: '被提及的部门或成员姓名',
-  },
-  'Tiêu đề thông báo': {
-    en: 'Announcement title',
-    zh: '公告标题',
-  },
-  'ví dụ: ten@example.com': {
-    en: 'e.g., name@example.com',
-    zh: '例：name@example.com',
-  },
-  'Tiêu đề khung 2 (VD: Sao kê công khai)': {
-    en: 'Panel 2 title (e.g., Public statement)',
-    zh: '第 2 栏标题（例：公开收支明细）',
-  },
-  'Tạo chiến dịch': {
-    en: 'Create campaign',
-    zh: '创建项目',
+  'Thành viên hoặc người dùng đã đăng ký tài khoản bằng Google/Email có quyền yêu cầu xóa vĩnh viễn hồ sơ đăng nhập khỏi hệ thống bất cứ lúc nào bằng cách gửi yêu cầu qua Fanpage Facebook chính thức của CLB. Toàn bộ dữ liệu định danh sẽ được gỡ bỏ trong vòng 48 giờ làm việc.': {
+    en: 'Members and users who signed up with Google or email can ask for their sign-in profile to be permanently deleted at any time by sending a request through the club’s official Facebook fanpage. All identifying data will be removed within 48 working hours.',
+    zh: '使用 Google 或邮箱注册的成员和用户，可随时通过社团官方 Facebook 粉丝页提交请求，永久删除自己的登录档案。所有可识别身份的数据将在 48 个工作小时内删除。',
   },
   '+ Tạo chiến dịch': {
     en: '+ Create campaign',
     zh: '+ 创建项目',
   },
-  'Không gian nội bộ': {
-    en: 'Internal workspace',
-    zh: '内部空间',
+  'Drive tổng, bảng tin & công việc ban': {
+    en: 'Main Drive, news feed and department tasks',
+    zh: '总 Drive、动态与各部门任务',
   },
-  'Drive tổng, bảng tin và công việc của ban': {
-    en: 'Main Drive, internal feed and department tasks',
-    zh: '总 Drive、内部动态与部门任务',
-  },
-  'Công việc': {
-    en: 'Tasks',
-    zh: '任务',
+  'Nội bộ': {
+    en: 'Internal',
+    zh: '内部',
   },
   'Chiến dịch': {
     en: 'Campaigns',
-    zh: '公益项目',
+    zh: '项目',
   },
-  'Về câu lạc bộ': {
-    en: 'About the club',
-    zh: '关于社团',
+  'Lịch': {
+    en: 'Schedule',
+    zh: '日程',
+  },
+  'Quyên góp qua VietQR': {
+    en: 'Donate via VietQR',
+    zh: '通过 VietQR 捐赠',
+  },
+  'Tổ chức gây quỹ': {
+    en: 'Organize a fundraiser',
+    zh: '组织筹款',
   },
   'Khám phá': {
     en: 'Explore',
     zh: '探索',
   },
-  'Chiến dịch và sự kiện': {
-    en: 'Campaigns and events',
-    zh: '项目与活动',
+  'Bản đồ điểm thiện nguyện': {
+    en: 'Charity location map',
+    zh: '公益地点地图',
+  },
+  'Sự kiện thiện nguyện': {
+    en: 'Charity events',
+    zh: '公益活动',
   },
   'Bảng tin Facebook': {
     en: 'Facebook feed',
     zh: 'Facebook 动态',
   },
-  'Video và TikTok': {
-    en: 'Video and TikTok',
-    zh: '视频与 TikTok',
-  },
   'Giới thiệu': {
     en: 'About',
     zh: '关于',
   },
-  'Về IGNISIA PTNK': {
-    en: 'About IGNISIA PTNK',
-    zh: '关于 IGNISIA PTNK',
+  'Về IGNISIA PTNK (': {
+    en: 'About IGNISIA PTNK (',
+    zh: '关于 IGNISIA PTNK (',
   },
-  'Cách câu lạc bộ công khai thu chi': {
-    en: 'How the club publishes income and expenses',
-    zh: '社团如何公开收支',
+  'Hỏi đáp cùng Bé Lửa AI': {
+    en: 'Ask Little Flame AI',
+    zh: '向 AI 小火苗提问',
   },
-  'Cơ cấu và nhân sự': {
-    en: 'Structure and people',
-    zh: '架构与成员',
+  'Quy tắc minh bạch quỹ': {
+    en: 'Fund transparency rules',
+    zh: '基金公开透明规则',
   },
-  'Pháp lý và dữ liệu cá nhân': {
-    en: 'Legal and personal data',
-    zh: '法律与个人数据',
+  'Cơ cấu & Nhân sự CLB': {
+    en: 'Club structure and members',
+    zh: '社团架构与成员',
+  },
+  'Pháp lý & Quyền dữ liệu': {
+    en: 'Legal and data rights',
+    zh: '法律与数据权利',
   },
   'Đăng xuất': {
     en: 'Sign out',
     zh: '退出登录',
   },
-  'Tìm trong sao kê': {
-    en: 'Search the statement',
-    zh: '在收支明细中搜索',
-  },
-  'Bảng tin mạng xã hội': {
+  'Bảng tin Mạng xã hội': {
     en: 'Social media feed',
     zh: '社交媒体动态',
   },
   'Tổng hợp': {
-    en: 'Collected:',
-    zh: '汇总：',
+    en: 'Includes',
+    zh: '共收录',
   },
-  'bài viết và ảnh Facebook,': {
+  'bài viết & hình ảnh Facebook,': {
     en: 'Facebook posts and photos,',
-    zh: '条 Facebook 帖子和照片，',
+    zh: '条 Facebook 帖子和图片，',
   },
   'video Facebook và': {
     en: 'Facebook videos and',
     zh: '个 Facebook 视频和',
   },
-  'video TikTok': {
-    en: 'TikTok videos',
-    zh: '个 TikTok 视频',
+  'thước phim TikTok': {
+    en: 'TikTok clips',
+    zh: '个 TikTok 短片',
   },
-  'Bài viết và ảnh Facebook (': {
-    en: 'Facebook posts and photos (',
-    zh: 'Facebook 帖子和照片（',
+  'Bài viết & Ảnh FB (': {
+    en: 'Posts and photos on FB (',
+    zh: 'FB 帖子与图片 (',
   },
   'Kênh TikTok (': {
     en: 'TikTok channel (',
-    zh: 'TikTok 频道（',
+    zh: 'TikTok 频道 (',
   },
-  'Dòng thời gian của fanpage': {
-    en: 'Fanpage timeline',
-    zh: '粉丝页时间线',
+  'Dòng thời gian trực tiếp Fanpage': {
+    en: 'Live Fanpage timeline',
+    zh: '粉丝页实时时间线',
   },
   'Kênh chính thức:': {
-    en: 'Official channels:',
-    zh: '官方渠道：',
+    en: 'Official channel:',
+    zh: '官方频道：',
   },
-  'Mở video trên TikTok': {
-    en: 'Open video on TikTok',
-    zh: '在 TikTok 上打开视频',
+  'Mở video trên TikTok ↗': {
+    en: 'Open video on TikTok ↗',
+    zh: '在 TikTok 打开视频 ↗',
   },
   'Ghim bài viết / video mới lên web': {
-    en: 'Pin a new post / video to the site',
-    zh: '将新帖子 / 视频固定到网站',
+    en: 'Pin a new post / video to the website',
+    zh: '把新帖子 / 视频置顶到网站',
   },
   'Đường dẫn bài viết / video *': {
     en: 'Post / video link *',
@@ -2578,19 +2785,379 @@ const AUTO_PHRASES = {
   },
   'Ghim lên trang': {
     en: 'Pin to page',
-    zh: '固定到页面',
+    zh: '置顶到页面',
   },
-  ', mã': {
-    en: ', ID',
-    zh: '，编号',
+  'Trợ lý AI của IGNISIA': {
+    en: 'IGNISIA AI assistant',
+    zh: 'IGNISIA AI 助手',
   },
-  'Xóa từ khóa': {
-    en: 'Clear search',
-    zh: '清除搜索',
+  'Bé Lửa đang gõ... 🔥': {
+    en: 'Little Flame is typing... 🔥',
+    zh: '小火苗正在输入… 🔥',
   },
-  'Chưa có chứng từ': {
-    en: 'No receipt yet',
-    zh: '暂无凭证',
+  'Ban Điều Hành / Head': {
+    en: 'Executive Board / Head',
+    zh: '理事会 / 部长',
+  },
+  'Điều phối Công việc & Hoạt động Các Ban': {
+    en: 'Coordinating department tasks and activities',
+    zh: '统筹各部门的工作与活动',
+  },
+  'Khu vực làm việc nội bộ dành riêng cho thành viên': {
+    en: 'Internal workspace for members of',
+    zh: '仅供',
+  },
+  '). Người bên ngoài không thể truy cập trang này.': {
+    en: '). Outsiders cannot access this page.',
+    zh: ')成员使用的内部工作区。外部人员无法访问此页面。',
+  },
+  'Cấp quyền thành viên (': {
+    en: 'Member access (',
+    zh: '成员权限 (',
+  },
+  'cùng với': {
+    en: 'with',
+    zh: '与',
+  },
+  'tại': {
+    en: 'at',
+    zh: '在',
+  },
+  'Toàn CLB': {
+    en: 'Whole club',
+    zh: '全社团',
+  },
+  'Cột mốc:': {
+    en: 'Milestone:',
+    zh: '里程碑：',
+  },
+  'Cột mốc': {
+    en: 'Milestone',
+    zh: '里程碑',
+  },
+  'lượt thả tim': {
+    en: 'hearts',
+    zh: '个爱心',
+  },
+  'Chưa có đầu việc nào trong mục này': {
+    en: 'No tasks in this section yet',
+    zh: '这个栏目里还没有任务',
+  },
+  'Bấm "Giao công việc mới" ở góc trên để tạo task cho các ban.': {
+    en: 'Click "Assign New Task" in the top corner to create a task for the departments.',
+    zh: '点击右上角的“分配新任务”，为各部门创建任务。',
+  },
+  'Làm việc tại chỗ': {
+    en: 'Work in this page',
+    zh: '在页面内编辑',
+  },
+  'Bởi:': {
+    en: 'By:',
+    zh: '提交人：',
+  },
+  'Nộp link sản phẩm hoàn thiện': {
+    en: 'Submit the finished work link',
+    zh: '提交成品链接',
+  },
+  'Đang mở trực tiếp tài liệu nội bộ • Nếu chưa đăng nhập Google trên khung này, hãy bấm "Mở tab mới".': {
+    en: 'Opening the internal document directly • If you are not signed in to Google in this frame, click "Open in New Tab".',
+    zh: '正在直接打开内部文档 • 如果此窗口中尚未登录 Google，请点击“在新标签页打开”。',
+  },
+  'Đính kèm hình ảnh (Lưu trực tiếp Cloudinary)': {
+    en: 'Attach images (saved directly to Cloudinary)',
+    zh: '附加图片（直接保存到 Cloudinary）',
+  },
+  'Đăng': {
+    en: 'Post',
+    zh: '发布',
+  },
+  'Dùng thanh công cụ dấu': {
+    en: 'Use the',
+    zh: '使用右侧的',
+  },
+  'bên phải để thêm checklist, ảnh mẫu hoặc link Google Sheet/Docs.': {
+    en: 'toolbar on the right to add a checklist, sample images or Google Sheet/Docs links.',
+    zh: '工具栏添加清单、示例图片或 Google Sheet/Docs 链接。',
+  },
+  'Người thực hiện (Chọn nhanh hoặc nhập tên)': {
+    en: 'Assignee (pick quickly or type a name)',
+    zh: '负责人（快速选择或输入姓名）',
+  },
+  'Email thành viên nhận việc (nếu có)': {
+    en: 'Assignee email (if any)',
+    zh: '接收任务的成员邮箱（如有）',
+  },
+  'Link làm việc chính (Google Sheets / Google Docs / Canva / Drive)': {
+    en: 'Main working link (Google Sheets / Google Docs / Canva / Drive)',
+    zh: '主要工作链接（Google Sheets / Google Docs / Canva / Drive）',
+  },
+  'Link sản phẩm đã nộp (nếu có)': {
+    en: 'Submitted work link (if any)',
+    zh: '已提交的成品链接（如有）',
+  },
+  'Ghi chú bài nộp': {
+    en: 'Submission note',
+    zh: '提交备注',
+  },
+  'Mô tả yêu cầu chung': {
+    en: 'General requirements',
+    zh: '总体要求说明',
+  },
+  'Mục #': {
+    en: 'Item #',
+    zh: '条目 #',
+  },
+  'Lưu công việc': {
+    en: 'Save task',
+    zh: '保存任务',
+  },
+  'Quản lý quyền truy cập Nội bộ CLB': {
+    en: 'Manage internal workspace access',
+    zh: '管理社团内部空间的访问权限',
+  },
+  'Thêm email (Gmail) của thành viên từng ban. Khi đăng nhập đúng email này, thành viên sẽ mở khóa không gian Nội bộ CLB; chọn vai trò': {
+    en: 'Add the email (Gmail) of each department member. When they sign in with that email, they unlock the club’s internal workspace; choose the role',
+    zh: '添加各部门成员的邮箱（Gmail）。成员用该邮箱登录后即可进入社团内部空间；如需授予布置任务的权限，请选择',
+  },
+  'nếu muốn cấp quyền giao việc.': {
+    en: 'if you want them to be able to assign tasks.',
+    zh: '角色。',
+  },
+  'Chưa có email thành viên nào được thêm thủ công.': {
+    en: 'No member emails have been added manually yet.',
+    zh: '还没有手动添加的成员邮箱。',
+  },
+  'Thành viên': {
+    en: 'Member',
+    zh: '成员',
+  },
+  'Chế độ Ban Điều Hành • Nếu để trống ảnh, hệ thống tự dùng Logo IGNISIA': {
+    en: 'Executive Board mode • If you leave the photo empty, the IGNISIA logo is used automatically',
+    zh: '理事会模式 • 如果不填头像，系统会自动使用 IGNISIA 标志',
+  },
+  'Công khai hồ sơ trên trang Tổ chức': {
+    en: 'Show profile on the Organization page',
+    zh: '在“组织”页面公开该档案',
+  },
+  'Bảo vệ quyền riêng tư học sinh dưới 18 tuổi: khi tắt, ảnh đại diện và tiểu sử chỉ hiển thị trong nội bộ CLB. Mã số học sinh luôn được ẩn với khách ngoài.': {
+    en: 'Protecting the privacy of students under 18: when turned off, the profile photo and bio are only visible inside the club. Student IDs are always hidden from outside visitors.',
+    zh: '保护 18 岁以下学生的隐私：关闭后，头像和简介仅在社团内部可见。学号对外部访客始终隐藏。',
+  },
+  'Ảnh đại diện (Dán link ảnh hoặc tải ảnh từ máy)': {
+    en: 'Profile photo (paste an image link or upload from your device)',
+    zh: '头像（粘贴图片链接或从设备上传）',
+  },
+  'Mã số học sinh (chỉ hiện nội bộ)': {
+    en: 'Student ID (internal only)',
+    zh: '学号（仅内部可见）',
+  },
+  'Chức vụ (tự phân màu thẻ)': {
+    en: 'Position (sets the card color automatically)',
+    zh: '职务（自动决定卡片颜色）',
+  },
+  'Mô tả bản thân / Vai trò trong CLB': {
+    en: 'About you / Role in the club',
+    zh: '自我介绍 / 在社团中的角色',
+  },
+  'Công khai': {
+    en: 'Public',
+    zh: '公开',
+  },
+  'Phân ban của bạn: Chưa gắn ban': {
+    en: 'Your department: Not assigned',
+    zh: '您的部门：未分配',
+  },
+  'Tạo chiến dịch': {
+    en: 'Create campaign',
+    zh: '创建项目',
+  },
+  'Xem thêm bài viết & ảnh Facebook (còn': {
+    en: 'See more Facebook posts and photos (',
+    zh: '查看更多 Facebook 帖子和图片（还剩',
+  },
+  'Xem thêm video Facebook (còn': {
+    en: 'See more Facebook videos (',
+    zh: '查看更多 Facebook 视频（还剩',
+  },
+  'Xem thêm video TikTok (còn': {
+    en: 'See more TikTok videos (',
+    zh: '查看更多 TikTok 视频（还剩',
+  },
+  'bài)': {
+    en: 'left)',
+    zh: '篇）',
+  },
+  'Chào bạn! Mình là Bé Lửa của IGNISIA PTNK 🔥 Bạn muốn hỏi về cách quyên góp qua VietQR, sao kê thu chi hay hoạt động của câu lạc bộ?': {
+    en: 'Hi there! I’m Little Flame from IGNISIA PTNK 🔥 Want to ask about donating through VietQR, the income and expense statement, or what the club is up to?',
+    zh: '你好！我是 IGNISIA PTNK 的小火苗 🔥 想了解如何通过 VietQR 捐款、收支明细，还是社团的活动呢？',
+  },
+  'Cách quyên góp qua VietQR?': {
+    en: 'How do I donate via VietQR?',
+    zh: '如何通过 VietQR 捐款？',
+  },
+  'Xem sao kê ở đâu?': {
+    en: 'Where can I see the statement?',
+    zh: '在哪里查看收支明细？',
+  },
+  'Bạn': {
+    en: 'You',
+    zh: '你',
+  },
+  'Lưu trữ (Drive tổng)': {
+    en: 'Archive (main Drive)',
+    zh: '存档（总 Drive）',
+  },
+  'Xem thêm công việc (': {
+    en: 'See more tasks (',
+    zh: '查看更多任务（还有',
+  },
+  'Xem trước ảnh mẫu': {
+    en: 'Preview sample image',
+    zh: '预览示例图片',
+  },
+  'việc nữa)': {
+    en: 'more)',
+    zh: '项）',
+  },
+  '🔒 Riêng Ban': {
+    en: '🔒 Department only',
+    zh: '🔒 仅限本部门',
+  },
+  'Loại': {
+    en: 'Type',
+    zh: '类型',
+  },
+  'Mã GD': {
+    en: 'Transaction ID',
+    zh: '交易编号',
+  },
+  'Người gửi / Đơn vị': {
+    en: 'Sender / Organization',
+    zh: '付款人 / 单位',
+  },
+  'Thu vào': {
+    en: 'Income',
+    zh: '收入',
+  },
+  'Xem thêm (': {
+    en: 'See more (',
+    zh: '查看更多（还有',
+  },
+  'lượt ủng hộ nữa)': {
+    en: 'more donations)',
+    zh: '次捐赠）',
+  },
+  'Ảnh': {
+    en: 'Photo',
+    zh: '图片',
+  },
+  '• Dùng phím ← / → để chuyển ảnh': {
+    en: '• Use the ← / → keys to switch photos',
+    zh: '• 使用 ← / → 键切换照片',
+  },
+  'Đăng ký chưa được cấu hình trên trang này. Vui lòng liên hệ Ban Điều Hành.': {
+    en: 'Sign-up is not set up on this site yet. Please contact the Executive Board.',
+    zh: '此网站尚未启用注册功能，请联系理事会。',
+  },
+  'Đăng nhập chưa được cấu hình trên trang này. Vui lòng liên hệ Ban Điều Hành.': {
+    en: 'Sign-in is not set up on this site yet. Please contact the Executive Board.',
+    zh: '此网站尚未启用登录功能，请联系理事会。',
+  },
+  'Email Admin cố định từ biến môi trường (.env):': {
+    en: 'Fixed admin emails from environment variables (.env):',
+    zh: '来自环境变量 (.env) 的固定管理员邮箱：',
+  },
+  'Mạng xã hội': {
+    en: 'Social media',
+    zh: '社交媒体',
+  },
+  '153 Nguyễn Chí Thanh, Phường 9, Quận 5, TP. Hồ Chí Minh': {
+    en: '153 Nguyen Chi Thanh Street, Ward 9, District 5, Ho Chi Minh City',
+    zh: '胡志明市第五郡第九坊阮志清街 153 号',
+  },
+  'Trường Phổ thông Năng khiếu ĐHQG-HCM, 153 Nguyễn Chí Thanh, Quận 5, TP.HCM': {
+    en: 'VNU-HCM High School for the Gifted, 153 Nguyen Chi Thanh Street, District 5, HCMC',
+    zh: '胡志明市国家大学附属天才高中，第五郡阮志清街 153 号，胡志明市',
+  },
+  'Ấn phẩm': {
+    en: 'Publications',
+    zh: '出版物',
+  },
+  'Khác': {
+    en: 'Other',
+    zh: '其他',
+  },
+  'Nội dung giao dịch': {
+    en: 'Transaction note',
+    zh: '交易备注',
+  },
+  'mục nữa)': {
+    en: 'more items)',
+    zh: '个项目）',
+  },
+  'Mọi đầu việc của các ban (Executive, Web Developer, HR-ER, Content, Logs, Design, Photography, PR) được cập nhật tập trung tại đây. Thành viên chủ động cập nhật tiến độ công việc trước deadline nhé!': {
+    en: 'All department tasks (Executive, Web Developer, HR-ER, Content, Logs, Design, Photography, PR) are tracked here in one place. Members, please update your progress before the deadline!',
+    zh: '各部门（Executive、Web Developer、HR-ER、Content、Logs、Design、Photography、PR）的所有任务都集中在这里更新。请各位成员在截止日期前主动更新进度！',
+  },
+  'Đảm bảo mọi giao dịch thử nghiệm hiển thị chính xác mã cú pháp và link hóa đơn trên mục Sao kê.': {
+    en: 'Make sure every test transaction shows the correct transfer code and invoice link in the Statement section.',
+    zh: '确保所有测试交易在“收支明细”栏目中正确显示转账代码和发票链接。',
+  },
+  'Khu đô thị Đại học Quốc gia TP.HCM, Phường Linh Trung, TP. Thủ Đức': {
+    en: 'VNU-HCM Urban Area, Linh Trung Ward, Thu Duc City',
+    zh: '胡志明市国家大学城区，凌中坊，守德市',
+  },
+  'Trường Phổ thông Năng khiếu Cơ sở 2, Khu đô thị ĐHQG-HCM, Thủ Đức, TP. Hồ Chí Minh': {
+    en: 'High School for the Gifted, Campus 2, VNU-HCM Urban Area, Thu Duc, Ho Chi Minh City',
+    zh: '天才高中第二校区，国家大学城区，守德，胡志明市',
+  },
+  'Trường Phổ thông Năng khiếu ĐHQG-HCM, 153 Nguyễn Chí Thanh, Quận 5, TP. Hồ Chí Minh': {
+    en: 'VNU-HCM High School for the Gifted, 153 Nguyen Chi Thanh Street, District 5, Ho Chi Minh City',
+    zh: '胡志明市国家大学附属天才高中，第五郡阮志清街 153 号，胡志明市',
+  },
+  'video)': {
+    en: 'left)',
+    zh: '个）',
+  },
+  'Hộp thoại quyên góp': {
+    en: 'Donation dialog',
+    zh: '捐赠窗口',
+  },
+  'Hộp thoại đăng nhập': {
+    en: 'Sign-in dialog',
+    zh: '登录窗口',
+  },
+  'Hộp thoại chỉnh sửa chiến dịch': {
+    en: 'Campaign editor dialog',
+    zh: '项目编辑窗口',
+  },
+  'Hộp thoại hồ sơ thành viên': {
+    en: 'Member profile dialog',
+    zh: '成员档案窗口',
+  },
+  'Hộp thoại cài đặt câu lạc bộ': {
+    en: 'Club settings dialog',
+    zh: '社团设置窗口',
+  },
+  'Hộp thoại quy định và quyền dữ liệu': {
+    en: 'Rules and data rights dialog',
+    zh: '规定与数据权利窗口',
+  },
+  'Trang gặp lỗi khi hiển thị': {
+    en: 'Something went wrong while showing this page',
+    zh: '页面显示时出错了',
+  },
+  'Bạn thử tải lại trang nhé. Nếu lỗi vẫn còn, hãy nhắn cho Fanpage của câu lạc bộ.': {
+    en: 'Please try reloading the page. If the problem continues, message the club’s fanpage.',
+    zh: '请尝试重新加载页面。如果问题仍然存在，请给社团粉丝页留言。',
+  },
+  'Tải lại trang': {
+    en: 'Reload page',
+    zh: '重新加载页面',
+  },
+  'vd: ten.quantri@example.com': {
+    en: 'e.g. admin.name@example.com',
+    zh: '例如：admin.name@example.com',
   },
 };
 
@@ -2603,34 +3170,322 @@ const NORMALIZED_PHRASE_MAP = new Map(
 
 const DYNAMIC_PATTERNS = [
   {
-    regex: /^(.+?)\s*[—|]\s*Chiến dịch IGNISIA PTNK$/i,
+    regex: /^(.+?)\s*[|—]\s*Chiến dịch IGNISIA PTNK$/i,
     en: (m) => m[1] + ' | IGNISIA PTNK Campaign',
     zh: (m) => m[1] + ' | IGNISIA PTNK 公益项目',
   },
   {
-    regex: /^Bản đồ Việt Nam trên Google Maps \((\d+) dấu chỉ đỏ\)$/i,
-    en: (m) => 'Vietnam on Google Maps (' + m[1] + ' red pins)',
-    zh: (m) => 'Google 地图上的越南（' + m[1] + ' 个红色图钉）',
+    regex: /^Bản đồ Việt Nam — Google Maps \((\d+) dấu chỉ đỏ\)$/i,
+    en: (m) => 'Vietnam Map — Google Maps (' + m[1] + ' red pins)',
+    zh: (m) => '越南地图 — Google 地图 (' + m[1] + ' 个红色图钉)',
   },
   {
-    regex: /^Quỹ thiện nguyện (.+)$/i,
-    en: (m) => 'Charity fund of ' + m[1],
-    zh: (m) => m[1] + ' 公益基金',
+    regex: /^Google Maps chi tiết - (.+)$/i,
+    en: (m) => 'Detailed Google Maps - ' + m[1],
+    zh: (m) => '详细 Google 地图 - ' + m[1],
   },
   {
-    regex: /^Chiến dịch: (.+)$/i,
+    regex: /^Đang chọn:\s*(.+)$/i,
+    en: (m) => 'Selected: ' + m[1],
+    zh: (m) => '当前选中：' + m[1],
+  },
+  {
+    regex: /^Chiến dịch gây quỹ\s*\((\d+)\)$/i,
+    en: (m) => 'Fundraising Campaigns (' + m[1] + ')',
+    zh: (m) => '募捐公益项目 (' + m[1] + ')',
+  },
+  {
+    regex: /^Thời khóa biểu câu lạc bộ\s*\((\d+)\)$/i,
+    en: (m) => 'Club Schedule (' + m[1] + ')',
+    zh: (m) => '社团日程表 (' + m[1] + ')',
+  },
+  {
+    regex: /^Bảng tin CLB\s*\((\d+)\)$/i,
+    en: (m) => 'Club Feed (' + m[1] + ')',
+    zh: (m) => '社团动态 (' + m[1] + ')',
+  },
+  {
+    regex: /^Quản lý Task\s*\((\d+)\)$/i,
+    en: (m) => 'Task Manager (' + m[1] + ')',
+    zh: (m) => '任务管理 (' + m[1] + ')',
+  },
+  {
+    regex: /^Tất cả\s*\((\d+)\)$/i,
+    en: (m) => 'All (' + m[1] + ')',
+    zh: (m) => '全部 (' + m[1] + ')',
+  },
+  {
+    regex: /^Đã diễn ra\s*\((\d+)\)$/i,
+    en: (m) => 'Completed (' + m[1] + ')',
+    zh: (m) => '已结束 (' + m[1] + ')',
+  },
+  {
+    regex: /^Đã nghiệm thu\s*\((\d+)\)$/i,
+    en: (m) => 'Verified (' + m[1] + ')',
+    zh: (m) => '已验收 (' + m[1] + ')',
+  },
+  {
+    regex: /^Tất cả dấu chỉ\s*\((\d+)\)$/i,
+    en: (m) => 'All Pins (' + m[1] + ')',
+    zh: (m) => '全部标记 (' + m[1] + ')',
+  },
+  {
+    regex: /^Chiến dịch đã đi\s*\((\d+)\)$/i,
+    en: (m) => 'Campaigns (' + m[1] + ')',
+    zh: (m) => '公益项目 (' + m[1] + ')',
+  },
+  {
+    regex: /^Điểm tiếp nhận\s*\((\d+)\)$/i,
+    en: (m) => 'Drop-off Hubs (' + m[1] + ')',
+    zh: (m) => '接收点 (' + m[1] + ')',
+  },
+  {
+    regex: /^Hoạt động\s*\((\d+)\)$/i,
+    en: (m) => 'Events (' + m[1] + ')',
+    zh: (m) => '活动 (' + m[1] + ')',
+  },
+  {
+    regex: /^\((\d+)\s+ảnh\)$/i,
+    en: (m) => '(' + m[1] + ' photos)',
+    zh: (m) => '(' + m[1] + ' 张图片)',
+  },
+  {
+    regex: /^(\d+)\s+chiến dịch đang mở$/i,
+    en: (m) => m[1] + ' active campaigns',
+    zh: (m) => m[1] + ' 个进行中项目',
+  },
+  {
+    regex: /^(\d+)\s+giao dịch công khai$/i,
+    en: (m) => m[1] + ' public transactions',
+    zh: (m) => m[1] + ' 笔公开交易',
+  },
+  {
+    regex: /^(\d+)\s+thành viên\s*•\s*(\d+)\s+ban$/i,
+    en: (m) => m[1] + ' members • ' + m[2] + ' departments',
+    zh: (m) => m[1] + ' 名成员 • ' + m[2] + ' 个部门',
+  },
+  {
+    regex: /^Còn\s+(\d+)\s+ngày$/i,
+    en: (m) => m[1] + ' days left',
+    zh: (m) => '剩余 ' + m[1] + ' 天',
+  },
+  {
+    regex: /^(\d+)\s+lượt ủng hộ$/i,
+    en: (m) => m[1] + ' supporters',
+    zh: (m) => m[1] + ' 人次支持',
+  },
+  {
+    regex: /^Ủng hộ\s+(.+)$/i,
+    en: (m) => 'Support ' + m[1],
+    zh: (m) => '支持 ' + m[1],
+  },
+  {
+    regex: /^Chiến dịch:\s*(.+)$/i,
     en: (m) => 'Campaign: ' + m[1],
     zh: (m) => '项目：' + m[1],
   },
   {
-    regex: /^Thành viên tích cực thuộc ban (.+?) của Câu lạc bộ Thiện nguyện IGNISIA PTNK (.+)\.$/i,
-    en: (m) => 'Active member of the ' + m[1] + ' department of the IGNISIA PTNK Charity Club ' + m[2] + '.',
-    zh: (m) => 'IGNISIA PTNK 公益社团 ' + m[2] + ' ' + m[1] + ' 部门的积极成员。',
+    regex: /^Thư cảm ơn từ\s+(.+)$/i,
+    en: (m) => 'Thank-You Letter from ' + m[1],
+    zh: (m) => '来自 ' + m[1] + ' 的感谢信',
   },
   {
-    regex: /^Google Maps chi tiết - (.+)$/i,
-    en: (m) => 'Google Maps details - ' + m[1],
-    zh: (m) => 'Google 地图详情 - ' + m[1],
+    regex: /^Hành trình sẻ chia cùng\s+(.+)$/i,
+    en: (m) => 'Sharing Journey with ' + m[1],
+    zh: (m) => '与 ' + m[1] + ' 同行的公益旅程',
+  },
+  {
+    regex: /^Ảnh bìa Câu lạc bộ Thiện nguyện\s+(.+)$/i,
+    en: (m) => m[1] + ' Charity Club Cover Photo',
+    zh: (m) => m[1] + ' 学生公益社团封面图',
+  },
+  {
+    regex: /^Ảnh bìa\s+(.+)$/i,
+    en: (m) => 'Cover Photo of ' + m[1],
+    zh: (m) => m[1] + ' 封面图',
+  },
+  {
+    regex: /^Ảnh đại diện\s+(.+)$/i,
+    en: (m) => 'Avatar of ' + m[1],
+    zh: (m) => m[1] + ' 头像',
+  },
+  {
+    regex: /^Sứ mệnh\s+(.+)$/i,
+    en: (m) => 'Mission — ' + m[1],
+    zh: (m) => m[1] + ' 使命',
+  },
+  {
+    regex: /^Quỹ Thiện nguyện\s+(.+)$/i,
+    en: (m) => m[1] + ' Charity Fund',
+    zh: (m) => m[1] + ' 公益基金',
+  },
+  {
+    regex: /^Đội ngũ nhân sự\s+(.+?)\s+hoạt động chuyên nghiệp qua 8 ban chuyên môn trực thuộc CLB\.$/i,
+    en: (m) => 'Our ' + m[1] + ' team operates professionally across 8 specialized departments.',
+    zh: (m) => m[1] + ' 团队通过社团下属的 8 个专业部门高效运作。',
+  },
+  {
+    regex: /^Thành viên tích cực thuộc ban\s+(.+?)\s+của Câu lạc bộ Thiện nguyện IGNISIA PTNK\s+(.+)\.$/i,
+    en: (m) => 'Active member of ' + m[1] + ' at IGNISIA PTNK Charity Club (' + m[2] + ').',
+    zh: (m) => 'IGNISIA PTNK 学生公益社团 (' + m[2] + ') ' + m[1] + ' 活跃成员。',
+  },
+  {
+    regex: /^Đồng hành cùng các chiến dịch gây quỹ và hoạt động cộng đồng của IGNISIA PTNK\s+(.+)\.$/i,
+    en: (m) =>
+      'Contributing to fundraising campaigns and community activities of IGNISIA PTNK (' +
+      m[1] +
+      ').',
+    zh: (m) => '积极参与 IGNISIA PTNK (' + m[1] + ') 的募捐项目与社区公益活动。',
+  },
+  {
+    regex: /^Hình ảnh nghiệm thu #(\d+)\s*[:—]\s*(.+)$/i,
+    en: (m) => 'Completion photo #' + m[1] + ': ' + m[2],
+    zh: (m) => '验收照片 #' + m[1] + '：' + m[2],
+  },
+  {
+    regex: /^Ảnh nghiệm thu\s*#?(\d+)$/i,
+    en: (m) => 'Verification Photo #' + m[1],
+    zh: (m) => '验收照片 #' + m[1],
+  },
+  {
+    regex: /^Tài liệu #(\d+)$/i,
+    en: (m) => 'Document #' + m[1],
+    zh: (m) => '文档 #' + m[1],
+  },
+  {
+    regex: /^Bài đăng & Hình ảnh IGNISIA #(\d+)$/i,
+    en: (m) => 'IGNISIA Post & Photo #' + m[1],
+    zh: (m) => 'IGNISIA 动态与图片 #' + m[1],
+  },
+  {
+    regex: /^Thước phim Facebook IGNISIA #(\d+)$/i,
+    en: (m) => 'IGNISIA Facebook Reel #' + m[1],
+    zh: (m) => 'IGNISIA Facebook 短视频 #' + m[1],
+  },
+  {
+    regex: /^Đầu việc nhỏ\s+(\d+)\.\.\.$/i,
+    en: (m) => 'Subtask ' + m[1] + '...',
+    zh: (m) => '子任务 ' + m[1] + '...',
+  },
+  {
+    regex: /^Mục \/ Quyền lợi\s+(\d+)\.\.\.$/i,
+    en: (m) => 'Item / Perk ' + m[1] + '...',
+    zh: (m) => '项目 / 权益 ' + m[1] + '...',
+  },
+  {
+    regex: /^Thành viên ban\s+(.+)$/i,
+    en: (m) => 'Member of ' + translateTextString(m[1], 'en'),
+    zh: (m) => translateTextString(m[1], 'zh') + ' 成员',
+  },
+  {
+    regex: /^Phân ban của bạn:\s*(.+)$/i,
+    en: (m) => 'Your Department: ' + translateTextString(m[1], 'en'),
+    zh: (m) => '您的所属部门：' + translateTextString(m[1], 'zh'),
+  },
+  {
+    regex: /^Phạm vi truy cập:\s*Ban Điều Hành \(BOD\) & Thành viên Ban\s+(.+)$/i,
+    en: (m) => 'Access Scope: BOD & ' + m[1] + ' Dept. Members',
+    zh: (m) => '访问范围：理事会 (BOD) 与 ' + m[1] + ' 部门成员',
+  },
+  {
+    regex: /^Quyền Quản lý\s*•\s*(.+)$/i,
+    en: (m) => 'Manager Access • ' + translateTextString(m[1], 'en'),
+    zh: (m) => '管理员权限 • ' + translateTextString(m[1], 'zh'),
+  },
+  {
+    regex: /^Thành viên CLB\s*•\s*(.+)$/i,
+    en: (m) => 'Club Member • ' + translateTextString(m[1], 'en'),
+    zh: (m) => '社团成员 • ' + translateTextString(m[1], 'zh'),
+  },
+  {
+    regex: /^Thành viên\s*•\s*(.+)$/i,
+    en: (m) => 'Member • ' + translateTextString(m[1], 'en'),
+    zh: (m) => '成员 • ' + translateTextString(m[1], 'zh'),
+  },
+  {
+    regex: /^(.+?)\s+ơi, bạn đang nghĩ gì thế\?$/i,
+    en: (m) => "What's on your mind, " + m[1] + '?',
+    zh: (m) => m[1] + '，你现在在想什么？',
+  },
+  {
+    regex: /^Hoạt động\s*•\s*(.+)$/i,
+    en: (m) => 'Event • ' + translateTextString(m[1], 'en'),
+    zh: (m) => '活动 • ' + translateTextString(m[1], 'zh'),
+  },
+  {
+    regex: /^Câu chuyện về\s+(.+)$/i,
+    en: (m) => 'The story of ' + m[1],
+    zh: (m) => m[1] + ' 的故事',
+  },
+  {
+    regex: /^Nhân sự\s+(.+?)\s+chia thành 8 ban: Executive, Web Developer, HR-ER, Content, Logs, Design, Photography và PR\.$/i,
+    en: (m) =>
+      'The ' + m[1] + ' team is split into 8 departments: Executive, Web Developer, HR-ER, Content, Logs, Design, Photography and PR.',
+    zh: (m) =>
+      m[1] + ' 团队分为 8 个部门：Executive、Web Developer、HR-ER、Content、Logs、Design、Photography 和 PR。',
+  },
+  {
+    regex: /^Tài khoản của bạn hiện thuộc ban\s+(.+?)\.\s*Vui lòng chọn đúng mục INS \| PHÂN BAN \|\s*(.+?)\s+ở thanh phía trên\.$/i,
+    en: (m) =>
+      'Your account currently belongs to the ' + m[1] + ' department. Please choose the INS | PHÂN BAN | ' + m[2] + ' item in the bar above.',
+    zh: (m) => '您的账号目前属于 ' + m[1] + ' 部门。请在上方栏中选择 INS | PHÂN BAN | ' + m[2] + ' 项目。',
+  },
+  {
+    regex: /^(.+?)\s+ơi, bạn đang nghĩ gì thế\? Chia sẻ hoạt động cùng CLB nhé\.\.\.$/i,
+    en: (m) => m[1] + ', what’s on your mind? Share what you’re up to with the club...',
+    zh: (m) => m[1] + '，你在想什么？和社团分享一下近况吧……',
+  },
+  {
+    regex: /^Chưa ghi nhận giao dịch chuyển khoản chứa mã\s+(.+?)\s+trên bảng sao kê tự động\. Hãy là người đầu tiên đồng hành cùng hoạt động!$/i,
+    en: (m) =>
+      'No transfer containing the code ' + m[1] + ' has been recorded on the automatic statement yet. Be the first to join this activity!',
+    zh: (m) => '自动收支明细中还没有包含代码 ' + m[1] + ' 的转账。成为第一个加入这项活动的人吧！',
+  },
+  {
+    regex: /^Hoạt động đã tổng kết\. Không ghi nhận giao dịch mới chứa mã\s+(.+?)\s+trên bảng sao kê tự động\.$/i,
+    en: (m) =>
+      'This activity has been wrapped up. No new transactions containing the code ' + m[1] + ' are recorded on the automatic statement.',
+    zh: (m) => '该活动已总结完毕。自动收支明细中不再记录包含代码 ' + m[1] + ' 的新交易。',
+  },
+  {
+    regex: /^(.+?)\s+\(bấm để xem chi tiết chiến dịch\)$/i,
+    en: (m) => m[1] + ' (click to view campaign details)',
+    zh: (m) => m[1] + '（点击查看项目详情）',
+  },
+  {
+    regex: /^Hoạt động do\s+(.+?)\s+tổ chức tại\s+(.+?)\.$/i,
+    en: (m) =>
+      'Activity organized by ' +
+      (/^toàn clb$/i.test(m[1]) ? 'the whole club' : translateTextString(m[1], 'en')) +
+      ' at ' +
+      m[2] +
+      '.',
+    zh: (m) => '该活动由' + translateTextString(m[1], 'zh') + '在 ' + m[2] + ' 举办。',
+  },
+  {
+    regex: /^Điểm triển khai chiến dịch\s+(.+?)\s+\((.+?)\)\.$/i,
+    en: (m) => 'Campaign site: ' + m[1] + ' (' + m[2] + ').',
+    zh: (m) => '项目地点：' + m[1] + '（' + m[2] + '）。',
+  },
+  {
+    regex: /^Chứng từ\s+(.+)$/i,
+    en: (m) => 'Receipt ' + m[1],
+    zh: (m) => '凭证 ' + m[1],
+  },
+  {
+    regex: /^Đang mở\s*\((\d+)\)$/i,
+    en: (m) => 'Open (' + m[1] + ')',
+    zh: (m) => '进行中 (' + m[1] + ')',
+  },
+  {
+    regex: /^Đang gây quỹ\s*\((\d+)\)$/i,
+    en: (m) => 'Fundraising (' + m[1] + ')',
+    zh: (m) => '筹款中 (' + m[1] + ')',
+  },
+  {
+    regex: /^Thêm\s+(.+)$/i,
+    en: (m) => 'Add ' + m[1],
+    zh: (m) => '添加 ' + m[1],
   },
 ];
 
@@ -2701,8 +3556,17 @@ function syncDocumentTitle(targetLang) {
 function shouldSkipElement(el) {
   if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
   const tag = el.tagName;
-  if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE' || tag === 'PRE') return true;
-  return Boolean(el.closest('[data-no-translate="true"]'));
+  if (
+    tag === 'SCRIPT' ||
+    tag === 'STYLE' ||
+    tag === 'CODE' ||
+    tag === 'PRE' ||
+    tag === 'TEXTAREA' ||
+    tag === 'NOSCRIPT'
+  ) {
+    return true;
+  }
+  return Boolean(el.closest('[data-no-translate="true"], [translate="no"]'));
 }
 
 function processTextNode(node, targetLang) {
@@ -2897,6 +3761,18 @@ export function LanguageProvider({ children }) {
   }, [lang]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+}
+
+/** Dịch ngay một câu theo ngôn ngữ đang chọn. Dùng cho alert/confirm, nơi bộ quan sát DOM không với tới. */
+export function translateNow(text) {
+  let current = 'vi';
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'en' || saved === 'zh') current = saved;
+  } catch {
+    // ignore
+  }
+  return current === 'vi' ? text : translateTextString(String(text ?? ''), current);
 }
 
 export function useLanguage() {

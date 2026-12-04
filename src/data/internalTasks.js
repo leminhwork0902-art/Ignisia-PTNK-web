@@ -31,7 +31,7 @@ export const INITIAL_INTERNAL_TASKS = [
     id: 'task-2',
     title: 'Kiểm tra đồng bộ sao kê VietQR & chứng từ Google Sheets',
     description:
-      'Đảm bảo mọi giao dịch thử nghiệm hiển thị chính xác mã cú pháp và link hóa đơn trên mục Sao kê công khai.',
+      'Đảm bảo mọi giao dịch thử nghiệm hiển thị chính xác mã cú pháp và link hóa đơn trên mục Sao kê.',
     department: 'WEB DEVELOPER',
     assigneeName: 'Lê Minh & Huỳnh Ngọc Uy',
     assigneeEmail: '',

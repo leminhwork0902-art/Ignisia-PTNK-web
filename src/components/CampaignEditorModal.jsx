@@ -20,12 +20,15 @@ import {
   PieChart,
   Plus,
   Save,
+  Sparkles,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl, uploadImageToCloudinary } from '../lib/cloudinary';
+import { getDaysLeftFromEndDate, isValidIsoDate } from '../lib/time';
+import { useEscapeKey } from '../lib/useEscapeKey';
 
 const BLOCK_TYPES = [
   { type: 'heading', label: 'Tiêu đề mục', icon: Heading2 },
@@ -89,6 +92,7 @@ const EMPTY_FORM = {
   raised: '0',
   supporters: '0',
   daysLeft: '30',
+  endDate: '',
   image: CLUB_CONFIG.banner,
   summary: '',
   storyTitle: '',
@@ -100,6 +104,7 @@ const EMPTY_FORM = {
 };
 
 export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, onSave }) {
+  useEscapeKey(onClose);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editorTab, setEditorTab] = useState('basic'); // 'basic' | 'story' | 'plan' | 'report'
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -145,6 +150,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
         raised: String(initialCampaign.raised || '0'),
         supporters: String(initialCampaign.supporters || '0'),
         daysLeft: ended ? '0' : String(initialCampaign.daysLeft || '30'),
+        endDate: ended ? '' : initialCampaign.endDate || '',
         contentBlocks: Array.isArray(initialCampaign.contentBlocks)
           ? initialCampaign.contentBlocks
           : [],
@@ -467,7 +473,13 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
         }
       : null;
 
-    const finalDaysLeft = form.isCompleted ? 0 : Math.max(1, Number(form.daysLeft) || 15);
+    // Có ngày kết thúc thì số ngày còn lại tính theo giờ Việt Nam. Chiến dịch đã đánh dấu "đã diễn ra" thì bỏ ngày kết thúc.
+    const finalEndDate = !form.isCompleted && isValidIsoDate(form.endDate) ? form.endDate : '';
+    const finalDaysLeft = form.isCompleted
+      ? 0
+      : finalEndDate
+        ? getDaysLeftFromEndDate(finalEndDate)
+        : Math.max(1, Number(form.daysLeft) || 15);
 
     onSave({
       id: initialCampaign?.id || `camp-${Date.now()}`,
@@ -482,6 +494,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
       raised: Math.max(0, Number(form.raised) || 0),
       supporters: Math.max(0, Number(form.supporters) || 0),
       daysLeft: finalDaysLeft,
+      endDate: finalEndDate,
       image: form.image.trim() || CLUB_CONFIG.banner,
       summary: form.summary.trim(),
       storyTitle: form.storyTitle.trim(),
@@ -496,7 +509,12 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-      <div className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white p-6 shadow-pop sm:p-7">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Hộp thoại chỉnh sửa chiến dịch"
+        className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-7"
+      >
         <button
           onClick={onClose}
           className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
@@ -505,34 +523,35 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
           <X className="h-5 w-5" />
         </button>
 
-        <h3 className="text-xl font-bold text-slate-900">
+        <h3 className="text-xl font-extrabold text-slate-900">
           {initialCampaign
             ? 'Chỉnh sửa chiến dịch / Workshop / Merch'
             : 'Tạo Dự án / Workshop / Merch mới'}
         </h3>
         <p className="mt-1 text-xs text-slate-500">
-          Ảnh được lưu trữ tối ưu qua Cloudinary CDN để tải cực nhanh và tiết kiệm dung lượng hệ thống.
+          Ảnh được lưu trên Cloudinary, tải nhanh hơn và không làm nặng website.
         </p>
 
         {/* 4 Tabs điều hướng biểu mẫu */}
-        <div className="mt-4 flex flex-wrap gap-2 rounded-lg bg-slate-100 p-1.5 text-xs font-bold">
+        <div className="mt-4 flex flex-wrap gap-2 rounded-2xl bg-slate-100 p-1.5 text-xs font-bold">
           <button
             type="button"
             onClick={() => setEditorTab('basic')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 transition ${
               editorTab === 'basic'
-                ? 'bg-white text-ember'
+                ? 'bg-white text-[#FF6B2C] shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
+            <Sparkles className="h-3.5 w-3.5" />
             <span>1. Thông tin &amp; Mục tiêu</span>
           </button>
           <button
             type="button"
             onClick={() => setEditorTab('story')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 transition ${
               editorTab === 'story'
-                ? 'bg-white text-ember'
+                ? 'bg-white text-[#FF6B2C] shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -545,9 +564,9 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
           <button
             type="button"
             onClick={() => setEditorTab('plan')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 transition ${
               editorTab === 'plan'
-                ? 'bg-white text-ember'
+                ? 'bg-white text-[#FF6B2C] shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -559,10 +578,10 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
           <button
             type="button"
             onClick={() => setEditorTab('report')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 transition ${
               editorTab === 'report'
-                ? 'bg-moss-600 text-white'
-                : 'text-moss-700 hover:bg-moss-50'
+                ? 'bg-emerald-600 text-white shadow-2xs'
+                : 'text-emerald-700 hover:bg-emerald-50'
             }`}
           >
             <FileCheck2 className="h-3.5 w-3.5" />
@@ -579,7 +598,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
           {/* TAB 1: THÔNG TIN CƠ BẢN */}
           {editorTab === 'basic' && (
             <div className="space-y-4">
-              <div className="grid gap-4 rounded-lg border border-ember-100 bg-ember-50/40 p-3.5 sm:grid-cols-2">
+              <div className="grid gap-4 rounded-2xl border border-orange-100 bg-orange-50/40 p-3.5 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-bold text-slate-700">
                     Hiển thị ở thẻ *
@@ -597,7 +616,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                             : 'Trẻ em & Giáo dục',
                       }));
                     }}
-                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-ember"
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                   >
                     <option value="project">Dự án gây quỹ thiện nguyện</option>
                     <option value="merch_workshop">Ấn phẩm &amp; Workshop gây quỹ</option>
@@ -616,9 +635,10 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                         ...prev,
                         isCompleted: completed,
                         daysLeft: completed ? '0' : prev.daysLeft === '0' ? '30' : prev.daysLeft,
+                        endDate: completed ? '' : prev.endDate,
                       }));
                     }}
-                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-ember"
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                   >
                     <option value="active">Đang mở / Đang gây quỹ (Mở nút VietQR)</option>
                     <option value="completed">Đã diễn ra (Khóa nút chuyển khoản)</option>
@@ -636,7 +656,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   placeholder="VD: Xuân Yêu Thương 2026 / Workshop Làm Nến Thơm..."
-                  className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2.5 outline-none focus:border-ember"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-[#FF6B2C]"
                 />
               </div>
 
@@ -649,7 +669,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     value={form.code}
                     onChange={(e) => setForm({ ...form, code: e.target.value })}
                     placeholder="VD: XUANYT2026"
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 font-mono uppercase outline-none focus:border-ember"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 font-mono uppercase outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
                 <div>
@@ -659,7 +679,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
                     placeholder="Trẻ em & Giáo dục / Workshop / Ấn phẩm gây quỹ"
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
                 <div>
@@ -671,7 +691,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     value={form.location}
                     onChange={(e) => setForm({ ...form, location: e.target.value })}
                     placeholder="VD: TP. Hồ Chí Minh"
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
               </div>
@@ -686,7 +706,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     value={form.recipientOrg}
                     onChange={(e) => setForm({ ...form, recipientOrg: e.target.value })}
                     placeholder="VD: Mái ấm Thiện Duyên / Quỹ Thiện nguyện IGNISIA PTNK"
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
                 <div>
@@ -700,7 +720,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                       value={form.registrationUrl}
                       onChange={(e) => setForm({ ...form, registrationUrl: e.target.value })}
                       placeholder="https://forms.gle/..."
-                      className="w-full rounded-md border border-slate-200 py-2 pl-8 pr-3 text-xs outline-none focus:border-ember"
+                      className="w-full rounded-xl border border-slate-200 py-2 pl-8 pr-3 text-xs outline-none focus:border-[#FF6B2C]"
                     />
                   </div>
                 </div>
@@ -716,7 +736,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     value={form.goal}
                     onChange={(e) => setForm({ ...form, goal: e.target.value })}
                     placeholder="20000000"
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
                 <div>
@@ -726,7 +746,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     min="0"
                     value={form.raised}
                     onChange={(e) => setForm({ ...form, raised: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
                 <div>
@@ -736,7 +756,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     min="0"
                     value={form.supporters}
                     onChange={(e) => setForm({ ...form, supporters: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
                 <div>
@@ -744,11 +764,33 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                   <input
                     type="number"
                     min="0"
-                    disabled={form.isCompleted}
-                    value={form.isCompleted ? '0' : form.daysLeft}
+                    disabled={form.isCompleted || isValidIsoDate(form.endDate)}
+                    value={
+                      form.isCompleted
+                        ? '0'
+                        : isValidIsoDate(form.endDate)
+                          ? String(getDaysLeftFromEndDate(form.endDate))
+                          : form.daysLeft
+                    }
                     onChange={(e) => setForm({ ...form, daysLeft: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember disabled:bg-slate-100"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C] disabled:bg-slate-100"
                   />
+                </div>
+                <div>
+                  <label htmlFor="campaign-end-date" className="block text-xs font-bold text-slate-600">
+                    Ngày kết thúc
+                  </label>
+                  <input
+                    id="campaign-end-date"
+                    type="date"
+                    disabled={form.isCompleted}
+                    value={form.isCompleted ? '' : form.endDate}
+                    onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C] disabled:bg-slate-100"
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Không bắt buộc. Nếu điền, số ngày còn lại tự tính theo giờ Việt Nam.
+                  </p>
                 </div>
               </div>
 
@@ -762,21 +804,21 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     value={form.image}
                     onChange={(e) => setForm({ ...form, image: e.target.value })}
                     placeholder="https://res.cloudinary.com/... hoặc /images/banner-ignisia.jpg"
-                    className="flex-1 rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                    className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                   <label
-                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 ${
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 ${
                       uploadingImage ? 'pointer-events-none opacity-60' : ''
                     }`}
                   >
                     {uploadingImage ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin text-ember" />
+                        <Loader2 className="h-4 w-4 animate-spin text-[#FF6B2C]" />
                         <span>Đang tải Cloudinary...</span>
                       </>
                     ) : (
                       <>
-                        <ImagePlus className="h-4 w-4 text-ember" />
+                        <ImagePlus className="h-4 w-4 text-[#FF6B2C]" />
                         <span>Tải ảnh lên Cloudinary</span>
                       </>
                     )}
@@ -791,14 +833,14 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                 </div>
 
                 {uploadError && (
-                  <div className="mt-2 flex items-start gap-1.5 rounded-md border border-wine-200 bg-wine-50 p-2.5 text-xs text-wine-700">
-                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-wine-500" />
+                  <div className="mt-2 flex items-start gap-1.5 rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500" />
                     <span>{uploadError}</span>
                   </div>
                 )}
 
                 {form.image && (
-                  <div className="mt-2.5 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                  <div className="mt-2.5 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
                     <img
                       src={optimizeCloudinaryUrl(form.image, 'f_auto,q_auto,w_800')}
                       alt="Xem trước ảnh bìa"
@@ -817,7 +859,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                   value={form.summary}
                   onChange={(e) => setForm({ ...form, summary: e.target.value })}
                   placeholder="1–2 câu tóm tắt ngắn gọn về đối tượng thụ hưởng và mục đích hoạt động..."
-                  className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 outline-none focus:border-ember"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C]"
                 />
               </div>
             </div>
@@ -836,7 +878,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     value={form.storyTitle}
                     onChange={(e) => setForm({ ...form, storyTitle: e.target.value })}
                     placeholder="VD: Góp từng ngọn lửa nhỏ sưởi ấm mùa xuân vùng cao"
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2.5 outline-none focus:border-ember"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
                 <div>
@@ -848,13 +890,13 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     value={form.storyContent}
                     onChange={(e) => setForm({ ...form, storyContent: e.target.value })}
                     placeholder="Viết bài giới thiệu đầy đủ về hoàn cảnh nhân vật/địa điểm, thông tin workshop/merch, kế hoạch trao quà và cam kết minh bạch..."
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2.5 leading-relaxed outline-none focus:border-ember"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 leading-relaxed outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
 
                 {/* Thanh công cụ + ngang cho màn hình nhỏ */}
-                <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2.5 sm:hidden">
-                  <span className="px-1 text-[11px] font-bold text-slate-500">+ Thêm khối:</span>
+                <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-2.5 sm:hidden">
+                  <span className="px-1 text-[11px] font-extrabold text-slate-500">+ Thêm khối:</span>
                   {BLOCK_TYPES.map((bt) => {
                     const Icon = bt.icon;
                     return (
@@ -862,9 +904,9 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                         key={bt.type}
                         type="button"
                         onClick={() => addBlock(bt.type)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:border-ember hover:text-ember"
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
                       >
-                        <Icon className="h-3.5 w-3.5 text-ember" />
+                        <Icon className="h-3.5 w-3.5 text-[#FF6B2C]" />
                         <span>{bt.label}</span>
                       </button>
                     );
@@ -872,8 +914,8 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                 </div>
 
                 {uploadError && (
-                  <div className="flex items-start gap-1.5 rounded-md border border-wine-200 bg-wine-50 p-2.5 text-xs text-wine-700">
-                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-wine-500" />
+                  <div className="flex items-start gap-1.5 rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500" />
                     <span>{uploadError}</span>
                   </div>
                 )}
@@ -881,10 +923,10 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                 {form.contentBlocks.map((block, index) => (
                   <div
                     key={block.id}
-                    className="rounded-lg border border-slate-200 border-l-4 border-l-ember bg-slate-50/60 p-4"
+                    className="rounded-2xl border border-slate-200 border-l-4 border-l-[#FF6B2C] bg-slate-50/60 p-4"
                   >
                     <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-slate-200/70 pb-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-ember">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF6B2C]">
                         Khối #{index + 1} •{' '}
                         {BLOCK_TYPES.find((b) => b.type === block.type)?.label || 'Nội dung'}
                       </span>
@@ -910,7 +952,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                         <button
                           type="button"
                           onClick={() => duplicateBlock(index)}
-                          className="rounded-lg p-1 text-slate-500 hover:bg-white hover:text-ember"
+                          className="rounded-lg p-1 text-slate-500 hover:bg-white hover:text-[#FF6B2C]"
                           title="Nhân bản khối"
                         >
                           <Copy className="h-3.5 w-3.5" />
@@ -918,7 +960,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                         <button
                           type="button"
                           onClick={() => removeBlock(block.id)}
-                          className="rounded-lg p-1 text-slate-500 hover:bg-wine-50 hover:text-wine-600"
+                          className="rounded-lg p-1 text-slate-500 hover:bg-red-50 hover:text-red-600"
                           title="Xóa khối"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -932,7 +974,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                         value={block.text || ''}
                         onChange={(e) => updateBlock(block.id, { text: e.target.value })}
                         placeholder="Nhập tiêu đề mục (VD: Thông tin set ấn phẩm / Thể lệ Workshop)..."
-                        className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-ember"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold outline-none focus:border-[#FF6B2C]"
                       />
                     )}
 
@@ -943,14 +985,14 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                           value={block.title || ''}
                           onChange={(e) => updateBlock(block.id, { title: e.target.value })}
                           placeholder="Tiêu đề đoạn (tùy chọn)..."
-                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                         />
                         <textarea
                           rows={3}
                           value={block.text || ''}
                           onChange={(e) => updateBlock(block.id, { text: e.target.value })}
                           placeholder="Nhập nội dung chi tiết..."
-                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-ember"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                         />
                       </div>
                     )}
@@ -963,9 +1005,9 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                             value={block.url || ''}
                             onChange={(e) => updateBlock(block.id, { url: e.target.value })}
                             placeholder="Dán link ảnh hoặc bấm Tải ảnh..."
-                            className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-ember"
+                            className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                           />
-                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-ember-200 bg-ember-50 px-3 py-1.5 text-xs font-bold text-ember hover:bg-ember-100">
+                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-bold text-[#FF6B2C] hover:bg-orange-100">
                             {uploadingBlockId === block.id ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
@@ -988,7 +1030,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                           value={block.caption || ''}
                           onChange={(e) => updateBlock(block.id, { caption: e.target.value })}
                           placeholder="Chú thích ảnh (tùy chọn)..."
-                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-ember"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                         />
                       </div>
                     )}
@@ -1000,7 +1042,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                           value={block.title || ''}
                           onChange={(e) => updateBlock(block.id, { title: e.target.value })}
                           placeholder="Tiêu đề danh sách..."
-                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                         />
                         {(block.items || []).map((item, idx) => (
                           <div key={idx} className="flex items-center gap-2">
@@ -1014,7 +1056,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                                 updateBlock(block.id, { items: next });
                               }}
                               placeholder={`Mục / Quyền lợi ${idx + 1}...`}
-                              className="flex-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-ember"
+                              className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                             />
                             <button
                               type="button"
@@ -1022,7 +1064,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                                 const next = (block.items || []).filter((_, i) => i !== idx);
                                 updateBlock(block.id, { items: next.length ? next : [''] });
                               }}
-                              className="p-1 text-slate-400 hover:text-wine-500"
+                              className="p-1 text-slate-400 hover:text-red-500"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
@@ -1033,7 +1075,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                           onClick={() =>
                             updateBlock(block.id, { items: [...(block.items || []), ''] })
                           }
-                          className="inline-flex items-center gap-1 text-xs font-bold text-ember hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#FF6B2C] hover:underline"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           <span>Thêm dòng</span>
@@ -1048,7 +1090,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                           value={block.title || ''}
                           onChange={(e) => updateBlock(block.id, { title: e.target.value })}
                           placeholder="Tiêu đề lộ trình..."
-                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                         />
                         {(block.rows || []).map((row, idx) => (
                           <div key={idx} className="grid grid-cols-12 gap-2">
@@ -1061,7 +1103,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                                 updateBlock(block.id, { rows: next });
                               }}
                               placeholder="Thời gian"
-                              className="col-span-4 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                              className="col-span-4 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                             />
                             <input
                               type="text"
@@ -1072,7 +1114,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                                 updateBlock(block.id, { rows: next });
                               }}
                               placeholder="Nội dung diễn ra..."
-                              className="col-span-7 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-ember"
+                              className="col-span-7 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                             />
                             <button
                               type="button"
@@ -1082,7 +1124,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                                   rows: next.length ? next : [{ time: '', activity: '' }],
                                 });
                               }}
-                              className="col-span-1 flex items-center justify-center text-slate-400 hover:text-wine-500"
+                              className="col-span-1 flex items-center justify-center text-slate-400 hover:text-red-500"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
@@ -1095,7 +1137,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                               rows: [...(block.rows || []), { time: '', activity: '' }],
                             })
                           }
-                          className="inline-flex items-center gap-1 text-xs font-bold text-ember hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#FF6B2C] hover:underline"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           <span>Thêm mốc</span>
@@ -1110,7 +1152,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                           value={block.title || ''}
                           onChange={(e) => updateBlock(block.id, { title: e.target.value })}
                           placeholder="Tiêu đề bảng giá / gói ủng hộ..."
-                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                         />
                         {(block.rows || []).map((row, idx) => (
                           <div key={idx} className="grid grid-cols-12 gap-2">
@@ -1123,7 +1165,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                                 updateBlock(block.id, { rows: next });
                               }}
                               placeholder="Tên gói / Set ấn phẩm..."
-                              className="col-span-7 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-ember"
+                              className="col-span-7 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
                             />
                             <input
                               type="text"
@@ -1134,7 +1176,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                                 updateBlock(block.id, { rows: next });
                               }}
                               placeholder="Mức ủng hộ (VD: 55.000đ)"
-                              className="col-span-4 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold outline-none focus:border-ember"
+                              className="col-span-4 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C]"
                             />
                             <button
                               type="button"
@@ -1144,7 +1186,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                                   rows: next.length ? next : [{ item: '', amount: '' }],
                                 });
                               }}
-                              className="col-span-1 flex items-center justify-center text-slate-400 hover:text-wine-500"
+                              className="col-span-1 flex items-center justify-center text-slate-400 hover:text-red-500"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
@@ -1157,7 +1199,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                               rows: [...(block.rows || []), { item: '', amount: '' }],
                             })
                           }
-                          className="inline-flex items-center gap-1 text-xs font-bold text-ember hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#FF6B2C] hover:underline"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           <span>Thêm dòng</span>
@@ -1169,8 +1211,8 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
               </div>
 
               {/* Thanh công cụ + dọc bên phải */}
-              <div className="hidden w-14 shrink-0 flex-col items-center gap-2 self-start rounded-lg border border-slate-200 bg-slate-50 py-3 sm:flex">
-                <span className="text-[10px] font-bold uppercase text-slate-400">+ Khối</span>
+              <div className="hidden w-14 shrink-0 flex-col items-center gap-2 self-start rounded-2xl border border-slate-200 bg-slate-50 py-3 sm:flex">
+                <span className="text-[10px] font-extrabold uppercase text-slate-400">+ Khối</span>
                 {BLOCK_TYPES.map((bt) => {
                   const Icon = bt.icon;
                   return (
@@ -1179,7 +1221,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                       type="button"
                       onClick={() => addBlock(bt.type)}
                       title={`Thêm ${bt.label}`}
-                      className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:border-ember hover:bg-ember-50 hover:text-ember"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-2xs transition hover:border-[#FF6B2C] hover:bg-orange-50 hover:text-[#FF6B2C]"
                     >
                       <Icon className="h-4 w-4" />
                     </button>
@@ -1192,10 +1234,10 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
           {/* TAB 3: HOẠT ĐỘNG & CƠ CẤU KHOẢN CHI */}
           {editorTab === 'plan' && (
             <div className="space-y-6">
-              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-xs font-bold uppercase text-slate-800">
+                    <h4 className="text-xs font-extrabold uppercase text-slate-800">
                       Các mốc hoạt động &amp; Tiến trình
                     </h4>
                     <p className="text-[11px] text-slate-500">
@@ -1205,7 +1247,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                   <button
                     type="button"
                     onClick={addActivity}
-                    className="inline-flex items-center gap-1 rounded-md bg-white px-3 py-1.5 text-xs font-bold text-ember ring-1 ring-ember-200 hover:bg-ember-50"
+                    className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#FF6B2C] shadow-2xs ring-1 ring-orange-200 hover:bg-orange-50"
                   >
                     <CalendarPlus className="h-3.5 w-3.5" />
                     <span>Thêm mốc</span>
@@ -1221,33 +1263,33 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     form.activities.map((act, idx) => (
                       <div
                         key={idx}
-                        className="grid gap-2 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-12"
+                        className="grid gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-12"
                       >
                         <input
                           type="text"
                           value={act.date}
                           onChange={(e) => updateActivity(idx, 'date', e.target.value)}
                           placeholder="Ngày (VD: 15/12/2026)"
-                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-ember sm:col-span-3"
+                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-[#FF6B2C] sm:col-span-3"
                         />
                         <input
                           type="text"
                           value={act.title}
                           onChange={(e) => updateActivity(idx, 'title', e.target.value)}
                           placeholder="Tên hoạt động (VD: Khảo sát thực địa)"
-                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-ember sm:col-span-4"
+                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-[#FF6B2C] sm:col-span-4"
                         />
                         <input
                           type="text"
                           value={act.desc}
                           onChange={(e) => updateActivity(idx, 'desc', e.target.value)}
                           placeholder="Mô tả ngắn..."
-                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-ember sm:col-span-4"
+                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-[#FF6B2C] sm:col-span-4"
                         />
                         <button
                           type="button"
                           onClick={() => removeActivity(idx)}
-                          className="flex items-center justify-center rounded-lg text-slate-400 hover:bg-wine-50 hover:text-wine-600 sm:col-span-1"
+                          className="flex items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-span-1"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -1257,10 +1299,10 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-xs font-bold uppercase text-slate-800">
+                    <h4 className="text-xs font-extrabold uppercase text-slate-800">
                       Cơ cấu khoản chi dự kiến
                     </h4>
                     <p className="text-[11px] text-slate-500">
@@ -1270,7 +1312,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                   <button
                     type="button"
                     onClick={addExpenseItem}
-                    className="inline-flex items-center gap-1 rounded-md bg-white px-3 py-1.5 text-xs font-bold text-ember ring-1 ring-ember-200 hover:bg-ember-50"
+                    className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#FF6B2C] shadow-2xs ring-1 ring-orange-200 hover:bg-orange-50"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Thêm hạng mục</span>
@@ -1286,14 +1328,14 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     form.expenseBreakdown.map((item, idx) => (
                       <div
                         key={idx}
-                        className="grid gap-2 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-12"
+                        className="grid gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-12"
                       >
                         <input
                           type="text"
                           value={item.label}
                           onChange={(e) => updateExpenseItem(idx, 'label', e.target.value)}
                           placeholder="Tên hạng mục chi (VD: Quà tặng & Nhu yếu phẩm)"
-                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-ember sm:col-span-7"
+                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-[#FF6B2C] sm:col-span-7"
                         />
                         <input
                           type="number"
@@ -1301,12 +1343,12 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                           value={item.amount}
                           onChange={(e) => updateExpenseItem(idx, 'amount', e.target.value)}
                           placeholder="Số tiền (VNĐ)"
-                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-ember sm:col-span-4"
+                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-[#FF6B2C] sm:col-span-4"
                         />
                         <button
                           type="button"
                           onClick={() => removeExpenseItem(idx)}
-                          className="flex items-center justify-center rounded-lg text-slate-400 hover:bg-wine-50 hover:text-wine-600 sm:col-span-1"
+                          className="flex items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-span-1"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -1321,32 +1363,32 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
           {/* TAB 4: BÁO CÁO TỔNG KẾT & NGHIỆM THU SAU CHIẾN DỊCH (CHẶNG 3) */}
           {editorTab === 'report' && (
             <div className="space-y-5">
-              <div className="flex flex-col justify-between gap-3 rounded-lg border border-moss-200 bg-moss-50/70 p-4 sm:flex-row sm:items-center">
+              <div className="flex flex-col justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-moss-600" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
                   <div>
-                    <h4 className="text-xs font-bold uppercase text-moss-900">
+                    <h4 className="text-xs font-extrabold uppercase text-emerald-900">
                       Hồ sơ Nghiệm thu &amp; Minh bạch sau chiến dịch
                     </h4>
-                    <p className="mt-0.5 text-[11px] text-moss-800/80">
+                    <p className="mt-0.5 text-[11px] text-emerald-800/80">
                       Khi nhập thông tin tại đây, thẻ chiến dịch sẽ gắn huy hiệu &quot;Đã nghiệm thu&quot; và hiển thị trang Hồ sơ Nghiệm thu cho nhà tài trợ.
                     </p>
                   </div>
                 </div>
-                <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border border-moss-300 bg-white px-3 py-2 text-xs font-bold text-moss-800">
+                <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs font-extrabold text-emerald-800 shadow-2xs">
                   <input
                     type="checkbox"
                     checked={Boolean(form.postReport?.isVerified)}
                     onChange={(e) => updatePostReport({ isVerified: e.target.checked })}
-                    className="h-4 w-4 accent-moss-600"
+                    className="h-4 w-4 accent-emerald-600"
                   />
                   <span>Công khai hồ sơ nghiệm thu</span>
                 </label>
               </div>
 
               {uploadError && (
-                <div className="flex items-start gap-1.5 rounded-md border border-wine-200 bg-wine-50 p-2.5 text-xs text-wine-700">
-                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-wine-500" />
+                <div className="flex items-start gap-1.5 rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500" />
                   <span>{uploadError}</span>
                 </div>
               )}
@@ -1361,7 +1403,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     value={form.postReport?.completedDate || ''}
                     onChange={(e) => updatePostReport({ completedDate: e.target.value })}
                     placeholder="VD: 24/01/2026"
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-moss-500"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -1375,7 +1417,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                       updatePostReport({ thankYouLetterCaption: e.target.value })
                     }
                     placeholder="VD: Thư cảm ơn từ Mái ấm Thiện Duyên"
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-moss-500"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -1389,23 +1431,23 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                   value={form.postReport?.summary || ''}
                   onChange={(e) => updatePostReport({ summary: e.target.value })}
                   placeholder="Tóm tắt hành trình trao quà, số lượng phần quà đã bàn giao, tình hình giải ngân và lời cảm ơn gửi đến quý thầy cô, học sinh cùng các nhà hảo tâm..."
-                  className="mt-1 w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs leading-relaxed outline-none focus:border-moss-500"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs leading-relaxed outline-none focus:border-emerald-500"
                 />
               </div>
 
               {/* Chỉ số tác động thực tế */}
-              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <BarChart3 className="h-4 w-4 text-moss-600" />
-                    <h4 className="text-xs font-bold uppercase text-slate-800">
+                    <BarChart3 className="h-4 w-4 text-emerald-600" />
+                    <h4 className="text-xs font-extrabold uppercase text-slate-800">
                       Chỉ số tác động thực tế (Impact Numbers)
                     </h4>
                   </div>
                   <button
                     type="button"
                     onClick={addImpactStat}
-                    className="inline-flex items-center gap-1 rounded-md bg-white px-3 py-1.5 text-xs font-bold text-moss-700 ring-1 ring-moss-200 hover:bg-moss-50"
+                    className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 shadow-2xs ring-1 ring-emerald-200 hover:bg-emerald-50"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Thêm chỉ số</span>
@@ -1415,7 +1457,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                 <div className="mt-3 space-y-2">
                   {(form.postReport?.impactStats || []).length === 0 ? (
                     <p className="py-2 text-center text-xs text-slate-400">
-                      VD: &quot;150&quot; — &quot;Phần quà trao tận tay&quot;, &quot;100%&quot; — &quot;Giải ngân đúng mục đích&quot;.
+                      VD: &ldquo;150&rdquo; và &ldquo;Phần quà trao tận tay&rdquo;; &ldquo;12&rdquo; và &ldquo;Hộ gia đình được hỗ trợ&rdquo;.
                     </p>
                   ) : (
                     (form.postReport?.impactStats || []).map((st, idx) => (
@@ -1425,19 +1467,19 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                           value={st.value}
                           onChange={(e) => updateImpactStat(idx, 'value', e.target.value)}
                           placeholder="Số liệu (VD: 150)"
-                          className="col-span-4 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-moss-700 outline-none focus:border-moss-500"
+                          className="col-span-4 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-extrabold text-emerald-700 outline-none focus:border-emerald-500"
                         />
                         <input
                           type="text"
                           value={st.label}
                           onChange={(e) => updateImpactStat(idx, 'label', e.target.value)}
                           placeholder="Ý nghĩa (VD: Em nhỏ nhận quà Tết)"
-                          className="col-span-7 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-moss-500"
+                          className="col-span-7 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-emerald-500"
                         />
                         <button
                           type="button"
                           onClick={() => removeImpactStat(idx)}
-                          className="col-span-1 flex items-center justify-center text-slate-400 hover:text-wine-500"
+                          className="col-span-1 flex items-center justify-center text-slate-400 hover:text-red-500"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -1448,10 +1490,10 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
               </div>
 
               {/* Ảnh / Link Thư cảm ơn đối ngoại */}
-              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
                 <div className="flex items-center gap-1.5">
-                  <Award className="h-4 w-4 text-ember" />
-                  <h4 className="text-xs font-bold uppercase text-slate-800">
+                  <Award className="h-4 w-4 text-[#FF6B2C]" />
+                  <h4 className="text-xs font-extrabold uppercase text-slate-800">
                     Thư cảm ơn / Giấy xác nhận tiếp nhận từ đơn vị thụ hưởng
                   </h4>
                 </div>
@@ -1463,10 +1505,10 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                       updatePostReport({ thankYouLetterUrl: e.target.value })
                     }
                     placeholder="Dán link ảnh scan hoặc link Google Drive thư cảm ơn..."
-                    className="flex-1 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-moss-500"
+                    className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-emerald-500"
                   />
                   <label
-                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-moss-200 bg-moss-50 px-4 py-2 text-xs font-bold text-moss-800 hover:bg-moss-100 ${
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 ${
                       uploadingReportTarget === 'letter'
                         ? 'pointer-events-none opacity-60'
                         : ''
@@ -1497,7 +1539,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                   /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(
                     form.postReport.thankYouLetterUrl
                   ) && (
-                    <div className="mt-3 overflow-hidden rounded-md border border-slate-200 bg-white">
+                    <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-white">
                       <img
                         src={optimizeCloudinaryUrl(
                           form.postReport.thankYouLetterUrl,
@@ -1511,10 +1553,10 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
               </div>
 
               {/* Thư viện ảnh nghiệm thu thực địa */}
-              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h4 className="text-xs font-bold uppercase text-slate-800">
+                    <h4 className="text-xs font-extrabold uppercase text-slate-800">
                       Thư viện ảnh nghiệm thu thực địa ({form.postReport?.gallery?.length || 0})
                     </h4>
                     <p className="text-[11px] text-slate-500">
@@ -1525,13 +1567,13 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     <button
                       type="button"
                       onClick={addManualGalleryUrl}
-                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
                     >
                       <Link2 className="h-3.5 w-3.5" />
                       <span>Dán link ảnh</span>
                     </button>
                     <label
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-ember px-3.5 py-1.5 text-xs font-bold text-white hover:bg-ember-hover ${
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#FF6B2C] px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-[#e85a1d] ${
                         uploadingReportTarget === 'gallery'
                           ? 'pointer-events-none opacity-60'
                           : ''
@@ -1569,7 +1611,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     {(form.postReport?.gallery || []).map((item, idx) => (
                       <div
                         key={item.id || idx}
-                        className="space-y-2 rounded-md border border-slate-200 bg-white p-2.5"
+                        className="space-y-2 rounded-xl border border-slate-200 bg-white p-2.5"
                       >
                         {item.url && (
                           <img
@@ -1583,7 +1625,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                           value={item.url}
                           onChange={(e) => updateGalleryItem(idx, 'url', e.target.value)}
                           placeholder="URL ảnh..."
-                          className="w-full rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] outline-none focus:border-moss-500"
+                          className="w-full rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] outline-none focus:border-emerald-500"
                         />
                         <div className="flex items-center gap-1.5">
                           <input
@@ -1593,12 +1635,12 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                               updateGalleryItem(idx, 'caption', e.target.value)
                             }
                             placeholder="Chú thích ảnh (VD: Trao 50 phần quà tại điểm trường...)"
-                            className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] outline-none focus:border-moss-500"
+                            className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] outline-none focus:border-emerald-500"
                           />
                           <button
                             type="button"
                             onClick={() => removeGalleryItem(idx)}
-                            className="rounded-lg p-1 text-slate-400 hover:bg-wine-50 hover:text-wine-600"
+                            className="rounded-lg p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
                             title="Xóa ảnh"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1616,14 +1658,14 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isBusyUploading}
-              className="inline-flex items-center gap-1.5 rounded-md bg-ember px-5 py-2.5 text-xs font-bold text-white hover:bg-ember-hover disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF6B2C] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#e85a1d] disabled:opacity-50"
             >
               <Save className="h-4 w-4" />
               <span>{isBusyUploading ? 'Đang chờ tải ảnh...' : 'Lưu chiến dịch'}</span>

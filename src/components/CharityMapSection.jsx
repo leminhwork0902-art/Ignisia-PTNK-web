@@ -5,13 +5,16 @@ import {
   Edit3,
   ExternalLink,
   Eye,
+  Flame,
   Heart,
   HeartHandshake,
+  Map,
   MapPin,
   Navigation,
   Plus,
   Save,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -205,7 +208,7 @@ export default function CharityMapSection({
         rawId: camp.id,
         type: 'campaign',
         badge: camp.category || 'Chiến dịch đã đi',
-        badgeClass: 'bg-wine-50 text-wine-600 border-wine-200',
+        badgeClass: 'bg-red-50 text-red-600 border-red-200',
         title: camp.title,
         locationName: locText,
         mapQuery: camp.mapQuery || `${locText}, Việt Nam`,
@@ -236,7 +239,7 @@ export default function CharityMapSection({
         rawId: hub.id || `hub-${idx}`,
         type: 'hub',
         badge: hub.badge || 'Điểm tiếp nhận CLB',
-        badgeClass: 'bg-moss-50 text-moss-700 border-moss-200',
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         title: hub.title,
         locationName: hub.address,
         mapQuery: hub.mapQuery || hub.address,
@@ -261,7 +264,7 @@ export default function CharityMapSection({
         rawId: ev.id,
         type: 'event',
         badge: `Hoạt động • ${ev.date || 'Sắp tới'}`,
-        badgeClass: 'bg-slate-50 text-slate-700 border-slate-200',
+        badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
         title: ev.title,
         locationName: locText,
         mapQuery: `${locText}, Việt Nam`,
@@ -310,7 +313,7 @@ export default function CharityMapSection({
         id: 'custom-search',
         type: 'custom',
         badge: 'Tra cứu Google Maps',
-        badgeClass: 'bg-slate-50 text-slate-700 border-slate-200',
+        badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
         title: customPlaceQuery,
         locationName: customPlaceQuery,
         mapQuery: customPlaceQuery,
@@ -328,8 +331,8 @@ export default function CharityMapSection({
       mapLocations[0] || {
         id: 'default-ptnk',
         badge: 'Trụ sở chính',
-        badgeClass: 'bg-wine-50 text-wine-600 border-wine-200',
-        title: 'CLB Thiện nguyện IGNISIA — Trường Phổ thông Năng khiếu',
+        badgeClass: 'bg-red-50 text-red-600 border-red-200',
+        title: 'CLB Thiện nguyện IGNISIA, Trường Phổ thông Năng khiếu',
         locationName: '153 Nguyễn Chí Thanh, Phường 9, Quận 5, TP. Hồ Chí Minh',
         mapQuery: 'Trường Phổ thông Năng khiếu ĐHQG-HCM, 153 Nguyễn Chí Thanh, Quận 5, TP.HCM',
         description: 'Điểm kết nối các hoạt động thiện nguyện học sinh PTNK.',
@@ -423,7 +426,7 @@ export default function CharityMapSection({
       id="ban-do-thien-nguyen"
       className={
         featuredHome
-          ? 'border-b border-line bg-paper-deep py-8 sm:py-10'
+          ? 'border-b border-orange-100/80 bg-gradient-to-b from-orange-50/60 via-white to-slate-50/40 py-8 sm:py-10'
           : 'bg-slate-50/50 py-10'
       }
     >
@@ -431,29 +434,36 @@ export default function CharityMapSection({
         {featuredHome && (
           <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3.5 py-1 text-xs font-extrabold text-red-600">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-600" />
+                </span>
+                <span>Bản đồ Dấu chân Thiện nguyện Việt Nam</span>
+              </div>
+              <h2 className="mt-2.5 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
                 Những nơi IGNISIA PTNK đã đến
               </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-                Mỗi <strong className="text-wine-600">dấu chỉ đỏ</strong> trên bản đồ là một địa
-                điểm câu lạc bộ đã triển khai chiến dịch. Bấm vào dấu chỉ để xem chiến dịch và hồ
-                sơ giải ngân.
+              <p className="mt-1 max-w-2xl text-xs text-slate-600 sm:text-sm">
+                Mỗi <strong className="text-red-600">dấu chỉ đỏ</strong> trên bản đồ Google Maps là
+                một địa điểm câu lạc bộ đã triển khai chiến dịch. Bấm trực tiếp vào dấu chỉ đỏ để
+                xem chi tiết chiến dịch và hồ sơ giải ngân.
               </p>
             </div>
             {onNavigateMapPage && (
               <button
                 type="button"
                 onClick={onNavigateMapPage}
-                className="inline-flex shrink-0 items-center gap-2 self-start rounded-md border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 transition hover:border-ember hover:text-ember md:self-auto"
+                className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-extrabold text-slate-800 shadow-2xs transition hover:border-[#FF6B2C] hover:text-[#FF6B2C] md:self-auto"
               >
-                <span>Mở bản đồ toàn trang</span>
+                <span>Mở trang Bản đồ toàn màn hình</span>
               </button>
             )}
           </div>
         )}
 
         {/* Thanh lọc, tìm kiếm & nút Quản trị thêm điểm tiếp nhận */}
-        <div className="rounded-lg border border-slate-200/80 bg-white p-4 sm:p-5">
+        <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-5">
           <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               {[
@@ -471,10 +481,10 @@ export default function CharityMapSection({
                       setCustomPlaceQuery('');
                       setFilterType(tab.id);
                     }}
-                    className={`rounded-md px-3.5 py-1.5 text-xs font-bold transition ${
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
                       active
-                        ? 'bg-ember text-white'
-                        : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-ember-200 hover:bg-ember-50 hover:text-ember'
+                        ? 'bg-[#FF6B2C] text-white shadow-xs'
+                        : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]'
                     }`}
                   >
                     {tab.label}
@@ -486,7 +496,7 @@ export default function CharityMapSection({
                 <button
                   type="button"
                   onClick={openAddHubModal}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-ember"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-[#FF6B2C]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Thêm điểm tiếp nhận</span>
@@ -502,7 +512,7 @@ export default function CharityMapSection({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Lọc chiến dịch, tỉnh thành..."
-                  className="w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 pr-4 pl-9 text-xs outline-none focus:border-ember focus:bg-white"
+                  className="w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 pr-4 pl-9 text-xs outline-none focus:border-[#FF6B2C] focus:bg-white"
                 />
               </div>
 
@@ -512,11 +522,11 @@ export default function CharityMapSection({
                   value={customPlaceInput}
                   onChange={(e) => setCustomPlaceInput(e.target.value)}
                   placeholder="Tra địa chỉ Google Maps..."
-                  className="w-full rounded-md border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs outline-none focus:border-ember focus:bg-white sm:w-48"
+                  className="w-full rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs outline-none focus:border-[#FF6B2C] focus:bg-white sm:w-48"
                 />
                 <button
                   type="submit"
-                  className="shrink-0 rounded-md border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-ember hover:text-ember"
+                  className="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
                 >
                   Tìm
                 </button>
@@ -528,15 +538,15 @@ export default function CharityMapSection({
         {/* BỐ CỤC CHÍNH: Bản đồ Việt Nam Google Maps khổ lớn bên trái — Danh sách bên phải */}
         <div className="mt-5 grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-8">
-            <div className="overflow-hidden rounded-lg border border-slate-200/90 bg-white">
+            <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-md">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/90 px-4 py-3 sm:px-6">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-wine-100 text-wine-600">
-                    <MapPin className="h-4 w-4 fill-wine-600 text-white" />
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-red-100 text-red-600">
+                    <MapPin className="h-4 w-4 fill-red-600 text-white" />
                   </span>
                   <div>
-                    <p className="text-xs font-bold text-slate-900 sm:text-sm">
-                      {`Bản đồ Việt Nam trên Google Maps (${filteredLocations.length} dấu chỉ đỏ)`}
+                    <p className="text-xs font-extrabold text-slate-900 sm:text-sm">
+                      Bản đồ Việt Nam trên Google Maps ({filteredLocations.length} dấu chỉ đỏ)
                     </p>
                     <p className="text-[11px] text-slate-500">
                       Bấm vào dấu chỉ đỏ bất kỳ để mở chi tiết chiến dịch từ tab Chiến dịch
@@ -551,10 +561,10 @@ export default function CharityMapSection({
                       setCustomPlaceQuery('');
                       setMapMode('vietnam');
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[11px] font-bold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
                       mapMode === 'vietnam' && !customPlaceQuery
-                        ? 'bg-wine-600 text-white'
-                        : 'text-slate-600 hover:text-wine-600'
+                        ? 'bg-red-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-red-600'
                     }`}
                   >
                     <Compass className="h-3.5 w-3.5" />
@@ -563,10 +573,10 @@ export default function CharityMapSection({
                   <button
                     type="button"
                     onClick={() => setMapMode('street')}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[11px] font-bold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
                       mapMode === 'street' || customPlaceQuery
-                        ? 'bg-ember text-white'
-                        : 'text-slate-600 hover:text-ember'
+                        ? 'bg-[#FF6B2C] text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-[#FF6B2C]'
                     }`}
                   >
                     <Navigation className="h-3.5 w-3.5" />
@@ -580,7 +590,7 @@ export default function CharityMapSection({
                   <>
                     <iframe
                       src={buildVietnamOverviewGoogleMapsUrl()}
-                      title="Bản đồ Việt Nam Google Maps — Hành trình thiện nguyện IGNISIA PTNK"
+                      title="Bản đồ Google Maps các điểm thiện nguyện của IGNISIA PTNK"
                       className="pointer-events-none h-full w-full border-0"
                       loading="eager"
                       referrerPolicy="no-referrer-when-downgrade"
@@ -592,7 +602,7 @@ export default function CharityMapSection({
                           left: `calc(50% + ${hoangSaPos.dx}px)`,
                           top: `calc(50% + ${hoangSaPos.dy}px)`,
                         }}
-                        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-md border border-wine-200/80 bg-white/85 px-2 py-0.5 text-[9px] font-bold text-slate-700"
+                        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-red-200/80 bg-white/85 px-2 py-0.5 text-[9px] font-bold text-slate-700 shadow-2xs backdrop-blur-xs"
                       >
                         QĐ. Hoàng Sa (Việt Nam)
                       </div>
@@ -601,7 +611,7 @@ export default function CharityMapSection({
                           left: `calc(50% + ${truongSaPos.dx}px)`,
                           top: `calc(50% + ${truongSaPos.dy}px)`,
                         }}
-                        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-md border border-wine-200/80 bg-white/85 px-2 py-0.5 text-[9px] font-bold text-slate-700"
+                        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-red-200/80 bg-white/85 px-2 py-0.5 text-[9px] font-bold text-slate-700 shadow-2xs backdrop-blur-xs"
                       >
                         QĐ. Trường Sa (Việt Nam)
                       </div>
@@ -618,19 +628,19 @@ export default function CharityMapSection({
                               left: `calc(50% + ${dx}px)`,
                               top: `calc(50% + ${dy}px)`,
                             }}
-                            title={`${item.title} — ${item.locationName} (Bấm để xem chi tiết chiến dịch)`}
+                            title={`${item.title}, ${item.locationName} (bấm để xem chi tiết chiến dịch)`}
                             className={`group absolute -translate-x-1/2 -translate-y-full transition-transform duration-200 focus:outline-none ${
-                              isSelected ? 'z-30 scale-125' : 'z-20 hover:z-30'
+                              isSelected ? 'z-30 scale-125' : 'z-20 hover:z-30 hover:scale-125'
                             }`}
                           >
                             {isSelected && (
-                              <span className="absolute bottom-0 left-1/2 h-6 w-6 -translate-x-1/2 translate-y-1/2 rounded-full bg-wine-500/30" />
+                              <span className="absolute bottom-0 left-1/2 h-6 w-6 -translate-x-1/2 translate-y-1/2 animate-ping rounded-full bg-red-500/50" />
                             )}
 
                             <div className="relative flex flex-col items-center">
                               <svg
                                 viewBox="0 0 36 48"
-                                className="h-9 w-7 sm:h-10 sm:w-8"
+                                className="h-9 w-7 drop-shadow-[0_4px_6px_rgba(0,0,0,0.42)] sm:h-10 sm:w-8"
                               >
                                 <path
                                   d="M18 1C8.6 1 1 8.6 1 18c0 12.2 17 29 17 29s17-16.8 17-29C35 8.6 27.4 1 18 1z"
@@ -642,10 +652,10 @@ export default function CharityMapSection({
                               </svg>
 
                               <span
-                                className={`mt-0.5 truncate rounded-md border px-2 py-0.5 text-[10px] font-bold transition ${
+                                className={`mt-0.5 truncate rounded-full border px-2 py-0.5 text-[10px] font-extrabold shadow-md transition ${
                                   isSelected
-                                    ? 'max-w-[190px] border-wine-600 bg-wine-600 text-white'
-                                    : 'max-w-[115px] border-slate-200 bg-white/95 text-slate-900 opacity-95 group-hover:max-w-[195px] group-hover:border-wine-300 group-hover:bg-wine-600 group-hover:text-white'
+                                    ? 'max-w-[190px] border-red-600 bg-red-600 text-white'
+                                    : 'max-w-[115px] border-slate-200 bg-white/95 text-slate-900 opacity-95 group-hover:max-w-[195px] group-hover:border-red-300 group-hover:bg-red-600 group-hover:text-white'
                                 }`}
                               >
                                 {item.title}
@@ -658,16 +668,16 @@ export default function CharityMapSection({
 
                     {/* Thẻ tóm tắt đặt ở góc trên bên trái (vùng trống ngoài Việt Nam) để không che ghim TP.HCM & Miền Tây */}
                     {activeLocation && (
-                      <div className="absolute right-3 bottom-3 left-3 z-30 rounded-lg border border-slate-200/90 bg-white/95 p-3.5 shadow-pop sm:top-4 sm:right-auto sm:bottom-auto sm:left-4 sm:w-[360px] sm:p-4">
+                      <div className="absolute right-3 bottom-3 left-3 z-30 rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 shadow-xl backdrop-blur-md sm:top-4 sm:right-auto sm:bottom-auto sm:left-4 sm:w-[360px] sm:p-4">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <span
-                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold ${activeLocation.badgeClass}`}
+                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${activeLocation.badgeClass}`}
                             >
                               <MapPin className="h-3 w-3" />
                               <span>{activeLocation.badge}</span>
                             </span>
-                            <h3 className="mt-1 truncate text-sm font-bold text-slate-900">
+                            <h3 className="mt-1 truncate text-sm font-extrabold text-slate-900">
                               {activeLocation.title}
                             </h3>
                             <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-600">
@@ -678,7 +688,7 @@ export default function CharityMapSection({
                             <img
                               src={optimizeCloudinaryUrl(activeLocation.image, 'f_auto,q_auto,w_200')}
                               alt={activeLocation.title}
-                              className="h-12 w-12 shrink-0 rounded-md object-cover"
+                              className="h-12 w-12 shrink-0 rounded-xl object-cover"
                             />
                           )}
                         </div>
@@ -686,7 +696,7 @@ export default function CharityMapSection({
                         {activeLocation.type === 'campaign' && activeLocation.goal > 0 && (
                           <div className="mt-2">
                             <div className="flex justify-between text-[11px] font-bold">
-                              <span className="text-ember">
+                              <span className="text-[#FF6B2C]">
                                 Đã đạt {formatCurrency(activeLocation.raised)}
                               </span>
                               <span className="text-slate-500">
@@ -699,7 +709,7 @@ export default function CharityMapSection({
                             </div>
                             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
                               <div
-                                className="h-full rounded-full bg-wine-600"
+                                className="h-full rounded-full bg-red-600"
                                 style={{
                                   width: `${Math.min(
                                     100,
@@ -716,7 +726,7 @@ export default function CharityMapSection({
                             <button
                               type="button"
                               onClick={() => onSelectCampaign(activeLocation.campaignObj)}
-                              className="inline-flex items-center gap-1 rounded-md bg-wine-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-wine-700"
+                              className="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-[11px] font-extrabold text-white shadow-xs transition hover:bg-red-700"
                             >
                               <Eye className="h-3.5 w-3.5" />
                               <span>Xem chi tiết chiến dịch</span>
@@ -726,7 +736,7 @@ export default function CharityMapSection({
                             <button
                               type="button"
                               onClick={() => onOpenDonate(activeLocation.campaignObj)}
-                              className="inline-flex items-center gap-1 rounded-md bg-ember px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-ember-hover"
+                              className="inline-flex items-center gap-1 rounded-full bg-[#FF6B2C] px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-[#e85a1d]"
                             >
                               <Heart className="h-3 w-3 fill-white" />
                               <span>Ủng hộ</span>
@@ -735,9 +745,9 @@ export default function CharityMapSection({
                           <button
                             type="button"
                             onClick={() => setMapMode('street')}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 transition hover:border-ember hover:text-ember"
+                            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 transition hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
                           >
-                            <Navigation className="h-3 w-3 text-ember" />
+                            <Navigation className="h-3 w-3 text-[#FF6B2C]" />
                             <span>Phóng to</span>
                           </button>
                         </div>
@@ -758,7 +768,7 @@ export default function CharityMapSection({
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:px-6">
                 <div className="flex items-center gap-2 text-xs text-slate-600">
-                  <span className="inline-block h-3 w-3 rounded-full bg-wine-600" />
+                  <span className="inline-block h-3 w-3 rounded-full bg-red-600" />
                   <span>
                     Đang chọn: <strong className="text-slate-900">{activeLocation.title}</strong> (
                     {activeLocation.locationName})
@@ -768,9 +778,9 @@ export default function CharityMapSection({
                   href={buildGoogleMapsDirectionUrl(activeLocation.mapQuery)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-slate-800 transition hover:border-ember hover:bg-ember-50 hover:text-ember"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-extrabold text-slate-800 transition hover:border-[#FF6B2C] hover:bg-orange-50 hover:text-[#FF6B2C]"
                 >
-                  <Navigation className="h-3.5 w-3.5 text-ember" />
+                  <Navigation className="h-3.5 w-3.5 text-[#FF6B2C]" />
                   <span>Mở ứng dụng Google Maps</span>
                   <ExternalLink className="h-3 w-3 text-slate-400" />
                 </a>
@@ -780,9 +790,9 @@ export default function CharityMapSection({
 
           <div className="space-y-3 lg:col-span-4 lg:max-h-[790px] lg:overflow-y-auto lg:pr-1">
             {filteredLocations.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
+              <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
                 <MapPin className="mx-auto h-9 w-9 text-slate-300" />
-                <p className="mt-2 text-sm font-bold text-slate-800">
+                <p className="mt-2 text-sm font-extrabold text-slate-800">
                   Không tìm thấy địa điểm phù hợp
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
@@ -807,29 +817,30 @@ export default function CharityMapSection({
                         handleSelectItemFromList(item);
                       }
                     }}
-                    className={`cursor-pointer rounded-lg border p-4 transition ${
+                    className={`cursor-pointer rounded-3xl border p-4 transition ${
                       isSelected
-                        ? 'border-wine-500 bg-wine-50/30 ring-1 ring-wine-500'
-                        : 'border-slate-200/80 bg-white hover:border-ember-200'
+                        ? 'border-red-500 bg-red-50/30 shadow-md shadow-red-100/60 ring-1 ring-red-500'
+                        : 'border-slate-200/80 bg-white hover:border-orange-200 hover:shadow-sm'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-[10px] font-bold ${item.badgeClass}`}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${item.badgeClass}`}
                       >
                         {item.type === 'campaign' ? (
                           <HeartHandshake className="h-3 w-3" />
                         ) : item.type === 'event' ? (
                           <Calendar className="h-3 w-3" />
                         ) : (
-                          <MapPin className="h-3 w-3" />
+                          <Flame className="h-3 w-3" />
                         )}
                         <span>{item.badge}</span>
                       </span>
 
                       <div className="flex items-center gap-1">
                         {isSelected && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-wine-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                            <Sparkles className="h-2.5 w-2.5" />
                             <span>Đang ghim</span>
                           </span>
                         )}
@@ -841,7 +852,7 @@ export default function CharityMapSection({
                                 e.stopPropagation();
                                 openEditHubModal(item);
                               }}
-                              className="rounded-full border border-slate-200 bg-white p-1 text-slate-600 hover:border-ember-300 hover:text-ember"
+                              className="rounded-full border border-slate-200 bg-white p-1 text-slate-600 hover:border-orange-300 hover:text-[#FF6B2C]"
                               title="Sửa điểm tiếp nhận"
                             >
                               <Edit3 className="h-3 w-3" />
@@ -852,7 +863,7 @@ export default function CharityMapSection({
                                 e.stopPropagation();
                                 onDeleteLocation(item.rawId);
                               }}
-                              className="rounded-full border border-wine-200 bg-wine-50 p-1 text-wine-600 hover:bg-wine-100"
+                              className="rounded-full border border-red-200 bg-red-50 p-1 text-red-600 hover:bg-red-100"
                               title="Xóa điểm tiếp nhận"
                             >
                               <Trash2 className="h-3 w-3" />
@@ -862,10 +873,10 @@ export default function CharityMapSection({
                       </div>
                     </div>
 
-                    <h3 className="mt-2 text-sm font-bold text-slate-900">{item.title}</h3>
+                    <h3 className="mt-2 text-sm font-extrabold text-slate-900">{item.title}</h3>
 
                     <p className="mt-1 flex items-start gap-1.5 text-xs font-semibold text-slate-600">
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-wine-600" />
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
                       <span>{item.locationName}</span>
                     </p>
 
@@ -876,16 +887,16 @@ export default function CharityMapSection({
                     )}
 
                     {item.type === 'campaign' && item.goal > 0 && (
-                      <div className="mt-2.5 rounded-lg bg-slate-50 p-2.5">
+                      <div className="mt-2.5 rounded-2xl bg-slate-50 p-2.5">
                         <div className="flex items-center justify-between text-[11px] font-bold">
-                          <span className="text-ember">{formatCurrency(item.raised)}</span>
+                          <span className="text-[#FF6B2C]">{formatCurrency(item.raised)}</span>
                           <span className="text-slate-500">
                             {formatCurrency(item.goal)} ({progressPct}%)
                           </span>
                         </div>
                         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200">
                           <div
-                            className="h-full rounded-full bg-ember"
+                            className="h-full rounded-full bg-[#FF6B2C]"
                             style={{ width: `${progressPct}%` }}
                           />
                         </div>
@@ -900,7 +911,7 @@ export default function CharityMapSection({
                             e.stopPropagation();
                             onSelectCampaign(item.campaignObj);
                           }}
-                          className="inline-flex items-center gap-1 rounded-md bg-wine-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-wine-700"
+                          className="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1 text-[11px] font-extrabold text-white transition hover:bg-red-700"
                         >
                           <Eye className="h-3 w-3" />
                           <span>Chi tiết chiến dịch</span>
@@ -913,9 +924,9 @@ export default function CharityMapSection({
                             e.stopPropagation();
                             onOpenDonate(item.campaignObj);
                           }}
-                          className="inline-flex items-center gap-1 rounded-md bg-ember-100 px-3 py-1 text-[11px] font-bold text-ember transition hover:bg-ember-200"
+                          className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-3 py-1 text-[11px] font-extrabold text-[#FF6B2C] transition hover:bg-orange-200"
                         >
-                          <Heart className="h-3 w-3 fill-ember" />
+                          <Heart className="h-3 w-3 fill-[#FF6B2C]" />
                           <span>Ủng hộ</span>
                         </button>
                       )}
@@ -924,9 +935,9 @@ export default function CharityMapSection({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:border-ember hover:text-ember"
+                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
                       >
-                        <Navigation className="h-3 w-3 text-ember" />
+                        <Navigation className="h-3 w-3 text-[#FF6B2C]" />
                         <span>Chỉ đường</span>
                       </a>
                     </div>
@@ -939,19 +950,19 @@ export default function CharityMapSection({
       </div>
 
       {hubModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-slate-200 bg-white p-6 shadow-pop">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <span className="shrink-0 text-wine-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-red-100 text-red-600">
                   <MapPin className="h-5 w-5" />
                 </span>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="text-base font-extrabold text-slate-900">
                     {hubForm.id ? 'Cập nhật điểm trên bản đồ' : 'Thêm điểm tiếp nhận thiện nguyện'}
                   </h3>
                   <p className="text-[11px] text-slate-500">
-                    Lưu trực tiếp vào cấu hình bản đồ thiện nguyện trên Supabase
+                    Lưu trực tiếp vào cấu hình Bản đồ thiện nguyện trên Supabase
                   </p>
                 </div>
               </div>
@@ -974,8 +985,8 @@ export default function CharityMapSection({
                   required
                   value={hubForm.title}
                   onChange={(e) => setHubForm({ ...hubForm, title: e.target.value })}
-                  placeholder="VD: Điểm tiếp nhận hiện vật — Trường PTNK Cơ sở 1"
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                  placeholder="VD: Điểm tiếp nhận hiện vật, Trường PTNK Cơ sở 1"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
 
@@ -987,7 +998,7 @@ export default function CharityMapSection({
                     value={hubForm.badge}
                     onChange={(e) => setHubForm({ ...hubForm, badge: e.target.value })}
                     placeholder="Điểm tiếp nhận CLB"
-                    className="w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
                 <div>
@@ -999,7 +1010,7 @@ export default function CharityMapSection({
                     value={hubForm.mapQuery}
                     onChange={(e) => setHubForm({ ...hubForm, mapQuery: e.target.value })}
                     placeholder="VD: 153 Nguyễn Chí Thanh, Quận 5"
-                    className="w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
               </div>
@@ -1012,14 +1023,14 @@ export default function CharityMapSection({
                   value={hubForm.address}
                   onChange={(e) => setHubForm({ ...hubForm, address: e.target.value })}
                   placeholder="VD: 153 Nguyễn Chí Thanh, Phường 9, Quận 5, TP.HCM"
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Vĩ độ (Lat, không bắt buộc)
+                    Vĩ độ (Lat, tùy chọn)
                   </label>
                   <input
                     type="number"
@@ -1027,12 +1038,12 @@ export default function CharityMapSection({
                     value={hubForm.lat}
                     onChange={(e) => setHubForm({ ...hubForm, lat: e.target.value })}
                     placeholder="VD: 10.7574"
-                    className="w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Kinh độ (Lng, không bắt buộc)
+                    Kinh độ (Lng, tùy chọn)
                   </label>
                   <input
                     type="number"
@@ -1040,7 +1051,7 @@ export default function CharityMapSection({
                     value={hubForm.lng}
                     onChange={(e) => setHubForm({ ...hubForm, lng: e.target.value })}
                     placeholder="VD: 106.6626"
-                    className="w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                   />
                 </div>
               </div>
@@ -1052,7 +1063,7 @@ export default function CharityMapSection({
                   value={hubForm.description}
                   onChange={(e) => setHubForm({ ...hubForm, description: e.target.value })}
                   placeholder="Ghi chú thời gian tiếp nhận, đầu mối phụ trách..."
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
 
@@ -1060,14 +1071,14 @@ export default function CharityMapSection({
                 <button
                   type="button"
                   onClick={() => setHubModalOpen(false)}
-                  className="rounded-md border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  className="rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={savingHub}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-ember px-5 py-2 text-xs font-bold text-white hover:bg-ember-hover disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B2C] px-5 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-[#e85a1d] disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>{savingHub ? 'Đang lưu...' : 'Lưu điểm bản đồ'}</span>

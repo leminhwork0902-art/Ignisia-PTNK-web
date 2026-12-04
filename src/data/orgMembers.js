@@ -1,5 +1,6 @@
-// Lưu ý: mã số học sinh (studentId) là dữ liệu riêng tư nên không để trong mã nguồn công khai.
-// Mã được lưu ở cột student_id của bảng org_members trên Supabase và chỉ thành viên đăng nhập mới đọc được.
+// Dữ liệu mặc định khi chưa kết nối Supabase.
+// Không đặt mã số học sinh (studentId) trong file này: file được đóng gói vào JavaScript công khai.
+// Mã số học sinh chỉ lấy từ Supabase (hàm org_member_student_ids) cho thành viên đã đăng nhập.
 export const DEPARTMENT_ORDER = [
   'ALL',
   'EXECUTIVE',
@@ -38,7 +39,7 @@ export function getRoleVisual(role = 'Member') {
     return {
       label: 'President • Chủ nhiệm',
       cardBorder: 'border-amber-300 ring-1 ring-amber-200/70',
-      topBar: 'bg-amber-500',
+      topBar: 'from-amber-500 via-orange-500 to-yellow-500',
       badge: 'bg-amber-100 text-amber-800 border-amber-300',
       avatarRing: 'ring-amber-400',
       rankOrder: 1,
@@ -47,37 +48,37 @@ export function getRoleVisual(role = 'Member') {
   if (normalized === 'vice president') {
     return {
       label: 'Vice President • Phó Chủ nhiệm',
-      cardBorder: 'border-wine-300 ring-1 ring-wine-200/70',
-      topBar: 'bg-wine-500',
-      badge: 'bg-wine-100 text-wine-800 border-wine-300',
-      avatarRing: 'ring-wine-400',
+      cardBorder: 'border-rose-300 ring-1 ring-rose-200/70',
+      topBar: 'from-rose-500 via-pink-500 to-orange-400',
+      badge: 'bg-rose-100 text-rose-800 border-rose-300',
+      avatarRing: 'ring-rose-400',
       rankOrder: 2,
     };
   }
   if (normalized === 'head') {
     return {
       label: 'Head • Trưởng ban',
-      cardBorder: 'border-ember-300 ring-1 ring-ember-200/60',
-      topBar: 'bg-ember',
-      badge: 'bg-ember-100 text-ember-700 border-ember-300',
-      avatarRing: 'ring-ember',
+      cardBorder: 'border-orange-300 ring-1 ring-orange-200/60',
+      topBar: 'from-[#FF6B2C] to-amber-500',
+      badge: 'bg-orange-100 text-[#d94e14] border-orange-300',
+      avatarRing: 'ring-[#FF6B2C]',
       rankOrder: 3,
     };
   }
   if (normalized === 'vice head') {
     return {
       label: 'Vice Head • Phó ban',
-      cardBorder: 'border-slate-300 ring-1 ring-slate-200/60',
-      topBar: 'bg-slate-500',
-      badge: 'bg-slate-100 text-slate-800 border-slate-300',
-      avatarRing: 'ring-slate-400',
+      cardBorder: 'border-sky-300 ring-1 ring-sky-200/60',
+      topBar: 'from-sky-500 to-cyan-500',
+      badge: 'bg-sky-100 text-sky-800 border-sky-300',
+      avatarRing: 'ring-sky-400',
       rankOrder: 4,
     };
   }
   return {
     label: 'Member • Thành viên',
     cardBorder: 'border-slate-200',
-    topBar: 'bg-slate-300',
+    topBar: 'from-slate-300 to-slate-400',
     badge: 'bg-slate-100 text-slate-700 border-slate-200',
     avatarRing: 'ring-slate-200',
     rankOrder: 5,
@@ -98,7 +99,7 @@ export const INITIAL_ORG_MEMBERS = [
     tiktokUrl: '',
     avatarUrl: '',
     bio: 'Chủ nhiệm Câu lạc bộ Thiện nguyện IGNISIA PTNK Gen 4.0, định hướng chiến lược và điều phối chung các chiến dịch cộng đồng.',
-    achievements: 'Chủ nhiệm IGNISIA PTNK Gen 4.0 — Điều hành tổng thể các chiến dịch thiện nguyện.',
+    achievements: 'Chủ nhiệm IGNISIA PTNK Gen 4.0, điều hành chung các chiến dịch thiện nguyện.',
   },
   {
     id: 'exec-2',
@@ -141,8 +142,8 @@ export const INITIAL_ORG_MEMBERS = [
     facebookUrl: 'https://www.facebook.com/lminhdzai?mibextid=ZbWKwL',
     tiktokUrl: '',
     avatarUrl: '',
-    bio: 'Trưởng nhóm Web Developer kiêm Thành viên Ban Hậu cần (Logs) của IGNISIA PTNK Gen 4.0. Phụ trách kiến trúc hệ thống, nền tảng sao kê công khai và trợ lý AI Bé Lửa.',
-    achievements: 'Head Web Developer & Thành viên Ban Logs — Xây dựng nền tảng thiện nguyện minh bạch IGNISIA PTNK.',
+    bio: 'Trưởng nhóm Web Developer kiêm Thành viên Ban Hậu cần (Logs) của IGNISIA PTNK Gen 4.0. Phụ trách kiến trúc hệ thống, trang sao kê công khai và trợ lý AI Bé Lửa.',
+    achievements: 'Head Web Developer và thành viên Ban Logs, xây dựng website thiện nguyện IGNISIA PTNK.',
   },
   {
     id: 'web-2',

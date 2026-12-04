@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ExternalLink,
   Film,
+  Flame,
   Globe,
   Image as ImageIcon,
   Plus,
@@ -17,6 +18,7 @@ import {
   TIKTOK_VIDEOS,
 } from '../data/socialLinks';
 
+import { safeUrl } from '../lib/safeUrl';
 function extractTikTokVideoId(url = '') {
   const match = url.match(/\/video\/(\d+)/);
   return match ? match[1] : null;
@@ -119,13 +121,17 @@ export default function SocialFeedSection({
   return (
     <section id="mang-xa-hoi" className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
       {/* Thanh điều hướng các kênh MXH */}
-      <div className="flex flex-col justify-between gap-4 rounded-lg border border-slate-200/80 bg-white p-6 sm:flex-row sm:items-center sm:p-7">
+      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:p-7">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Bảng tin mạng xã hội {clubConfig.name}
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-[#FF6B2C]">
+            <Flame className="h-3.5 w-3.5 fill-[#FF6B2C]" />
+            <span>Lưu trữ truyền thông chính thức</span>
+          </div>
+          <h2 className="mt-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+            Bảng tin Mạng xã hội {clubConfig.name}
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            Tổng hợp {allFbPosts.length} bài viết và ảnh Facebook, {allFbVideos.length} video Facebook và {allTikToks.length} video TikTok
+            Tổng hợp {allFbPosts.length} bài viết & hình ảnh Facebook, {allFbVideos.length} video Facebook và {allTikToks.length} thước phim TikTok
           </p>
         </div>
 
@@ -133,23 +139,23 @@ export default function SocialFeedSection({
           <button
             type="button"
             onClick={() => onChangeTab && onChangeTab('fb_posts')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-4 py-2.5 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-bold transition ${
               activeTab === 'fb_posts'
-                ? 'bg-ember text-white'
-                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-ember-200 hover:text-ember'
+                ? 'bg-[#FF6B2C] text-white shadow-xs'
+                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-200 hover:text-[#FF6B2C]'
             }`}
           >
             <ImageIcon className="h-3.5 w-3.5" />
-            <span>Bài viết và ảnh Facebook ({allFbPosts.length})</span>
+            <span>Bài viết & Ảnh FB ({allFbPosts.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => onChangeTab && onChangeTab('fb_videos')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-4 py-2.5 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-bold transition ${
               activeTab === 'fb_videos'
-                ? 'bg-ember text-white'
-                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-ember-200 hover:text-ember'
+                ? 'bg-[#FF6B2C] text-white shadow-xs'
+                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-200 hover:text-[#FF6B2C]'
             }`}
           >
             <Film className="h-3.5 w-3.5" />
@@ -159,10 +165,10 @@ export default function SocialFeedSection({
           <button
             type="button"
             onClick={() => onChangeTab && onChangeTab('tiktok')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-4 py-2.5 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-bold transition ${
               activeTab === 'tiktok'
-                ? 'bg-ember text-white'
-                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-ember-200 hover:text-ember'
+                ? 'bg-[#FF6B2C] text-white shadow-xs'
+                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-200 hover:text-[#FF6B2C]'
             }`}
           >
             <Video className="h-3.5 w-3.5" />
@@ -173,7 +179,7 @@ export default function SocialFeedSection({
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Ghim bài mới</span>
@@ -189,22 +195,22 @@ export default function SocialFeedSection({
             {allFbPosts.slice(0, visibleFbPosts).map((post) => (
               <div
                 key={post.id}
-                className="flex flex-col overflow-hidden rounded-lg border border-slate-200/80 bg-white p-4"
+                className="flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs"
               >
                 <div className="mb-3 flex items-center justify-between gap-2 px-1">
                   <div className="flex items-center gap-2 truncate">
-                    <Globe className="h-4 w-4 shrink-0 text-slate-600" />
-                    <span className="truncate text-xs font-bold text-slate-800">
+                    <Globe className="h-4 w-4 shrink-0 text-blue-600" />
+                    <span className="truncate text-xs font-extrabold text-slate-800">
                       {post.title || 'Bài đăng Facebook IGNISIA'}
                     </span>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1.5">
                     <a
-                      href={post.url}
+                      href={safeUrl(post.url)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-3 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100"
+                      className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-600 hover:bg-blue-100"
                     >
                       <span>Xem gốc</span>
                       <ExternalLink className="h-3 w-3" />
@@ -214,7 +220,7 @@ export default function SocialFeedSection({
                       <button
                         type="button"
                         onClick={() => onDeleteSocialEmbed(post.id)}
-                        className="rounded-full bg-wine-50 p-1.5 text-wine-600 hover:bg-wine-100"
+                        className="rounded-full bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
                         title="Gỡ bài ghim"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -223,7 +229,7 @@ export default function SocialFeedSection({
                   </div>
                 </div>
 
-                <div className="overflow-hidden rounded-lg border border-slate-100 bg-slate-50">
+                <div className="overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
                   <iframe
                     title={post.title || post.id}
                     src={`https://www.facebook.com/plugins/post.php?href=${encodeURIComponent(
@@ -248,7 +254,7 @@ export default function SocialFeedSection({
               <button
                 type="button"
                 onClick={() => setVisibleFbPosts((prev) => prev + 6)}
-                className="inline-flex items-center gap-2 rounded-md border border-ember-200 bg-white px-6 py-3 text-xs font-bold text-ember transition hover:bg-ember-50"
+                className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-6 py-3 text-xs font-extrabold text-[#FF6B2C] shadow-xs transition hover:bg-orange-50"
               >
                 <span>
                   Xem thêm bài viết & ảnh Facebook (còn {allFbPosts.length - visibleFbPosts} bài)
@@ -258,23 +264,23 @@ export default function SocialFeedSection({
             </div>
           )}
 
-          {/* Dòng thời gian của fanpage */}
-          <div className="rounded-lg border border-slate-200/80 bg-white p-6">
+          {/* Dòng thời gian trực tiếp Fanpage */}
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-slate-900">
-                Dòng thời gian của fanpage {clubConfig.name}
+              <h3 className="text-base font-extrabold text-slate-900">
+                Dòng thời gian trực tiếp Fanpage {clubConfig.name}
               </h3>
               <a
-                href={fbUrl}
+                href={safeUrl(fbUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md bg-slate-600 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700"
+                className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
               >
                 <span>Mở Fanpage Facebook</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>
-            <div className="overflow-hidden rounded-lg border border-slate-100 bg-slate-50">
+            <div className="overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
               <iframe
                 title="IGNISIA PTNK Facebook Timeline"
                 src={`https://www.facebook.com/plugins/page.php?href=${encodedFb}&tabs=timeline&width=500&height=520&small_header=false&adapt_container_width=true&hide_cover=false&show_facepile=true`}
@@ -299,18 +305,18 @@ export default function SocialFeedSection({
             {allFbVideos.slice(0, visibleFbVideos).map((vid) => (
               <div
                 key={vid.id}
-                className="flex flex-col overflow-hidden rounded-lg border border-slate-200/80 bg-white p-4"
+                className="flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs"
               >
                 <div className="mb-3 flex items-center justify-between gap-2 px-1">
-                  <span className="truncate text-xs font-bold text-slate-800">
+                  <span className="truncate text-xs font-extrabold text-slate-800">
                     {vid.title || 'Video Facebook IGNISIA'}
                   </span>
                   <div className="flex shrink-0 items-center gap-1.5">
                     <a
-                      href={vid.url}
+                      href={safeUrl(vid.url)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-3 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100"
+                      className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-600 hover:bg-blue-100"
                     >
                       <span>Mở video</span>
                       <ExternalLink className="h-3 w-3" />
@@ -319,7 +325,7 @@ export default function SocialFeedSection({
                       <button
                         type="button"
                         onClick={() => onDeleteSocialEmbed(vid.id)}
-                        className="rounded-full bg-wine-50 p-1.5 text-wine-600 hover:bg-wine-100"
+                        className="rounded-full bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -327,7 +333,7 @@ export default function SocialFeedSection({
                   </div>
                 </div>
 
-                <div className="overflow-hidden rounded-lg border border-slate-100 bg-black">
+                <div className="overflow-hidden rounded-2xl border border-slate-100 bg-black">
                   <iframe
                     title={vid.title || vid.id}
                     src={`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(
@@ -352,7 +358,7 @@ export default function SocialFeedSection({
               <button
                 type="button"
                 onClick={() => setVisibleFbVideos((prev) => prev + 4)}
-                className="inline-flex items-center gap-2 rounded-md border border-ember-200 bg-white px-6 py-3 text-xs font-bold text-ember transition hover:bg-ember-50"
+                className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-6 py-3 text-xs font-extrabold text-[#FF6B2C] shadow-xs transition hover:bg-orange-50"
               >
                 <span>
                   Xem thêm video Facebook (còn {allFbVideos.length - visibleFbVideos} video)
@@ -367,15 +373,15 @@ export default function SocialFeedSection({
       {/* TAB 3: VIDEO TIKTOK */}
       {activeTab === 'tiktok' && (
         <div className="mt-6 space-y-6">
-          <div className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-white px-5 py-3.5">
+          <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-5 py-3.5">
             <span className="text-xs font-bold text-slate-700">
               Kênh chính thức: <strong>@ignisia.ptnk_</strong>
             </span>
             <a
-              href={tiktokUrl}
+              href={safeUrl(tiktokUrl)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-4 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
             >
               <span>Mở kênh TikTok</span>
               <ExternalLink className="h-3.5 w-3.5" />
@@ -388,15 +394,15 @@ export default function SocialFeedSection({
               return (
                 <div
                   key={item.id}
-                  className="flex flex-col overflow-hidden rounded-lg border border-slate-200/80 bg-white p-4"
+                  className="flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs"
                 >
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-bold text-slate-800">
+                    <span className="truncate text-xs font-extrabold text-slate-800">
                       {item.title || 'TikTok IGNISIA'}
                     </span>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <a
-                        href={item.url}
+                        href={safeUrl(item.url)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="rounded-full bg-slate-100 p-1.5 text-slate-700 hover:bg-slate-200"
@@ -407,7 +413,7 @@ export default function SocialFeedSection({
                         <button
                           type="button"
                           onClick={() => onDeleteSocialEmbed(item.id)}
-                          className="rounded-full bg-wine-50 p-1.5 text-wine-600 hover:bg-wine-100"
+                          className="rounded-full bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -416,7 +422,7 @@ export default function SocialFeedSection({
                   </div>
 
                   {videoId ? (
-                    <div className="overflow-hidden rounded-lg border border-slate-100 bg-black">
+                    <div className="overflow-hidden rounded-2xl border border-slate-100 bg-black">
                       <iframe
                         title={item.title || videoId}
                         src={`https://www.tiktok.com/embed/v2/${videoId}`}
@@ -430,12 +436,12 @@ export default function SocialFeedSection({
                     </div>
                   ) : (
                     <a
-                      href={item.url}
+                      href={safeUrl(item.url)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-48 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white"
+                      className="flex h-48 items-center justify-center rounded-2xl bg-slate-900 text-xs font-bold text-white"
                     >
-                      Mở video trên TikTok
+                      Mở video trên TikTok ↗
                     </a>
                   )}
                 </div>
@@ -448,7 +454,7 @@ export default function SocialFeedSection({
               <button
                 type="button"
                 onClick={() => setVisibleTikToks((prev) => prev + 6)}
-                className="inline-flex items-center gap-2 rounded-md border border-ember-200 bg-white px-6 py-3 text-xs font-bold text-ember transition hover:bg-ember-50"
+                className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-6 py-3 text-xs font-extrabold text-[#FF6B2C] shadow-xs transition hover:bg-orange-50"
               >
                 <span>
                   Xem thêm video TikTok (còn {allTikToks.length - visibleTikToks} video)
@@ -464,14 +470,14 @@ export default function SocialFeedSection({
       {modalOpen && (
         <div
           onClick={() => setModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-pop"
+            className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-extrabold text-slate-900">
                 Ghim bài viết / video mới lên web
               </h3>
               <button
@@ -489,7 +495,7 @@ export default function SocialFeedSection({
                 <select
                   value={embedForm.platform}
                   onChange={(e) => setEmbedForm({ ...embedForm, platform: e.target.value })}
-                  className="w-full rounded-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                 >
                   <option value="facebook_post">Bài viết & Ảnh Facebook</option>
                   <option value="facebook_video">Video Facebook</option>
@@ -504,7 +510,7 @@ export default function SocialFeedSection({
                   value={embedForm.title}
                   onChange={(e) => setEmbedForm({ ...embedForm, title: e.target.value })}
                   placeholder="VD: Mở bán Pre-order Wrapped In Wonder"
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
 
@@ -518,7 +524,7 @@ export default function SocialFeedSection({
                   value={embedForm.url}
                   onChange={(e) => setEmbedForm({ ...embedForm, url: e.target.value })}
                   placeholder="https://www.facebook.com/ignisiaptnk/posts/..."
-                  className="w-full rounded-md border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-ember"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
                 />
               </div>
 
@@ -526,13 +532,13 @@ export default function SocialFeedSection({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-md border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  className="rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="rounded-md bg-ember px-5 py-2 text-xs font-bold text-white hover:bg-ember-hover"
+                  className="rounded-full bg-[#FF6B2C] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#e85a1d]"
                 >
                   Ghim lên trang
                 </button>

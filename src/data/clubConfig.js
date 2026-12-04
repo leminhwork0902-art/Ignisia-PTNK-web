@@ -2,16 +2,16 @@ export const CLUB_CONFIG = {
   name: 'IGNISIA PTNK',
   generation: 'Gen 4.0',
   fullName: 'Câu lạc bộ Thiện nguyện IGNISIA, Trường Phổ thông Năng khiếu (Gen 4.0)',
-  slogan: 'Học sinh Phổ thông Năng khiếu làm thiện nguyện và công khai thu chi',
+  slogan: 'Học sinh PTNK làm thiện nguyện và công khai từng khoản thu chi',
   description:
-    'IGNISIA là câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu, ĐHQG-HCM. Chúng mình nhận đóng góp qua VietQR, cập nhật thu chi tự động từ Google Sheets và công khai biên bản bàn giao sau mỗi chuyến đi.',
+    'IGNISIA PTNK (Gen 4.0) là câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu (ĐHQG-HCM). Chúng mình gây quỹ cho trẻ em và các cộng đồng khó khăn, nhận đóng góp qua VietQR và công khai sao kê thu chi cập nhật từ Google Sheets.',
   aboutPillars: {
     missionTitle: 'Sứ mệnh Gen 4.0',
     missionDesc:
-      'Đưa học sinh Phổ thông Năng khiếu đến với các hoạt động thiện nguyện cụ thể, có người chịu trách nhiệm và có báo cáo.',
+      'Đưa học sinh Phổ thông Năng khiếu đến với các hoạt động thiện nguyện cụ thể, có người chịu trách nhiệm và có báo cáo sau mỗi chuyến đi.',
     transparencyTitle: 'Sao kê công khai',
     transparencyDesc:
-      'Các khoản thu và chi được ghi vào Google Sheets của câu lạc bộ và hiển thị lại trên trang này.',
+      'Các khoản thu và chi được ghi vào Google Sheets của câu lạc bộ, rồi cập nhật lên website mỗi 15 phút.',
     structureTitle: 'Cơ cấu tổ chức',
     structureDesc:
       'Nhân sự Gen 4.0 chia thành 8 ban: Executive, Web Developer, HR-ER, Content, Logs, Design, Photography và PR.',
@@ -32,7 +32,7 @@ export const CLUB_CONFIG = {
   charityLocations: [
     {
       id: 'ptnk-cs1',
-      badge: 'Điểm tiếp nhận và trụ sở',
+      badge: 'Điểm tiếp nhận & Trụ sở',
       title: 'Trường Phổ thông Năng khiếu, Cơ sở 1 (Quận 5)',
       address: '153 Nguyễn Chí Thanh, Phường 9, Quận 5, TP. Hồ Chí Minh',
       mapQuery: 'Trường Phổ thông Năng khiếu ĐHQG-HCM, 153 Nguyễn Chí Thanh, Quận 5, TP. Hồ Chí Minh',

@@ -48,6 +48,7 @@ export default async function handler(req, res) {
   const allowQuerySecret = process.env.ALLOW_QUERY_SECRET === 'true';
   const providedSecret = String(
     bearerSecret ||
+      req.headers['x-sync-secret'] ||
       req.headers['x-cron-secret'] ||
       (allowQuerySecret ? req.query?.secret : '') ||
       ''
