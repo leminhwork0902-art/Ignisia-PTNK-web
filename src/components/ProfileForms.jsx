@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Camera, Check, Copy, HandHeart, Loader2, PartyPopper, Search } from 'lucide-react';
 import Avatar from './Avatar';
-import { uploadImageToCloudinary } from '../lib/cloudinary';
+import { uploadErrorMessage, uploadImageToCloudinary } from '../lib/cloudinary';
 import { foldText, txBelongsToDonor, txMatchesCampaign } from '../lib/engagement';
 import { isCampaignEnded } from './CampaignSection';
 import { isLoginOtpEnabled } from '../lib/authOtp';
-import { profileErrorMessage, saveMyProfile, setMyUsername } from '../lib/profileApi';
+import TotpSettingsCard from './TotpSettingsCard';
+import { isMissingSchemaError, profileErrorMessage, saveMyProfile, setMyAvatar, setMyUsername } from '../lib/profileApi';
 import { supabase } from '../lib/supabaseClient';
 import { safeHttpUrl } from '../lib/socialUtil';
 import { formatVnd, useTr } from '../lib/tr';
@@ -46,6 +47,7 @@ export function ProfileEditForm({ currentUser, profile, onSaved }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [avatarNote, setAvatarNote] = useState('');
   const set = (k) => (e) => {
     setDone(false);
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -55,12 +57,30 @@ export function ProfileEditForm({ currentUser, profile, onSaved }) {
     if (!file) return;
     setUploading(true);
     setError('');
+    setAvatarNote('');
+    let url = '';
     try {
-      const url = await uploadImageToCloudinary(file);
-      setForm((f) => ({ ...f, avatar_url: url }));
-      setDone(false);
+      // Thu nhỏ về tối đa 640px trước khi gửi: nhanh hơn và nhẹ hơn cho mọi người xem.
+      url = await uploadImageToCloudinary(file, { maxSide: 640, quality: 0.86 });
     } catch (e) {
-      setError(e?.message || tr('Không tải được ảnh.', 'Could not upload the image.', '图片上传失败。'));
+      setError(uploadErrorMessage(e, tr));
+      setUploading(false);
+      return;
+    }
+    setForm((f) => ({ ...f, avatar_url: url }));
+    setDone(false);
+    try {
+      // Lưu ngay ảnh đại diện, không cần bấm "Cập nhật". Hàm riêng chỉ đổi ảnh, không ghi đè trường khác.
+      const saved = await setMyAvatar(url);
+      setAvatarNote(tr('Đã lưu ảnh đại diện mới.', 'Your new profile picture has been saved.', '新头像已保存。'));
+      if (onSaved) onSaved(saved);
+    } catch (e) {
+      if (isMissingSchemaError(e)) {
+        // CSDL chưa có hàm lưu riêng ảnh: giữ cách cũ, lưu khi bấm "Cập nhật".
+        setAvatarNote(tr('Đã tải ảnh lên. Bấm “Cập nhật” để lưu.', 'Image uploaded. Press “Save changes” to keep it.', '图片已上传，请点击“保存”以确认。'));
+      } else {
+        setError(profileErrorMessage(e, tr));
+      }
     } finally {
       setUploading(false);
     }
@@ -104,9 +124,23 @@ export function ProfileEditForm({ currentUser, profile, onSaved }) {
           <span className="absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-700 shadow-md transition group-hover:text-[#FF6B2C]">
             {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" aria-hidden="true" />}
           </span>
-          <input type="file" accept="image/*" className="hidden" onChange={(e) => pickAvatar(e.target.files?.[0])} />
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const picked = e.target.files?.[0];
+              e.target.value = '';
+              pickAvatar(picked);
+            }}
+          />
         </label>
       </div>
+      {avatarNote && (
+        <p className="mt-3 text-center text-xs font-semibold text-emerald-700" role="status">
+          {avatarNote}
+        </p>
+      )}
       <h2 className="mt-6 text-center text-xl font-extrabold text-slate-900">
         {tr('Chỉnh sửa thông tin cá nhân', 'Edit your profile', '编辑个人信息')}
       </h2>
@@ -353,6 +387,8 @@ export function AccountSettings({ currentUser, profile, onProfileChange }) {
               : tr('Xác thực 2 bước bằng mã OTP: đang tắt.', 'Two-step verification by OTP: off.', 'OTP 两步验证：已关闭。')}
           </p>
         </div>
+
+        {currentUser?.isAdmin && <TotpSettingsCard />}
       </div>
     </div>
   );

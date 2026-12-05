@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -16,8 +16,13 @@ import { checkIsAdminEmail, isSupabaseConfigured, supabase } from '../lib/supaba
 import { useEscapeKey } from '../lib/useEscapeKey';
 import AuthOtpStep from './AuthOtpStep';
 import AuthWelcomeStep from './AuthWelcomeStep';
+import CaptchaSlot from './CaptchaSlot';
+import TotpCodeStep from './TotpCodeStep';
 import { otpErrorMessage, passwordStepOfLogin } from '../lib/authOtp';
+import { getTotpStatus, needsTotp } from '../lib/authTotp';
+import { clearOAuthWelcome, markOAuthWelcome } from '../lib/loginWelcome';
 import { goToPath } from '../lib/profileApi';
+import { isCaptchaError } from '../lib/turnstile';
 import { useTr } from '../lib/tr';
 
 const LOCAL_USERS_KEY = 'ignisia_ptnk_local_users_v1';
@@ -127,8 +132,11 @@ export default function AuthModal({
   onClose,
   onAuthSuccess,
 }) {
-  useEscapeKey(onClose);
+  const closeRef = useRef(null);
+  useEscapeKey(() => closeRef.current?.());
   const tr = useTr();
+  const captchaRef = useRef(null);
+  const getCaptchaToken = () => (captchaRef.current ? captchaRef.current.getToken() : Promise.resolve(null));
   const [mode, setMode] = useState(initialMode);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -143,8 +151,16 @@ export default function AuthModal({
   const [phoneOrUnit, setPhoneOrUnit] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [otpStage, setOtpStage] = useState(null); // null | 'otp' | 'welcome'
+  const [otpStage, setOtpStage] = useState(null); // null | 'otp' | 'totp' | 'welcome'
   const [welcomeUser, setWelcomeUser] = useState(null);
+  const [totpFactorId, setTotpFactorId] = useState(null);
+
+  // Đang ở màn chào mừng thì đóng hộp thoại (X, Esc, Trang chủ) cũng coi như "Để sau", để vẫn vào đúng trang.
+  const closeModal = () => {
+    if (otpStage === 'welcome' && welcomeUser) onAuthSuccess(welcomeUser, redirectToCreate);
+    else onClose();
+  };
+  closeRef.current = closeModal;
 
   useEffect(() => {
     setMode(initialMode || 'login');
@@ -167,6 +183,7 @@ export default function AuthModal({
     }
     setLoading(true);
     try {
+      markOAuthWelcome(); // quay về từ Google sẽ hiện lời chào một lần
       const { error: oauthErr } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -175,6 +192,7 @@ export default function AuthModal({
       });
       if (oauthErr) throw oauthErr;
     } catch (err) {
+      clearOAuthWelcome();
       setError(err.message || 'Không thể đăng nhập bằng Google.');
       setLoading(false);
     }
@@ -190,9 +208,10 @@ export default function AuthModal({
         const { data, error: signInErr } = await passwordStepOfLogin({
           email: loginEmail.trim(),
           password: loginPassword,
+          getCaptchaToken,
         });
         if (signInErr) {
-          if (signInErr.message === 'otp_send_failed' || signInErr.message === 'otp_rate_limited') {
+          if (/^(otp_|captcha_)/.test(signInErr.message || '') || isCaptchaError(signInErr)) {
             setError(otpErrorMessage(signInErr, tr));
             return;
           }
@@ -290,10 +309,12 @@ export default function AuthModal({
     setLoading(true);
     try {
       if (isSupabaseConfigured && supabase) {
+        const captchaToken = await getCaptchaToken();
         const { data, error: signUpErr } = await supabase.auth.signUp({
           email: regEmail.trim(),
           password: regPassword,
           options: {
+            ...(captchaToken ? { captchaToken } : {}),
             emailRedirectTo: window.location.origin,
             data: {
               full_name: fullName.trim(),
@@ -357,7 +378,7 @@ export default function AuthModal({
         redirectToCreate
       );
     } catch (err) {
-      setError(err.message || 'Không thể đăng ký tài khoản.');
+      setError(isCaptchaError(err) ? otpErrorMessage(err, tr) : err.message || 'Không thể đăng ký tài khoản.');
     } finally {
       setLoading(false);
     }
@@ -377,13 +398,15 @@ export default function AuthModal({
     }
     setLoading(true);
     try {
+      const captchaToken = await getCaptchaToken();
       const { error: resetErr } = await supabase.auth.resetPasswordForEmail(loginEmail.trim(), {
         redirectTo: window.location.origin,
+        ...(captchaToken ? { captchaToken } : {}),
       });
       if (resetErr) throw resetErr;
       setNotice('Đã gửi liên kết đặt lại mật khẩu vào hộp thư email của bạn!');
     } catch (err) {
-      setError(err.message || 'Không thể gửi email khôi phục mật khẩu.');
+      setError(isCaptchaError(err) ? otpErrorMessage(err, tr) : err.message || 'Không thể gửi email khôi phục mật khẩu.');
     } finally {
       setLoading(false);
     }
@@ -430,7 +453,7 @@ export default function AuthModal({
         <div className="relative flex max-h-[95vh] flex-col justify-center overflow-y-auto px-6 py-8 sm:px-12 md:col-span-7">
           <button
             type="button"
-            onClick={onClose}
+            onClick={closeModal}
             className="absolute right-4 top-4 rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
             aria-label="Đóng"
           >
@@ -441,7 +464,7 @@ export default function AuthModal({
             <div className="flex justify-center">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={closeModal}
                 className="inline-flex items-center gap-1.5 rounded-full border border-orange-100 bg-orange-50/60 px-4 py-1.5 text-xs font-bold text-slate-600 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
               >
                 <Home className="h-3.5 w-3.5 text-[#FF6B2C]" />
@@ -449,15 +472,17 @@ export default function AuthModal({
               </button>
             </div>
 
-            <h2 className="mt-5 text-2xl font-extrabold text-slate-900">
-              {mode === 'login'
-                ? 'Đăng nhập'
-                : mode === 'register'
-                  ? 'Đăng ký tài khoản'
-                  : 'Quên mật khẩu'}
-            </h2>
+            {otpStage !== 'welcome' && (
+              <h2 className="mt-5 text-2xl font-extrabold text-slate-900">
+                {mode === 'login'
+                  ? 'Đăng nhập'
+                  : mode === 'register'
+                    ? 'Đăng ký tài khoản'
+                    : 'Quên mật khẩu'}
+              </h2>
+            )}
 
-            {redirectToCreate && (
+            {redirectToCreate && otpStage !== 'welcome' && (
               <p className="mt-1 text-xs font-medium text-[#FF6B2C]">
                 Đăng nhập tài khoản Ban Điều Hành / Thành viên CLB để tiếp tục
               </p>
@@ -479,12 +504,42 @@ export default function AuthModal({
             {otpStage === 'otp' && (
               <AuthOtpStep
                 email={loginEmail.trim()}
-                onVerified={(verifiedUser) => {
+                getCaptchaToken={getCaptchaToken}
+                onVerified={async (verifiedUser) => {
                   setWelcomeUser(verifiedUser);
                   setError('');
+                  // Tài khoản đã bật TOTP (Quản trị viên) phải nhập thêm mã ứng dụng trước khi vào.
+                  try {
+                    const st = await getTotpStatus();
+                    if (needsTotp(st)) {
+                      setTotpFactorId(st.verified[0].id);
+                      setOtpStage('totp');
+                      return;
+                    }
+                  } catch {
+                    // không đọc được trạng thái TOTP: đi tiếp, màn chặn MfaGate và RLS vẫn bảo vệ
+                  }
                   setOtpStage('welcome');
                 }}
                 onBack={() => {
+                  setError('');
+                  setOtpStage(null);
+                }}
+              />
+            )}
+
+            {otpStage === 'totp' && (
+              <TotpCodeStep
+                factorId={totpFactorId}
+                userId={welcomeUser?.id}
+                onVerified={() => setOtpStage('welcome')}
+                cancelLabel={tr('Quay lại đăng nhập', 'Back to sign in', '返回登录')}
+                onCancel={async () => {
+                  try {
+                    await supabase.auth.signOut();
+                  } catch {
+                    // bỏ qua
+                  }
                   setError('');
                   setOtpStage(null);
                 }}
@@ -735,6 +790,9 @@ export default function AuthModal({
                 </p>
               </form>
             )}
+
+            {/* Kiểm tra robot (Cloudflare Turnstile): thường vô hình, chỉ hiện khi Cloudflare cần bạn bấm xác nhận. */}
+            <CaptchaSlot ref={captchaRef} action="auth" />
           </div>
         </div>
       </div>

@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import Avatar from './Avatar';
+import { byPostedDesc } from '../lib/sortByTime';
 import CommentThread, { CommentCountLabel } from './CommentThread';
 import HeartButton from './HeartButton';
 import { FacebookIcon, TikTokIcon } from './SocialIcons';
@@ -826,7 +827,8 @@ export default function SocialFeedV2({
     return out;
   }, [dbPosts, socialEmbeds]);
 
-  const all = useMemo(() => [...dbPosts, ...legacyPosts], [dbPosts, legacyPosts]);
+  // Mới nhất lên trước (theo ngày đăng gốc, không có thì theo ngày tạo). Bài cũ không có ngày xếp sau cùng.
+  const all = useMemo(() => [...[...dbPosts].sort(byPostedDesc), ...legacyPosts], [dbPosts, legacyPosts]);
   const byTab = {
     fb_posts: all.filter((p) => p.platform === 'facebook_post'),
     fb_videos: all.filter((p) => p.platform === 'facebook_video'),

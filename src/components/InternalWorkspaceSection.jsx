@@ -51,6 +51,38 @@ import { formatVnHm, getTodayVn } from '../lib/time';
 import { safeEmbedUrl, safeUrl } from '../lib/safeUrl';
 import { translateNow } from '../lib/i18n';
 import CommentThread, { CommentCountLabel } from './CommentThread';
+import { goToProfile, useAuthorsByEmail } from '../lib/profileApi';
+import { sortAnnouncements } from '../lib/sortByTime';
+
+/** Ảnh người đăng ở đầu bài. Biết tên người dùng thì bấm vào được để mở trang cá nhân. */
+function PostAuthorAvatar({ src, name, onOpen, label }) {
+  const body = src ? (
+    <img
+      src={optimizeCloudinaryUrl(src, 'f_auto,q_auto,w_96,h_96,c_fill,g_face')}
+      alt={name}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-orange-100"
+    />
+  ) : (
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-sm font-extrabold text-[#FF6B2C]">
+      {(name || 'I').charAt(0).toUpperCase()}
+    </div>
+  );
+  if (!onOpen) return body;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={label}
+      title={label}
+      className="shrink-0 rounded-full outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#FF6B2C]"
+    >
+      {body}
+    </button>
+  );
+}
+
 const STATUS_META = {
   todo: {
     label: 'Cần làm',
@@ -356,9 +388,15 @@ export default function InternalWorkspaceSection({
     });
   }, [tasks, selectedDept, selectedStatus, onlyMine, searchQuery, currentUser, accessInfo]);
 
-  const sortedPosts = useMemo(() => {
-    return [...announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-  }, [announcements]);
+  // Bài ghim lên đầu, còn lại bài mới nhất lên trước.
+  const sortedPosts = useMemo(() => sortAnnouncements(announcements), [announcements]);
+
+  // Bài cũ chỉ lưu email tác giả: tra hồ sơ (chỉ thành viên CLB tra được) để ảnh và tên bấm vào được.
+  const authorEmails = useMemo(
+    () => sortedPosts.map((p) => p.authorEmail).filter(Boolean),
+    [sortedPosts]
+  );
+  const authorMap = useAuthorsByEmail(authorEmails);
 
   const taskSummary = useMemo(() => {
     return {
@@ -889,6 +927,8 @@ export default function InternalWorkspaceSection({
                     'member'
                   ).toLowerCase();
                   const isLiked = likesArr.includes(actorKey);
+                  const authorInfo = authorMap[(post.authorEmail || '').toLowerCase()] || null;
+                  const openAuthor = authorInfo?.username ? () => goToProfile(authorInfo.username) : null;
                   const canDeletePost =
                     isManager ||
                     (post.authorEmail &&
@@ -903,20 +943,25 @@ export default function InternalWorkspaceSection({
                         {/* Header bài viết */}
                         <div className="flex items-start justify-between gap-2 p-4 pb-3 sm:px-5">
                           <div className="flex items-start gap-3">
-                            {post.authorAvatar ? (
-                              <img
-                                src={post.authorAvatar}
-                                alt={post.author}
-                                className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-orange-100"
-                              />
-                            ) : (
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-sm font-extrabold text-[#FF6B2C]">
-                                {(post.author || 'I').charAt(0).toUpperCase()}
-                              </div>
-                            )}
+                            <PostAuthorAvatar
+                              src={authorInfo?.avatar_url || post.authorAvatar}
+                              name={post.author}
+                              onOpen={openAuthor}
+                              label="Xem trang cá nhân"
+                            />
                             <div>
                               <p className="text-xs font-extrabold leading-snug text-slate-900 sm:text-sm">
-                                <span>{post.author}</span>
+                                {openAuthor ? (
+                                  <button
+                                    type="button"
+                                    onClick={openAuthor}
+                                    className="text-left outline-none hover:text-[#FF6B2C] hover:underline focus-visible:underline"
+                                  >
+                                    {post.author}
+                                  </button>
+                                ) : (
+                                  <span>{post.author}</span>
+                                )}
                                 {post.feeling && (
                                   <span className="font-medium text-slate-600">
                                     {' '}

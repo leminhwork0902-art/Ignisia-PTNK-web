@@ -9,6 +9,8 @@
  */
 import { createClient } from '@supabase/supabase-js';
 import { checkIsAdminEmail, isSupabaseConfigured, supabase } from './supabaseClient';
+import { canSend, formatMmSs, guardKey, lockLeft, recordSend } from './otpGuard';
+import { isCaptchaError } from './turnstile';
 
 export const OTP_LENGTH = 6;
 export const OTP_RESEND_SECONDS = 120;
@@ -31,41 +33,86 @@ function isolatedClient() {
   });
 }
 
-export async function sendLoginOtp(email) {
+const withWait = (code, wait) => Object.assign(new Error(code), { wait });
+
+/** Khóa theo dõi OTP của một email (dùng chung cho gửi mã, nhập mã, xin lại mã). */
+export const otpGuardKey = (email) => guardKey('otp', email);
+
+async function captchaTokenOf(getCaptchaToken) {
+  try {
+    return (await getCaptchaToken?.()) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Gửi mã OTP về email. Trả null nếu thành công, hoặc Error có message là một mã lỗi:
+ * otp_locked | otp_hourly_limit | otp_rate_limited | captcha_failed | otp_send_failed (kèm .wait là số giây chờ nếu có).
+ */
+export async function sendLoginOtp(email, captchaToken) {
+  const key = otpGuardKey(email);
+  const gate = canSend(key);
+  if (!gate.ok) {
+    if (gate.reason === 'locked') return withWait('otp_locked', gate.wait);
+    if (gate.reason === 'hourly') return withWait('otp_hourly_limit', gate.wait);
+    return withWait('otp_rate_limited', gate.wait);
+  }
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: false },
+    options: { shouldCreateUser: false, ...(captchaToken ? { captchaToken } : {}) },
   });
-  return error || null;
+  if (!error) {
+    recordSend(key);
+    return null;
+  }
+  if (isCaptchaError(error)) return new Error('captcha_failed');
+  return new Error(/rate|seconds|too many/i.test(error.message || '') ? 'otp_rate_limited' : 'otp_send_failed');
 }
 
 /**
  * Thay cho supabase.auth.signInWithPassword trong AuthModal.
- * - Bật OTP: kiểm tra mật khẩu rồi gửi mã, trả { data: { user: null }, error: null, otpSent: true }.
+ * - Bật OTP: kiểm tra mật khẩu rồi gửi mã, trả { data: { user: null, otpSent: true }, error: null, otpSent: true }.
+ *   (otpSent nằm cả trong data lẫn ở ngoài, vì AuthModal đọc data.otpSent. Bản cũ chỉ để ở ngoài nên màn nhập mã không hiện.)
+ *   Nếu mã vừa được gửi cách đây chưa đủ 120 giây thì dùng lại mã đó (otpSent: true, reused: true), không gửi thêm.
  * - Tắt OTP: đăng nhập như cũ.
+ * getCaptchaToken (tuỳ chọn): hàm trả Promise mã Turnstile mới, mỗi lần gọi một mã (mã chỉ dùng được 1 lần).
  */
-export async function passwordStepOfLogin({ email, password }) {
+export async function passwordStepOfLogin({ email, password, getCaptchaToken }) {
   if (!isLoginOtpEnabled()) {
-    return supabase.auth.signInWithPassword({ email, password });
+    const captchaToken = await captchaTokenOf(getCaptchaToken);
+    return supabase.auth.signInWithPassword({
+      email,
+      password,
+      ...(captchaToken ? { options: { captchaToken } } : {}),
+    });
   }
+  const key = otpGuardKey(email);
+  const locked = lockLeft(key);
+  if (locked > 0) return { data: { user: null }, error: withWait('otp_locked', locked) };
+
   const probe = isolatedClient();
-  const { error } = await probe.auth.signInWithPassword({ email, password });
+  const probeToken = await captchaTokenOf(getCaptchaToken);
+  const { error } = await probe.auth.signInWithPassword({
+    email,
+    password,
+    ...(probeToken ? { options: { captchaToken: probeToken } } : {}),
+  });
   if (error) return { data: { user: null }, error };
   try {
     await probe.auth.signOut({ scope: 'local' });
   } catch {
     // ignore
   }
-  const sendError = await sendLoginOtp(email);
-  if (sendError) {
-    const wrapped = new Error(
-      /rate|seconds|too many/i.test(sendError.message || '')
-        ? 'otp_rate_limited'
-        : 'otp_send_failed'
-    );
-    return { data: { user: null }, error: wrapped };
+
+  const gate = canSend(key);
+  if (!gate.ok && gate.reason === 'cooldown') {
+    return { data: { user: null, otpSent: true, reused: true }, error: null, otpSent: true, reused: true };
   }
-  return { data: { user: null }, error: null, otpSent: true };
+  const sendToken = await captchaTokenOf(getCaptchaToken);
+  const sendError = await sendLoginOtp(email, sendToken);
+  if (sendError) return { data: { user: null }, error: sendError };
+  return { data: { user: null, otpSent: true }, error: null, otpSent: true };
 }
 
 export async function verifyLoginOtp(email, token) {
@@ -92,6 +139,27 @@ export function mapAuthUser(u) {
 
 export function otpErrorMessage(err, tr) {
   const msg = String(err?.message || err || '');
+  if (msg === 'otp_locked') {
+    return tr(
+      `Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${formatMmSs(err?.wait || 300)}.`,
+      `Too many wrong attempts. Please try again in ${formatMmSs(err?.wait || 300)}.`,
+      `输入错误次数过多，请在 ${formatMmSs(err?.wait || 300)} 后重试。`
+    );
+  }
+  if (msg === 'otp_hourly_limit') {
+    return tr(
+      `Bạn đã xin mã quá nhiều lần trong 1 giờ. Hãy thử lại sau ${formatMmSs(err?.wait || 3600)}.`,
+      `You requested too many codes within an hour. Please try again in ${formatMmSs(err?.wait || 3600)}.`,
+      `1 小时内请求验证码次数过多，请在 ${formatMmSs(err?.wait || 3600)} 后重试。`
+    );
+  }
+  if (msg === 'captcha_failed' || isCaptchaError(err)) {
+    return tr(
+      'Chưa xác minh được bạn không phải robot. Hãy tải lại trang (hoặc tắt trình chặn quảng cáo) rồi thử lại.',
+      'We could not confirm you are not a robot. Reload the page (or turn off your ad blocker) and try again.',
+      '未能确认您不是机器人。请刷新页面（或关闭广告拦截器）后重试。'
+    );
+  }
   if (msg === 'otp_rate_limited') {
     return tr(
       'Bạn vừa xin mã gần đây. Hãy đợi một chút rồi gửi lại nhé.',

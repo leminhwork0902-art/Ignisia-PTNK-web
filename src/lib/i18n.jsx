@@ -3707,16 +3707,36 @@ export function LanguageProvider({ children }) {
 
     const observer = new MutationObserver((mutations) => {
       const activeLang = langRef.current;
+      // Tiếng Việt là bản gốc nên không cần dịch gì: bỏ qua để khỏi tốn công theo dõi từng thay đổi.
+      // Khi người dùng đổi sang EN/ZH, walkTree ở trên sẽ ghi nhận lại bản gốc của mọi nút mới.
+      if (activeLang === 'vi') return;
+
+      // Gom và loại trùng trước khi dịch, bỏ qua nút đã bị gỡ khỏi trang.
+      const trees = new Set();
+      const texts = new Set();
+      const elements = new Set();
       for (let i = 0; i < mutations.length; i += 1) {
         const mutation = mutations[i];
         if (mutation.type === 'characterData') {
-          processTextNode(mutation.target, activeLang);
+          texts.add(mutation.target);
         } else if (mutation.type === 'attributes') {
-          processElementAttrs(mutation.target, activeLang);
+          elements.add(mutation.target);
         } else if (mutation.type === 'childList') {
-          mutation.addedNodes.forEach((added) => walkTree(added, activeLang));
+          const added = mutation.addedNodes;
+          for (let j = 0; j < added.length; j += 1) trees.add(added[j]);
         }
       }
+      trees.forEach((node) => {
+        if (node.isConnected) walkTree(node, activeLang);
+      });
+      texts.forEach((node) => {
+        if (node.isConnected) processTextNode(node, activeLang);
+      });
+      elements.forEach((el) => {
+        if (el.isConnected) processElementAttrs(el, activeLang);
+      });
+      // Bỏ các ghi nhận do chính việc dịch vừa tạo ra, tránh chạy lại một vòng nữa vô ích.
+      observer.takeRecords();
     });
 
     observer.observe(rootEl, {

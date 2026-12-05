@@ -71,3 +71,43 @@
   transform-origin: bottom center;
   animation: ignisiaFlameWiggle 1.8s ease-in-out infinite;
 }
+
+/* Lời chào sau đăng nhập (linh vật) */
+@keyframes ignisiaWelcomeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.86) rotate(-4deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.04) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes ignisiaWelcomeFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-welcome-in {
+  animation: ignisiaWelcomeIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-welcome-float {
+  animation: ignisiaWelcomeFloat 3.2s ease-in-out 0.7s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-welcome-in,
+  .animate-welcome-float {
+    animation: none;
+  }
+}

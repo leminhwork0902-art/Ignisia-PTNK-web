@@ -32,4 +32,12 @@ export const EXTRA_AUTO_PHRASES = {
   },
   'Cài đặt tài khoản | IGNISIA PTNK': { en: 'Account settings | IGNISIA PTNK', zh: '账户设置 | IGNISIA PTNK' },
   'Ủng hộ của tôi | IGNISIA PTNK': { en: 'My donations | IGNISIA PTNK', zh: '我的捐赠 | IGNISIA PTNK' },
+
+  // Đợt 1: bấm ảnh người đăng, ngày diễn ra workshop
+  'Xem trang cá nhân': { en: 'View profile', zh: '查看个人主页' },
+  'Ngày diễn ra': { en: 'Event date', zh: '举办日期' },
+  'Không bắt buộc. Workshop sắp diễn ra được xếp lên đầu, đã qua xuống cuối.': {
+    en: 'Optional. Upcoming workshops are listed first and past ones last.',
+    zh: '选填。即将举办的工作坊排在最前，已结束的排在最后。',
+  },
 };

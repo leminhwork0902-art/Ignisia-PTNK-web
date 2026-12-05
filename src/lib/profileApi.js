@@ -37,6 +37,13 @@ export function profileErrorMessage(err, tr) {
   if (msg.includes('display_name_too_long')) {
     return tr('Tên tài khoản tối đa 60 ký tự.', 'Display name can be at most 60 characters.', '账户名称最多 60 个字符。');
   }
+  if (msg.includes('invalid_avatar')) {
+    return tr(
+      'Ảnh đại diện phải là ảnh tải lên từ website này (Cloudinary).',
+      'The avatar must be an image uploaded through this website (Cloudinary).',
+      '头像必须是通过本网站（Cloudinary）上传的图片。'
+    );
+  }
   if (msg.includes('not_authenticated')) {
     return tr('Bạn cần đăng nhập lại.', 'Please sign in again.', '请重新登录。');
   }
@@ -75,6 +82,20 @@ export async function saveMyProfile(payload) {
 export async function setMyUsername(username) {
   const { data, error } = await need().rpc('set_my_username', { p_username: username });
   if (error) throw error;
+  notifyProfileChanged(data);
+  return data;
+}
+
+/** Lưu riêng ảnh đại diện (không đụng tới các trường khác của hồ sơ). */
+export async function setMyAvatar(url) {
+  const sb = need();
+  const { data, error } = await sb.rpc('set_my_avatar', { p_url: url });
+  if (error) throw error;
+  try {
+    if (data?.avatar_url) await sb.auth.updateUser({ data: { avatar_url: data.avatar_url } });
+  } catch {
+    // không chặn việc lưu ảnh
+  }
   notifyProfileChanged(data);
   return data;
 }
@@ -202,4 +223,60 @@ export async function getMyProfileOnce(uid) {
   } catch {
     return null;
   }
+}
+
+/* Tra hồ sơ theo email cho thông báo nội bộ cũ (chỉ lưu email tác giả). Chỉ thành viên CLB mới tra được. */
+const authorCache = new Map();
+
+function normEmail(e) {
+  return String(e || '').trim().toLowerCase();
+}
+
+export async function getAuthorsByEmail(emails) {
+  const list = Array.from(new Set((emails || []).map(normEmail).filter((e) => e.includes('@')))).slice(0, 200);
+  const missing = list.filter((e) => !authorCache.has(e));
+  if (missing.length && isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('authors_by_email', { p_emails: missing });
+    if (!error && Array.isArray(data)) {
+      const found = new Set();
+      data.forEach((r) => {
+        const k = normEmail(r.email);
+        found.add(k);
+        authorCache.set(k, {
+          username: r.username || '',
+          display_name: r.display_name || '',
+          avatar_url: r.avatar_url || '',
+        });
+      });
+      missing.forEach((e) => {
+        if (!found.has(e)) authorCache.set(e, null);
+      });
+    }
+    // Lỗi (chưa chạy SQL, hoặc người xem chưa là thành viên): không ghi nhớ để lần sau thử lại.
+  }
+  const out = {};
+  list.forEach((e) => {
+    const v = authorCache.get(e);
+    if (v) out[e] = v;
+  });
+  return out;
+}
+
+export function useAuthorsByEmail(emails) {
+  const key = Array.from(new Set((emails || []).map(normEmail).filter(Boolean))).sort().join(',');
+  const [map, setMap] = useState({});
+  useEffect(() => {
+    if (!key) {
+      setMap((prev) => (Object.keys(prev).length ? {} : prev));
+      return undefined;
+    }
+    let alive = true;
+    getAuthorsByEmail(key.split(',')).then((m) => {
+      if (alive) setMap(m);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return map;
 }

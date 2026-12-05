@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
+  CalendarDays,
   Check,
   CheckCircle2,
   Clock,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
+import { formatIsoDateVn } from '../lib/sortByTime';
 import HeartButton from './HeartButton';
 
 const formatVND = (num) =>
@@ -439,6 +441,12 @@ export default function CampaignSection({
                         {camp.code && (
                           <span className="rounded bg-orange-50 px-1.5 py-0.5 font-mono text-[10px]">
                             #{camp.code}
+                          </span>
+                        )}
+                        {formatIsoDateVn(camp.eventDate) && (
+                          <span className="inline-flex items-center gap-1 rounded bg-orange-50 px-1.5 py-0.5 text-[10px]">
+                            <CalendarDays className="h-3 w-3" aria-hidden="true" />
+                            {formatIsoDateVn(camp.eventDate)}
                           </span>
                         )}
                       </div>

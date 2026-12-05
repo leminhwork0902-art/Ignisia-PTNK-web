@@ -1,31 +1,86 @@
-import React from 'react';
-import { PartyPopper } from 'lucide-react';
-import Avatar from './Avatar';
+import React, { useMemo } from 'react';
+import { Sparkles, X } from 'lucide-react';
+import { CLUB_CONFIG } from '../data/clubConfig';
+import { MASCOT_NOEL_SRC, welcomeMascotKind } from '../lib/season';
 import { useTr } from '../lib/tr';
 
-/** Màn chúc mừng sau khi đăng nhập thành công, mời cập nhật hồ sơ. */
-export default function AuthWelcomeStep({ user, onEditProfile, onSkip }) {
+/**
+ * Lời chào sau mỗi lần đăng nhập mới.
+ * - Từ 1/12 đến hết 6/1 (giờ Việt Nam): linh vật áo trắng mừng Giáng sinh.
+ * - Ngày thường: logo câu lạc bộ.
+ * Có nút Cập nhật hồ sơ, nút "Để sau" và (khi showClose) nút X đóng nhanh.
+ */
+export default function AuthWelcomeStep({ user, onEditProfile, onSkip, showClose = false, className = 'mt-6' }) {
   const tr = useTr();
+  const noel = useMemo(
+    () => welcomeMascotKind(new Date(), typeof window !== 'undefined' ? window.location.search : '') === 'noel',
+    []
+  );
+  const name = String(user?.fullName || '').trim();
+
   return (
-    <div className="mt-6 text-center">
+    <div className={`relative text-center ${className}`}>
+      {showClose && (
+        <button
+          type="button"
+          onClick={onSkip}
+          aria-label={tr('Đóng', 'Close', '关闭')}
+          className="absolute -right-2 -top-2 rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+      )}
+
       <div className="flex justify-center">
-        <span className="relative inline-flex">
-          <Avatar src={user?.avatarUrl} name={user?.fullName} size={72} className="ring-4 ring-orange-100" />
-          <span className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-[#FF6B2C] text-white shadow">
-            <PartyPopper className="h-4 w-4" aria-hidden="true" />
-          </span>
-        </span>
+        <div className="animate-welcome-float relative">
+          {noel ? (
+            <img
+              src={MASCOT_NOEL_SRC}
+              width="640"
+              height="640"
+              decoding="async"
+              alt={tr('Linh vật IGNISIA mừng Giáng sinh', 'The IGNISIA mascot dressed for Christmas', 'IGNISIA 圣诞吉祥物')}
+              className="animate-welcome-in h-48 w-48 rounded-[2rem] object-cover shadow-lg shadow-pink-200 ring-4 ring-white sm:h-52 sm:w-52"
+            />
+          ) : (
+            <img
+              src={CLUB_CONFIG.logo}
+              width="160"
+              height="160"
+              decoding="async"
+              alt={tr('Logo IGNISIA PTNK', 'IGNISIA PTNK logo', 'IGNISIA PTNK 标志')}
+              className="animate-welcome-in h-32 w-32 rounded-full object-cover shadow-md ring-4 ring-orange-100"
+            />
+          )}
+          <Sparkles className="absolute -left-3 top-3 h-5 w-5 animate-pulse text-[#FF9A5A]" aria-hidden="true" />
+          <Sparkles className="absolute -right-3 bottom-6 h-4 w-4 animate-pulse text-pink-400" aria-hidden="true" />
+        </div>
       </div>
-      <h3 className="mt-4 text-xl font-extrabold text-slate-900">
-        {tr('Chúc mừng bạn đăng nhập thành công!', 'Congratulations, you are signed in!', '恭喜，登录成功！')}
+
+      <h3 className="mt-5 text-2xl font-extrabold text-slate-900">
+        {tr('Chào chiến sĩ!', 'Hello, warrior!', '你好，战士！')}
       </h3>
+      {name && (
+        <p className="mx-auto mt-0.5 max-w-full truncate text-sm font-bold text-[#F2561D]" translate="no">
+          {name}
+        </p>
+      )}
       <p className="mt-2 text-sm leading-relaxed text-slate-600">
         {tr(
-          'Cảm ơn chiến sĩ đã góp phần ngày một làm cho hệ thống thiện nguyện của chúng mình đủ đầy hơn!',
-          'Thank you, warrior, for helping our charity system grow fuller every day!',
-          '感谢你，战士，为让我们的公益体系一天天更加充实贡献力量！'
+          'Chào mừng bạn đến với website của tổ chức chúng tôi. Chúng tôi rất vinh dự và thật sự cảm ơn đóng góp của bạn.',
+          'Welcome to our organization’s website. We are truly honored, and sincerely thankful for your contribution.',
+          '欢迎来到我们组织的网站。我们深感荣幸，并由衷感谢你的贡献。'
         )}
       </p>
+      {noel && (
+        <p className="mt-1.5 text-sm font-semibold text-pink-500">
+          {tr(
+            'Chúc bạn một mùa Giáng sinh ấm áp và bình an.',
+            'Wishing you a warm and peaceful Christmas season.',
+            '祝你圣诞节温暖平安。'
+          )}
+        </p>
+      )}
       <p className="mt-3 text-sm leading-relaxed text-slate-600">
         {tr(
           'Bạn có thể cung cấp thêm thông tin cho chúng mình biết những người hùng trước màn hình kia là ai không?',
@@ -33,6 +88,7 @@ export default function AuthWelcomeStep({ user, onEditProfile, onSkip }) {
           '可以告诉我们屏幕背后的英雄是谁吗？'
         )}
       </p>
+
       <div className="mt-6 flex flex-col gap-2.5">
         <button
           type="button"

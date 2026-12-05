@@ -12,7 +12,9 @@ import { CLUB_CONFIG } from './data/clubConfig';
 import { MOCK_TRANSACTIONS } from './data/mockTransactions';
 import { formatVnTime, getCampaignDaysLeft, useVnToday } from './lib/time';
 import { translateNow } from './lib/i18n';
+import { sortCampaignsByTime, sortScheduleItems } from './lib/sortByTime';
 import { OPEN_AUTH_EVENT, applySupportCount, setEngagementUser } from './lib/engagement';
+import { consumeOAuthWelcome } from './lib/loginWelcome';
 import { INITIAL_CAMPAIGNS } from './data/campaigns';
 import { INITIAL_ORG_MEMBERS } from './data/orgMembers';
 import { INITIAL_CLUB_SCHEDULE } from './data/clubSchedule';
@@ -37,6 +39,8 @@ const InternalWorkspaceSection = lazy(() => import('./components/InternalWorkspa
 const CampaignDetailModal = lazy(() => import('./components/CampaignDetailModal'));
 const DonateModal = lazy(() => import('./components/DonateModal'));
 const AuthModal = lazy(() => import('./components/AuthModal'));
+const MfaGate = lazy(() => import('./components/MfaGate'));
+const WelcomeOverlay = lazy(() => import('./components/WelcomeOverlay'));
 const CampaignEditorModal = lazy(() => import('./components/CampaignEditorModal'));
 const MemberEditorModal = lazy(() => import('./components/MemberEditorModal'));
 const ClubSettingsModal = lazy(() => import('./components/ClubSettingsModal'));
@@ -342,6 +346,8 @@ export default function App() {
     mode: 'login',
     redirectToCreate: false,
   });
+  const [oauthWelcomeUser, setOauthWelcomeUser] = useState(null); // lời chào sau khi đăng nhập Google
+  const [mfaTick, setMfaTick] = useState(0); // tăng lên khi vừa nhập mã TOTP xong, để tải lại dữ liệu quản trị
   const [editorModal, setEditorModal] = useState({ open: false, campaign: null });
   const [selectedCampaignId, setSelectedCampaignId] = useState(null);
   const [memberEditorModal, setMemberEditorModal] = useState({ open: false, member: null });
@@ -419,12 +425,14 @@ export default function App() {
 
   const campaigns = useMemo(() => {
     const detailsMap = clubConfig.campaignDetailsById || {};
-    return rawCampaigns.map((camp) => {
+    const withDetails = rawCampaigns.map((camp) => {
       const merged = { ...(detailsMap[camp.id] || {}), ...camp };
       // Có ngày kết thúc thì tính số ngày còn lại theo giờ Việt Nam, không có thì giữ daysLeft đã lưu.
       const counted = applySupportCount(merged, transactions);
       return counted.endDate ? { ...counted, daysLeft: getCampaignDaysLeft(counted) } : counted;
     });
+    // Workshop sắp diễn ra lên đầu, chiến dịch mới đăng tiếp theo, mục đã qua xuống cuối.
+    return sortCampaignsByTime(withDetails, todayVn);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rawCampaigns, clubConfig.campaignDetailsById, todayVn, transactions]);
 
@@ -606,11 +614,15 @@ export default function App() {
         const mapped = mapSupabaseUser(data.session.user, clubConfig.adminEmails);
         setCurrentUser(mapped);
         sessionStorage.setItem(USER_SESSION_KEY, JSON.stringify(mapped));
+        if (consumeOAuthWelcome(true)) setOauthWelcomeUser(mapped);
+      } else {
+        consumeOAuthWelcome(false);
       }
     });
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (_event === 'MFA_CHALLENGE_VERIFIED') setMfaTick((n) => n + 1);
       if (session?.user) {
         const mapped = mapSupabaseUser(session.user, clubConfig.adminEmails);
         setCurrentUser(mapped);
@@ -690,7 +702,7 @@ export default function App() {
         }
       }
     });
-  }, [currentUser?.email]);
+  }, [currentUser?.email, mfaTick]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
@@ -715,6 +727,7 @@ export default function App() {
               daysLeft: Number.isFinite(Number(row.days_left)) ? Number(row.days_left) : 15,
               image: row.image,
               summary: row.summary || '',
+              createdAt: row.created_at || '',
             }))
           );
         }
@@ -777,7 +790,7 @@ export default function App() {
       .then(({ data, error }) => {
         if (!error && Array.isArray(data)) {
           setScheduleItems(
-            data.map((row) => ({
+            sortScheduleItems(data.map((row) => ({
               id: row.id,
               title: row.title,
               date: row.date,
@@ -787,7 +800,7 @@ export default function App() {
               department: row.department || 'Toàn CLB',
               status: row.status || 'upcoming',
               description: row.description || '',
-            }))
+            })))
           );
         }
       });
@@ -1154,15 +1167,19 @@ export default function App() {
     setRawCampaigns((prev) => {
       const exists = prev.some((c) => c.id === savedItem.id);
       if (exists) {
-        return prev.map((c) => (c.id === savedItem.id ? savedItem : c));
+        // Giữ nguyên ngày tạo cũ để mục không nhảy vị trí khi chỉnh sửa.
+        return prev.map((c) =>
+          c.id === savedItem.id ? { ...savedItem, createdAt: c.createdAt || savedItem.createdAt } : c
+        );
       }
-      return [savedItem, ...prev];
+      return [{ ...savedItem, createdAt: savedItem.createdAt || new Date().toISOString() }, ...prev];
     });
     const nextDetailsMap = {
       ...(clubConfig.campaignDetailsById || {}),
       [savedItem.id]: {
         itemType: savedItem.itemType || 'project',
         endDate: savedItem.endDate || '',
+        eventDate: savedItem.eventDate || '',
         registrationUrl: savedItem.registrationUrl || '',
         recipientOrg: savedItem.recipientOrg || '',
         storyTitle: savedItem.storyTitle || '',
@@ -1260,9 +1277,9 @@ export default function App() {
     setScheduleItems((prev) => {
       const exists = prev.some((s) => s.id === savedItem.id);
       if (exists) {
-        return prev.map((s) => (s.id === savedItem.id ? savedItem : s));
+        return sortScheduleItems(prev.map((s) => (s.id === savedItem.id ? savedItem : s)));
       }
-      return [...prev, savedItem];
+      return sortScheduleItems([...prev, savedItem]);
     });
     if (isSupabaseConfigured && supabase) {
       await supabase.from('club_schedule').upsert({
@@ -1617,6 +1634,10 @@ export default function App() {
             onClose={() => setAuthModal({ open: false, mode: 'login', redirectToCreate: false })}
             onAuthSuccess={handleAuthSuccess}
           />
+        )}
+        {currentUser && <MfaGate user={currentUser} suppress={authModal.open} onSignOut={handleLogout} />}
+        {currentUser && oauthWelcomeUser && (
+          <WelcomeOverlay user={oauthWelcomeUser} onClose={() => setOauthWelcomeUser(null)} />
         )}
         {editorModal.open && (
           <CampaignEditorModal

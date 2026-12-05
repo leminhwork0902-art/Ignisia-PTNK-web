@@ -6,51 +6,92 @@ import {
   OTP_RESEND_SECONDS,
   mapAuthUser,
   otpErrorMessage,
+  otpGuardKey,
   sendLoginOtp,
   verifyLoginOtp,
 } from '../lib/authOtp';
+import { formatMmSs, lockLeft, recordFail, recordSuccess, resendLeft } from '../lib/otpGuard';
 import { useTr } from '../lib/tr';
 
 const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-/** Bước 2 của đăng nhập: nhập mã OTP 6 số gửi qua email. Có nút "Dán mã" và đếm ngược 120 giây để gửi lại. */
-export default function AuthOtpStep({ email, onVerified, onBack }) {
+/**
+ * Bước 2 của đăng nhập: nhập mã OTP 6 số gửi qua email. Có nút "Dán mã" và đếm ngược 120 giây để gửi lại.
+ * Nhập sai 5 lần thì khóa 5 phút; thời gian chờ gửi lại được nhớ cả khi tải lại trang (xem lib/otpGuard.js).
+ * getCaptchaToken (tuỳ chọn): lấy mã Turnstile mới cho mỗi lần bấm Gửi lại.
+ */
+export default function AuthOtpStep({ email, onVerified, onBack, getCaptchaToken }) {
   const tr = useTr();
+  const key = otpGuardKey(email);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
-  const [left, setLeft] = useState(OTP_RESEND_SECONDS);
-  const endAt = useRef(Date.now() + OTP_RESEND_SECONDS * 1000);
+  const [left, setLeft] = useState(() => resendLeft(key));
+  const [locked, setLocked] = useState(() => lockLeft(key));
+  const endAt = useRef(Date.now() + resendLeft(key) * 1000);
   const submitted = useRef('');
 
   useEffect(() => {
     const timer = setInterval(() => {
       setLeft(Math.max(0, Math.ceil((endAt.current - Date.now()) / 1000)));
+      setLocked(lockLeft(key));
     }, 500);
     return () => clearInterval(timer);
-  }, []);
+  }, [key]);
+
+  // Hết thời gian khóa thì xóa thông báo "đang khóa" cũ.
+  const wasLocked = useRef(locked > 0);
+  useEffect(() => {
+    if (wasLocked.current && locked === 0) setError('');
+    wasLocked.current = locked > 0;
+  }, [locked]);
 
   const verify = useCallback(
     async (value) => {
       if (value.length !== OTP_LENGTH || verifying) return;
+      const wait = lockLeft(key);
+      if (wait > 0) {
+        setLocked(wait);
+        setError(otpErrorMessage(Object.assign(new Error('otp_locked'), { wait }), tr));
+        setCode('');
+        return;
+      }
       submitted.current = value;
       setVerifying(true);
       setError('');
       try {
         const user = await verifyLoginOtp(email, value);
         if (!user) throw new Error('invalid');
+        recordSuccess(key);
         onVerified(mapAuthUser(user));
       } catch (e) {
-        setError(otpErrorMessage(e, tr));
+        // Chỉ tính là "nhập sai" khi Supabase báo mã sai / hết hạn, không tính lỗi mạng.
+        const wrong = /expired|invalid|token/i.test(String(e?.message || ''));
+        if (wrong) {
+          const g = recordFail(key);
+          if (g.locked) {
+            setLocked(g.left);
+            setError(otpErrorMessage(Object.assign(new Error('otp_locked'), { wait: g.left }), tr));
+          } else {
+            const base = otpErrorMessage(e, tr);
+            setError(
+              g.triesLeft <= 3
+                ? `${base} ${tr(`Bạn còn ${g.triesLeft} lần thử.`, `${g.triesLeft} attempts left.`, `还可尝试 ${g.triesLeft} 次。`)}`
+                : base
+            );
+          }
+        } else {
+          setError(otpErrorMessage(e, tr));
+        }
         setCode('');
         submitted.current = '';
       } finally {
         setVerifying(false);
       }
     },
-    [email, onVerified, tr, verifying]
+    [email, key, onVerified, tr, verifying]
   );
 
   // Đủ 6 số (gõ tay hoặc dán) thì tự xác thực, không cần bấm thêm.
@@ -91,10 +132,17 @@ export default function AuthOtpStep({ email, onVerified, onBack }) {
     setResending(true);
     setError('');
     setInfo('');
-    const err = await sendLoginOtp(email);
+    let token;
+    try {
+      token = (await getCaptchaToken?.()) || undefined;
+    } catch {
+      token = undefined;
+    }
+    const err = await sendLoginOtp(email, token);
     setResending(false);
     if (err) {
-      setError(otpErrorMessage(new Error(/rate|seconds|too many/i.test(err.message || '') ? 'otp_rate_limited' : 'otp_send_failed'), tr));
+      setError(otpErrorMessage(err, tr));
+      if (err.message === 'otp_locked') setLocked(err.wait || 300);
       return;
     }
     endAt.current = Date.now() + OTP_RESEND_SECONDS * 1000;
@@ -125,14 +173,19 @@ export default function AuthOtpStep({ email, onVerified, onBack }) {
       {info && <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">{info}</p>}
 
       <div className="mt-5">
-        <OtpInput value={code} onChange={setCode} disabled={verifying} hasError={Boolean(error)} />
+        <OtpInput value={code} onChange={setCode} disabled={verifying || locked > 0} hasError={Boolean(error)} />
+        {locked > 0 && (
+          <p className="mt-3 text-center text-xs font-bold tabular-nums text-red-600">
+            {tr('Đang tạm khóa, thử lại sau', 'Temporarily locked, try again in', '已暂时锁定，请稍后重试：')} {formatMmSs(locked)}
+          </p>
+        )}
       </div>
 
       <div className="mt-3 flex justify-center">
         <button
           type="button"
           onClick={pasteFromClipboard}
-          disabled={verifying}
+          disabled={verifying || locked > 0}
           className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50/70 px-4 py-1.5 text-xs font-bold text-[#FF6B2C] transition hover:bg-orange-100 disabled:opacity-60"
         >
           <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
@@ -157,7 +210,7 @@ export default function AuthOtpStep({ email, onVerified, onBack }) {
       <button
         type="button"
         onClick={() => verify(code)}
-        disabled={code.length !== OTP_LENGTH || verifying}
+        disabled={code.length !== OTP_LENGTH || verifying || locked > 0}
         className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF9A5A] to-[#F2561D] px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {verifying && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

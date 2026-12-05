@@ -226,7 +226,14 @@ function CommentItem({ c, user, tr, isReply, onReply, onDelete, onEdit, compact 
 
   return (
     <div className="flex items-start gap-2.5">
-      <Avatar src={c.author_avatar} name={c.author_name} size={isReply || compact ? 26 : 34} className="mt-0.5" />
+      <Avatar
+        src={c.author_avatar}
+        name={c.author_name}
+        size={isReply || compact ? 26 : 34}
+        className="mt-0.5"
+        onClick={c.author_username ? () => goToProfile(c.author_username) : undefined}
+        label={tr('Xem trang cá nhân', 'View profile', '查看个人主页')}
+      />
       <div className="min-w-0 flex-1">
         {editing ? (
           <div className="rounded-2xl border border-[#FF6B2C] bg-white px-3 py-2">

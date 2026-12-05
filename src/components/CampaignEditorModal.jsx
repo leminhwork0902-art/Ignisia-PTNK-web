@@ -93,6 +93,7 @@ const EMPTY_FORM = {
   supporters: '0',
   daysLeft: '30',
   endDate: '',
+  eventDate: '',
   image: CLUB_CONFIG.banner,
   summary: '',
   storyTitle: '',
@@ -151,6 +152,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
         supporters: String(initialCampaign.supporters || '0'),
         daysLeft: ended ? '0' : String(initialCampaign.daysLeft || '30'),
         endDate: ended ? '' : initialCampaign.endDate || '',
+        eventDate: isValidIsoDate(initialCampaign.eventDate) ? initialCampaign.eventDate : '',
         contentBlocks: Array.isArray(initialCampaign.contentBlocks)
           ? initialCampaign.contentBlocks
           : [],
@@ -495,6 +497,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
       supporters: Math.max(0, Number(form.supporters) || 0),
       daysLeft: finalDaysLeft,
       endDate: finalEndDate,
+      eventDate: form.itemType === 'merch_workshop' && isValidIsoDate(form.eventDate) ? form.eventDate : '',
       image: form.image.trim() || CLUB_CONFIG.banner,
       summary: form.summary.trim(),
       storyTitle: form.storyTitle.trim(),
@@ -792,6 +795,23 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     Không bắt buộc. Nếu điền, số ngày còn lại tự tính theo giờ Việt Nam.
                   </p>
                 </div>
+                {form.itemType === 'merch_workshop' && (
+                  <div>
+                    <label htmlFor="campaign-event-date" className="block text-xs font-bold text-slate-600">
+                      Ngày diễn ra
+                    </label>
+                    <input
+                      id="campaign-event-date"
+                      type="date"
+                      value={form.eventDate}
+                      onChange={(e) => setForm({ ...form, eventDate: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C]"
+                    />
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Không bắt buộc. Workshop sắp diễn ra được xếp lên đầu, đã qua xuống cuối.
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div>
