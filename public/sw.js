@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'ignisia-ptnk-static-v4';
+const STATIC_CACHE = 'ignisia-ptnk-static-v5';
 const APP_SHELL = ['/', '/manifest.json', '/images/logo-ignisia.jpg'];
 
 self.addEventListener('install', (event) => {
@@ -55,10 +55,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Chỉ cache tài nguyên tĩnh (JS, CSS, ảnh giao diện, font)
-  const isStaticAsset =
-    url.origin === self.location.origin || url.hostname === 'res.cloudinary.com';
-  if (!isStaticAsset) return;
+  // Chỉ cache tài nguyên tĩnh của chính site (JS, CSS, ảnh giao diện, font).
+  // KHÔNG chặn ảnh Cloudinary: service worker tải lại ảnh bằng fetch() nên bị CSP "connect-src"
+  // chặn (connect-src không có res.cloudinary.com) làm ảnh đại diện/ảnh chiến dịch không hiện.
+  // Để trình duyệt tự tải ảnh Cloudinary (đã có cache HTTP của Cloudinary).
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith(
     caches.match(request).then((cached) => {
