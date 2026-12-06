@@ -40,4 +40,17 @@ export const EXTRA_AUTO_PHRASES = {
     en: 'Optional. Upcoming workshops are listed first and past ones last.',
     zh: '选填。即将举办的工作坊排在最前，已结束的排在最后。',
   },
+
+  // Đợt 3: bảng xếp hạng điểm đóng góp
+  'Bảng xếp hạng': { en: 'Leaderboard', zh: '排行榜' },
+  'Bảng xếp hạng | IGNISIA PTNK': { en: 'Leaderboard | IGNISIA PTNK', zh: '排行榜 | IGNISIA PTNK' },
+  'Điểm đóng góp của các chiến sĩ': { en: 'Contribution points of our warriors', zh: '战士们的贡献积分' },
+  'Điểm đóng góp của các chiến sĩ IGNISIA PTNK': {
+    en: 'Contribution points of the IGNISIA PTNK warriors',
+    zh: 'IGNISIA PTNK 战士们的贡献积分',
+  },
+  'Bảng xếp hạng điểm đóng góp của các chiến sĩ IGNISIA PTNK.': {
+    en: 'Contribution leaderboard of the IGNISIA PTNK warriors.',
+    zh: 'IGNISIA PTNK 战士们的贡献排行榜。',
+  },
 };

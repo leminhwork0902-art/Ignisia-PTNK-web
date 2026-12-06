@@ -18,6 +18,8 @@ import AuthOtpStep from './AuthOtpStep';
 import AuthWelcomeStep from './AuthWelcomeStep';
 import CaptchaSlot from './CaptchaSlot';
 import TotpCodeStep from './TotpCodeStep';
+import PolicyDialog from './PolicyDialog';
+import { LEGAL_VERSION } from '../data/legalContent';
 import { otpErrorMessage, passwordStepOfLogin } from '../lib/authOtp';
 import { getTotpStatus, needsTotp } from '../lib/authTotp';
 import { clearOAuthWelcome, markOAuthWelcome } from '../lib/loginWelcome';
@@ -135,6 +137,7 @@ export default function AuthModal({
   const closeRef = useRef(null);
   useEscapeKey(() => closeRef.current?.());
   const tr = useTr();
+  const gap = tr.lang === 'zh' ? '' : ' '; // tiếng Trung không cách chữ
   const captchaRef = useRef(null);
   const getCaptchaToken = () => (captchaRef.current ? captchaRef.current.getToken() : Promise.resolve(null));
   const [mode, setMode] = useState(initialMode);
@@ -154,10 +157,13 @@ export default function AuthModal({
   const [otpStage, setOtpStage] = useState(null); // null | 'otp' | 'totp' | 'welcome'
   const [welcomeUser, setWelcomeUser] = useState(null);
   const [totpFactorId, setTotpFactorId] = useState(null);
+  const [legalTab, setLegalTab] = useState(null); // hộp thoại Pháp lý: null hoặc mã tab ('terms', 'privacy'...)
+  const [agreeLegal, setAgreeLegal] = useState(false); // ô đồng ý khi đăng ký
 
   // Đang ở màn chào mừng thì đóng hộp thoại (X, Esc, Trang chủ) cũng coi như "Để sau", để vẫn vào đúng trang.
   const closeModal = () => {
-    if (otpStage === 'welcome' && welcomeUser) onAuthSuccess(welcomeUser, redirectToCreate);
+    if (legalTab) setLegalTab(null);
+    else if (otpStage === 'welcome' && welcomeUser) onAuthSuccess(welcomeUser, redirectToCreate);
     else onClose();
   };
   closeRef.current = closeModal;
@@ -167,6 +173,8 @@ export default function AuthModal({
     setError('');
     setNotice('');
     setShowPassword(false);
+    setAgreeLegal(false);
+    setLegalTab(null);
     setOtpStage(null);
   }, [initialMode, isOpen]);
 
@@ -298,6 +306,16 @@ export default function AuthModal({
       setError('Vui lòng nhập họ và tên của bạn.');
       return;
     }
+    if (!agreeLegal) {
+      setError(
+        tr(
+          'Vui lòng tích vào ô đồng ý Điều khoản và Chính sách quyền riêng tư để tiếp tục.',
+          'Please tick the box to agree to the Terms and Privacy Policy to continue.',
+          '请勾选同意使用条款和隐私政策后再继续。'
+        )
+      );
+      return;
+    }
     if (regPassword.length < 6) {
       setError('Mật khẩu cần tối thiểu 6 ký tự.');
       return;
@@ -320,6 +338,8 @@ export default function AuthModal({
               full_name: fullName.trim(),
               phone_unit: phoneOrUnit.trim(),
               role_label: 'Thành viên / Người ủng hộ',
+              legal_consent_version: LEGAL_VERSION,
+              legal_consent_at: new Date().toISOString(),
             },
           },
         });
@@ -645,9 +665,23 @@ export default function AuthModal({
                   </button>
                 </p>
                 <p className="text-center text-[11px] leading-relaxed text-slate-400">
-                  Bằng việc tiếp tục, bạn đã đồng ý với{' '}
-                  <span className="font-semibold text-[#FF6B2C]">Điều khoản sử dụng</span> của{' '}
-                  {CLUB_CONFIG.name}
+                  {tr('Bằng việc tiếp tục, bạn đã đồng ý với', 'By continuing, you agree to the', '继续即表示您同意')}{gap}
+                  <button
+                    type="button"
+                    onClick={() => setLegalTab('terms')}
+                    className="font-semibold text-[#FF6B2C] hover:underline"
+                  >
+                    {tr('Điều khoản sử dụng', 'Terms of Use', '使用条款')}
+                  </button>{gap}
+                  {tr('và', 'and', '和')}{gap}
+                  <button
+                    type="button"
+                    onClick={() => setLegalTab('privacy')}
+                    className="font-semibold text-[#FF6B2C] hover:underline"
+                  >
+                    {tr('Chính sách quyền riêng tư', 'Privacy Policy', '隐私政策')}
+                  </button>
+                  {tr(` của ${CLUB_CONFIG.name}`, ` of ${CLUB_CONFIG.name}`, '。')}
                 </p>
               </form>
             )}
@@ -698,6 +732,41 @@ export default function AuthModal({
                   </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
+                  {/* Ô đồng ý: order-last để nằm dưới hai ô mật khẩu, trên nút Đăng ký */}
+                  <div className="order-last sm:col-span-2">
+                    <label className="flex cursor-pointer items-start gap-2.5 text-[11px] leading-relaxed text-slate-600">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={agreeLegal}
+                        onChange={(e) => setAgreeLegal(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-[#FF6B2C]"
+                      />
+                      <span>
+                        {tr('Mình đã đọc và đồng ý với', 'I have read and agree to the', '我已阅读并同意')}{gap}
+                        <button
+                          type="button"
+                          onClick={() => setLegalTab('terms')}
+                          className="font-bold text-[#FF6B2C] hover:underline"
+                        >
+                          {tr('Điều khoản sử dụng', 'Terms of Use', '使用条款')}
+                        </button>{gap}
+                        {tr('và', 'and', '和')}{gap}
+                        <button
+                          type="button"
+                          onClick={() => setLegalTab('privacy')}
+                          className="font-bold text-[#FF6B2C] hover:underline"
+                        >
+                          {tr('Chính sách quyền riêng tư', 'Privacy Policy', '隐私政策')}
+                        </button>
+                        {tr(
+                          '. Nếu mình dưới 16 tuổi, mình đã được cha mẹ hoặc người giám hộ đồng ý.',
+                          '. If I am under 16, my parent or guardian has agreed.',
+                          '。如我未满16岁，已获得父母或监护人同意。'
+                        )}
+                      </span>
+                    </label>
+                  </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700">Mật khẩu *</label>
                     <input
@@ -793,6 +862,15 @@ export default function AuthModal({
 
             {/* Kiểm tra robot (Cloudflare Turnstile): thường vô hình, chỉ hiện khi Cloudflare cần bạn bấm xác nhận. */}
             <CaptchaSlot ref={captchaRef} action="auth" />
+
+            {/* Hộp thoại Pháp lý & quyền dữ liệu (hiện bằng portal, nằm trên cùng) */}
+            {legalTab && (
+              <PolicyDialog
+                activeTab={legalTab}
+                onTabChange={setLegalTab}
+                onClose={() => setLegalTab(null)}
+              />
+            )}
           </div>
         </div>
       </div>

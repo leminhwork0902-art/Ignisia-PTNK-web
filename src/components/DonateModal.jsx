@@ -9,6 +9,10 @@ import {
   X,
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
+import { requestLogin } from '../lib/engagement';
+import { MAX_POINTS_PER_DONATION, VND_PER_POINT } from '../lib/points';
+import { useMyProfile } from '../lib/profileApi';
+import { useTr } from '../lib/tr';
 import { useEscapeKey } from '../lib/useEscapeKey';
 
 const PRESET_AMOUNTS = [50000, 100000, 200000, 500000];
@@ -34,8 +38,11 @@ export default function DonateModal({
   isOpen,
   campaign,
   onClose,
+  currentUser = null,
 }) {
   useEscapeKey(onClose, isOpen);
+  const tr = useTr();
+  const { profile: myProfile } = useMyProfile(currentUser);
   const [selectedAmount, setSelectedAmount] = useState(100000);
   const [donorName, setDonorName] = useState('');
   const [copiedField, setCopiedField] = useState('');
@@ -56,7 +63,9 @@ export default function DonateModal({
     : clubConfig.fundAccount.defaultSyntax;
 
   const safeDonorName = toTransferNote(donorName);
-  const fullSyntax = safeDonorName ? `${baseSyntax} ${safeDonorName}` : baseSyntax;
+  // Đợt 3: mã ủng hộ cá nhân đặt TRƯỚC tên, để nếu ngân hàng cắt bớt nội dung thì mã vẫn còn nguyên.
+  const donorCode = String(myProfile?.donor_code || '').trim();
+  const fullSyntax = [baseSyntax, donorCode, safeDonorName].filter(Boolean).join(' ');
 
   const handleCopy = async (text, field) => {
     try {
@@ -236,6 +245,27 @@ export default function DonateModal({
               </div>
               <p className="mt-1.5 font-mono text-xs font-extrabold text-slate-900">{fullSyntax}</p>
             </div>
+
+            {donorCode ? (
+              <p className="rounded-2xl bg-emerald-50 p-3 text-[11px] leading-relaxed text-emerald-800">
+                {tr(
+                  `Đã tự điền mã ủng hộ của bạn (${donorCode}). Mỗi ${VND_PER_POINT.toLocaleString('vi-VN')}đ bạn chuyển được 1 điểm đóng góp trên bảng xếp hạng (tối đa ${MAX_POINTS_PER_DONATION} điểm mỗi khoản).`,
+                  `Your donor code (${donorCode}) is filled in. Every ${VND_PER_POINT.toLocaleString('en-US')} VND you transfer earns 1 contribution point on the leaderboard (up to ${MAX_POINTS_PER_DONATION} points per donation).`,
+                  `已自动填入您的捐赠码（${donorCode}）。每转账 ${VND_PER_POINT.toLocaleString('en-US')} 越南盾可在排行榜获得 1 个贡献积分（每笔最多 ${MAX_POINTS_PER_DONATION} 分）。`
+                )}
+              </p>
+            ) : !currentUser ? (
+              <p className="rounded-2xl bg-orange-50/70 p-3 text-[11px] leading-relaxed text-slate-700">
+                {tr(
+                  `Đăng nhập để mã ủng hộ của bạn tự điền vào nội dung chuyển khoản và nhận điểm đóng góp (1 điểm cho mỗi ${VND_PER_POINT.toLocaleString('vi-VN')}đ, tối đa ${MAX_POINTS_PER_DONATION} điểm mỗi khoản).`,
+                  `Sign in to have your donor code filled into the transfer note and earn contribution points (1 point per ${VND_PER_POINT.toLocaleString('en-US')} VND, up to ${MAX_POINTS_PER_DONATION} points per donation).`,
+                  `登录后，您的捐赠码会自动填入转账备注并获得贡献积分（每 ${VND_PER_POINT.toLocaleString('en-US')} 越南盾 1 分，每笔最多 ${MAX_POINTS_PER_DONATION} 分）。`
+                )}{' '}
+                <button type="button" onClick={() => requestLogin('login')} className="font-extrabold text-[#F2561D] hover:underline">
+                  {tr('Đăng nhập', 'Sign in', '登录')}
+                </button>
+              </p>
+            ) : null}
           </div>
         </div>
       </div>
