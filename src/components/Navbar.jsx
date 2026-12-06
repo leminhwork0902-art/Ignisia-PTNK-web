@@ -353,13 +353,13 @@ export default function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-3 sm:px-6 lg:px-8 xl:gap-2 2xl:max-w-[1480px] 2xl:gap-3">
         {/* Left: Hamburger + Brand */}
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onOpenSidePanel}
-            className="rounded-xl border border-slate-200 p-2 text-slate-700 transition hover:border-[#FF6B2C] hover:bg-orange-50 hover:text-[#FF6B2C]"
+            className="shrink-0 rounded-xl border border-slate-200 p-2 text-slate-700 transition hover:border-[#FF6B2C] hover:bg-orange-50 hover:text-[#FF6B2C]"
             aria-label={tr('Mở menu điều hướng', 'Open navigation menu', '打开导航菜单')}
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
@@ -367,17 +367,17 @@ export default function Navbar({
           <a
             href="/"
             onClick={(e) => handleDirectNav(e, 'home')}
-            className="flex items-center gap-2.5"
+            className="flex shrink-0 items-center gap-2.5 whitespace-nowrap"
           >
             <img
               src={clubConfig.logo}
               alt={`Logo ${clubConfig.name}`}
-              className="h-9 w-9 rounded-full object-cover ring-2 ring-[#FF6B2C]/30"
+              className="hidden h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-[#FF6B2C]/30 md:block"
             />
             <div>
               <div className="flex items-center gap-1.5">
-                <BrandWordmark size="md" />
-                <ShieldCheck className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+                <BrandWordmark size="nav" />
+                <ShieldCheck className="hidden h-4 w-4 shrink-0 text-emerald-500 md:block" aria-hidden="true" />
               </div>
               <p className="hidden text-[11px] font-medium text-slate-500 sm:block">
                 {t('nav.tagline')}
@@ -390,12 +390,12 @@ export default function Navbar({
         <nav
           ref={navContainerRef}
           aria-label={tr('Điều hướng chính', 'Main navigation', '主导航')}
-          className="hidden items-center gap-4 lg:flex"
+          className="hidden shrink-0 items-center gap-1 whitespace-nowrap xl:flex 2xl:gap-3"
         >
           <a
             href="/"
             onClick={(e) => handleDirectNav(e, 'home')}
-            className={`px-2 py-1.5 text-sm transition ${
+            className={`shrink-0 px-2.5 py-1.5 text-sm transition ${
               activePage === 'home'
                 ? 'font-extrabold text-[#FF6B2C]'
                 : 'font-semibold text-slate-600 hover:text-[#FF6B2C]'
@@ -408,7 +408,7 @@ export default function Navbar({
             return (
               <div
                 key={group.key}
-                className="relative"
+                className="relative shrink-0"
                 onMouseEnter={() => setOpenMenuKey(group.key)}
                 onMouseLeave={() => setOpenMenuKey(null)}
               >
@@ -418,12 +418,12 @@ export default function Navbar({
                   aria-expanded={isOpen}
                   className={
                     group.isPill
-                      ? `inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                      ? `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
                           group.isActive || isOpen
                             ? 'bg-[#FF6B2C] text-white shadow-xs'
                             : 'border border-orange-200 bg-orange-50 text-[#FF6B2C] hover:bg-orange-100'
                         }`
-                      : `inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm transition ${
+                      : `inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-sm transition ${
                           group.isActive || isOpen
                             ? 'bg-orange-50/80 font-extrabold text-[#FF6B2C]'
                             : 'font-semibold text-slate-600 hover:text-[#FF6B2C]'
@@ -483,7 +483,7 @@ export default function Navbar({
         </nav>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap sm:gap-2">
           {/* Nút chuyển ngôn ngữ 1 chạm: VI -> EN -> 简中 */}
           <LanguageSwitcher />
 
@@ -491,13 +491,13 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenSearch}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white p-2 text-slate-600 transition hover:border-[#FF6B2C] hover:bg-orange-50 hover:text-[#FF6B2C] md:px-3.5"
+              className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white p-2 text-slate-600 transition hover:border-[#FF6B2C] hover:bg-orange-50 hover:text-[#FF6B2C] sm:inline-flex min-[1700px]:px-3.5"
               title={tr('Tìm kiếm (Ctrl K)', 'Search (Ctrl K)', '搜索 (Ctrl K)')}
               aria-label={tr('Tìm kiếm trên website', 'Search the website', '搜索网站')}
             >
               <Search className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden text-xs font-semibold text-slate-500 xl:inline">{tr('Tìm kiếm', 'Search', '搜索')}</span>
-              <kbd className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 text-[10px] font-bold text-slate-400 xl:inline">Ctrl K</kbd>
+              <span className="hidden text-xs font-semibold text-slate-500 min-[1700px]:inline">{tr('Tìm kiếm', 'Search', '搜索')}</span>
+              <kbd className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 text-[10px] font-bold text-slate-400 min-[1700px]:inline">Ctrl K</kbd>
             </button>
           )}
 
@@ -606,7 +606,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={onLogout}
-                className="rounded-full border border-slate-200 p-2 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                className="hidden shrink-0 rounded-full border border-slate-200 p-2 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 lg:inline-flex"
                 title={t('nav.logout')}
                 aria-label={t('nav.logout')}
               >
@@ -614,11 +614,11 @@ export default function Navbar({
               </button>
             </div>
           ) : (
-            <div className="hidden items-center gap-2 sm:flex">
+            <div className="hidden items-center gap-2 lg:flex">
               <button
                 type="button"
                 onClick={() => onOpenAuth('register', false)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-[#FF6B2C] hover:text-[#FF6B2C] xl:hidden 2xl:inline-flex"
               >
                 <UserPlus className="h-3.5 w-3.5 text-[#FF6B2C]" aria-hidden="true" />
                 {t('nav.register')}
@@ -626,7 +626,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => onOpenAuth('login', false)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800 transition hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800 transition hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
               >
                 <LogIn className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
                 {t('nav.login')}
@@ -637,10 +637,11 @@ export default function Navbar({
           <button
             type="button"
             onClick={() => onOpenDonate(null)}
-            className="inline-flex items-center gap-2 rounded-full bg-[#FF6B2C] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#e85a1d] active:scale-95 sm:px-5"
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#FF6B2C] px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#e85a1d] active:scale-95 md:px-5"
+            aria-label={t('nav.donate')}
           >
             <Heart className="h-4 w-4 fill-white" aria-hidden="true" />
-            {t('nav.donate')}
+            <span className="hidden md:inline">{t('nav.donate')}</span>
           </button>
         </div>
       </div>

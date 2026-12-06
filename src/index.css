@@ -111,7 +111,14 @@
     animation: none;
   }
 }
-/* Chữ PTNK màu xanh đậm lấy từ logo trường (xem src/lib/brandHighlight.js) */
+/* Chữ PTNK màu xanh đậm lấy từ logo trường, chữ Ignisia đứng ngay trước PTNK màu cam (xem src/lib/brandHighlight.js) */
 ::highlight(ignisia-ptnk) {
   color: #0c448c;
+}
+/* Trên nền tối (chân trang) xanh đậm bị chìm, dùng xanh nhạt hơn cùng tông */
+::highlight(ignisia-ptnk-dark) {
+  color: #7db3ff;
+}
+::highlight(ignisia-orange) {
+  color: #ff6b2c;
 }

@@ -16,6 +16,8 @@ export function Ptnk({ children = 'PTNK', className = '' }) {
 const SIZES = {
   sm: { text: 'text-base', logo: 'h-4 w-4' },
   md: { text: 'text-lg', logo: 'h-5 w-5' },
+  // Dùng riêng cho thanh trên cùng: nhỏ hơn một chút trên điện thoại để không tràn.
+  nav: { text: 'text-base sm:text-lg', logo: 'h-4 w-4 sm:h-5 sm:w-5' },
   lg: { text: 'text-2xl', logo: 'h-7 w-7' },
   xl: { text: 'text-3xl sm:text-4xl', logo: 'h-9 w-9' },
 };

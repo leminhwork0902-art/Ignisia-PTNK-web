@@ -33,7 +33,8 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
   return (
     <>
       <footer className="border-t border-slate-200 bg-slate-900 text-slate-300">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        {/* pb-24: chừa chỗ cho nút "Hỏi Bé Lửa AI" nổi ở góc phải dưới, không che dòng cuối chân trang */}
+        <div className="mx-auto max-w-7xl px-4 pb-24 pt-12 sm:px-6 lg:px-8">
           <div className="grid gap-8 md:grid-cols-12">
             <div className="md:col-span-5">
               <div className="flex items-center gap-3">
