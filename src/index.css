@@ -111,3 +111,7 @@
     animation: none;
   }
 }
+/* Chữ PTNK màu xanh đậm lấy từ logo trường (xem src/lib/brandHighlight.js) */
+::highlight(ignisia-ptnk) {
+  color: #0c448c;
+}

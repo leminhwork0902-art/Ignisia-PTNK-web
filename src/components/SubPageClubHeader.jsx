@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Flame, ShieldCheck } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
+import BrandWordmark from '../lib/brand';
 
 export default function SubPageClubHeader({
   clubConfig = CLUB_CONFIG,
@@ -33,7 +34,7 @@ export default function SubPageClubHeader({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-[#FF6B2C]">
                   <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>{clubConfig.name}</span>
+                  <BrandWordmark size="sm" />
                 </span>
 
                 {clubConfig.generation && (

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ImagePlus, Loader2, MessageCircle, Send, Trash2, X } from 'lucide-react';
+import { BadgeCheck, ImagePlus, Loader2, MessageCircle, Send, Trash2, X } from 'lucide-react';
 import Avatar from './Avatar';
 import HeartButton from './HeartButton';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
@@ -9,6 +9,8 @@ import {
   useCommentCount,
   useEngagementUser,
 } from '../lib/engagement';
+import { useMemberBadges } from '../lib/clubApi';
+import { confirmDialog } from '../lib/dialog';
 import { getMyProfileOnce, goToProfile, isMissingSchemaError } from '../lib/profileApi';
 import { imageFromPasteEvent, uploadOneImage } from '../lib/socialUpload';
 import { safeImageUrl } from '../lib/socialUtil';
@@ -204,7 +206,26 @@ function Composer({ user, tr, placeholder, autoFocus, onSubmit, onCancel, compac
   );
 }
 
-function CommentItem({ c, user, tr, isReply, onReply, onDelete, onEdit, compact }) {
+/** Nhãn nhỏ cạnh tên: thành viên CLB (kèm ban) hoặc Ban điều hành. */
+function MemberBadge({ badge, tr }) {
+  if (!badge) return null;
+  const text = badge.isAdmin
+    ? tr('Ban điều hành', 'Executive Board', '执行委员会')
+    : badge.department
+      ? tr(`Thành viên CLB • ${badge.department}`, `Club member • ${badge.department}`, `社团成员 • ${badge.department}`)
+      : tr('Thành viên CLB', 'Club member', '社团成员');
+  return (
+    <span
+      data-testid="member-badge"
+      className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-orange-100 px-1.5 py-px align-middle text-[10px] font-bold text-[#C2410C]"
+    >
+      <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+      {text}
+    </span>
+  );
+}
+
+function CommentItem({ c, user, tr, isReply, onReply, onDelete, onEdit, compact, badge }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(c.body);
   const [busy, setBusy] = useState(false);
@@ -266,6 +287,7 @@ function CommentItem({ c, user, tr, isReply, onReply, onDelete, onEdit, compact 
             ) : (
               <span className="text-xs font-extrabold text-slate-900">{c.author_name}</span>
             )}
+            <MemberBadge badge={badge} tr={tr} />
             <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">{c.body}</p>
           </div>
         )}
@@ -443,9 +465,11 @@ export default function CommentThread({
   };
 
   const remove = async (c) => {
-    const ok = window.confirm(
-      tr('Xóa bình luận này?', 'Delete this comment?', '删除这条评论？')
-    );
+    const ok = await confirmDialog({
+      title: tr('Xóa bình luận này?', 'Delete this comment?', '删除这条评论？'),
+      confirmLabel: tr('Xóa', 'Delete', '删除'),
+      tone: 'danger',
+    });
     if (!ok) return;
     const { error } = await supabase.from('comments').delete().eq('id', c.id);
     if (!error) setRows((prev) => prev.filter((r) => r.id !== c.id && r.parent_id !== c.id));
@@ -462,6 +486,7 @@ export default function CommentThread({
     upsertRow(data);
   };
 
+  const badges = useMemberBadges(rows.map((r) => r.user_id));
   const hidden = Math.max(0, roots.length - visible);
   const shown = hidden > 0 ? roots.slice(roots.length - visible) : roots;
   const legacy = Array.isArray(legacyComments) ? legacyComments : [];
@@ -518,6 +543,7 @@ export default function CommentThread({
                 c={c}
                 user={user}
                 tr={tr}
+                badge={badges[c.user_id]}
                 compact={compact}
                 onReply={(target) => setReplyTo({ parent: c, mention: target.author_name })}
                 onDelete={remove}
@@ -532,6 +558,7 @@ export default function CommentThread({
                       user={user}
                       tr={tr}
                       isReply
+                      badge={badges[k.user_id]}
                       compact={compact}
                       onReply={(target) => setReplyTo({ parent: c, mention: target.author_name })}
                       onDelete={remove}

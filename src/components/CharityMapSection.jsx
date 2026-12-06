@@ -8,6 +8,7 @@ import {
   Flame,
   Heart,
   HeartHandshake,
+  Lock,
   Map,
   MapPin,
   Navigation,
@@ -20,6 +21,9 @@ import {
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
+import { buildPlaces, findPlaceFor, plain } from '../lib/mapPlaces';
+import { useEditAccess } from '../lib/editAccess';
+import { useTr } from '../lib/tr';
 
 const VIETNAM_CENTER = { lat: 15.85, lng: 107.8 };
 const VIETNAM_ZOOM = 6;
@@ -125,6 +129,10 @@ function resolveVietnamCoords(locationText, explicitLat, explicitLng, index = 0)
   };
 }
 
+function lookupCoords(text, index) {
+  return resolveVietnamCoords(text, undefined, undefined, index);
+}
+
 function projectToVietnamMapPx(lat, lng, zoom = VIETNAM_ZOOM) {
   const scale = 256 * Math.pow(2, zoom);
   const mercatorY = (deg) => {
@@ -170,18 +178,69 @@ const EMPTY_HUB_FORM = {
   image: '',
 };
 
+/** Chiến dịch / hoạt động khác cùng diễn ra tại địa điểm này (liên kết sang tab Chiến dịch và Lịch CLB). */
+function LinkedChips({ item, onSelectCampaign, onOpenSchedule, tr }) {
+  const extraCampaigns = item.campaigns.slice(item.campaignObj ? 1 : 0);
+  const primaryEvent = item.type === 'event' ? item.events[0] : null;
+  const events = item.events;
+  if (extraCampaigns.length === 0 && events.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+      {extraCampaigns.map((c) =>
+        onSelectCampaign ? (
+          <button
+            key={`c-${c.id}`}
+            type="button"
+            onClick={() => onSelectCampaign(c)}
+            className="inline-flex max-w-full items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[10px] font-extrabold text-red-700 hover:bg-red-100"
+          >
+            <HeartHandshake className="h-3 w-3 shrink-0" />
+            <span className="truncate">{c.title}</span>
+          </button>
+        ) : null
+      )}
+      {events.map((ev) =>
+        onOpenSchedule ? (
+          <button
+            key={`e-${ev.id}`}
+            type="button"
+            onClick={() => onOpenSchedule(ev.id)}
+            title={tr('Xem trong lịch CLB', 'View in the club schedule', '在社团日程中查看')}
+            className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
+              primaryEvent && primaryEvent.id === ev.id
+                ? 'border-sky-300 bg-sky-100 text-sky-800 hover:bg-sky-200'
+                : 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100'
+            }`}
+          >
+            <Calendar className="h-3 w-3 shrink-0" />
+            <span className="truncate">{ev.title}</span>
+          </button>
+        ) : null
+      )}
+    </div>
+  );
+}
+
 export default function CharityMapSection({
   featuredHome = false,
   clubConfig = CLUB_CONFIG,
   campaigns = [],
   scheduleItems = [],
-  isAdmin = false,
+  editMode = 'hidden',
+  focus = null,
+  onFocusDone,
   onSelectCampaign,
+  onOpenSchedule,
   onOpenDonate,
   onSaveLocation,
   onDeleteLocation,
   onNavigateMapPage,
 }) {
+  const tr = useTr();
+  const { guard } = useEditAccess();
+  // Trang chủ chỉ là bản xem nhanh: nút sửa chỉ hiện ở trang Bản đồ đầy đủ.
+  const showEdit = !featuredHome && editMode !== 'hidden' && Boolean(onSaveLocation);
+  const editLocked = editMode === 'locked';
   const [filterType, setFilterType] = useState('ALL');
   const [mapMode, setMapMode] = useState('vietnam');
   const [searchQuery, setSearchQuery] = useState('');
@@ -193,108 +252,59 @@ export default function CharityMapSection({
   const [savingHub, setSavingHub] = useState(false);
 
   const mapLocations = useMemo(() => {
-    const items = [];
-
-    (campaigns || []).forEach((camp, idx) => {
-      const locText = String(camp.location || '').trim() || 'TP. Hồ Chí Minh';
-      const coords = resolveVietnamCoords(
-        `${locText} ${camp.mapQuery || ''}`,
-        camp.lat,
-        camp.lng,
-        idx
-      );
-      items.push({
-        id: `camp-${camp.id}`,
-        rawId: camp.id,
-        type: 'campaign',
-        badge: camp.category || 'Chiến dịch đã đi',
-        badgeClass: 'bg-red-50 text-red-600 border-red-200',
-        title: camp.title,
-        locationName: locText,
-        mapQuery: camp.mapQuery || `${locText}, Việt Nam`,
-        lat: coords.lat,
-        lng: coords.lng,
+    const places = buildPlaces({
+      campaigns,
+      hubs: Array.isArray(clubConfig.charityLocations) ? clubConfig.charityLocations : [],
+      scheduleItems,
+      lookup: lookupCoords,
+    });
+    return places.map((pl) => {
+      const first = pl.campaignObj;
+      const badge = pl.hubObj
+        ? pl.badge || 'Điểm tiếp nhận CLB'
+        : pl.isSchool
+          ? 'Trường PTNK'
+          : first
+            ? first.category || 'Chiến dịch đã đi'
+            : `Hoạt động • ${pl.events[0]?.date || 'Sắp tới'}`;
+      const badgeClass =
+        pl.type === 'hub'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : pl.type === 'campaign'
+            ? 'bg-red-50 text-red-600 border-red-200'
+            : 'bg-sky-50 text-sky-700 border-sky-200';
+      return {
+        ...pl,
+        badge,
+        badgeClass,
         description:
-          camp.summary ||
-          `Điểm triển khai chiến dịch ${camp.title} (${camp.code || 'IGNISIA'}).`,
-        image: camp.image || '',
-        goal: Number(camp.goal) || 0,
-        raised: Number(camp.raised) || 0,
-        supporters: Number(camp.supporters) || 0,
-        campaignObj: camp,
-        hubObj: null,
-      });
+          pl.description ||
+          (first
+            ? `Điểm triển khai chiến dịch ${first.title} (${first.code || 'IGNISIA'}).`
+            : pl.events[0]
+              ? `Hoạt động do ${pl.events[0].department || 'Toàn CLB'} tổ chức tại ${pl.locationName}.`
+              : ''),
+        goal: Number(first?.goal) || 0,
+        raised: Number(first?.raised) || 0,
+        supporters: Number(first?.supporters) || 0,
+      };
     });
-
-    const hubs = Array.isArray(clubConfig.charityLocations) ? clubConfig.charityLocations : [];
-    hubs.forEach((hub, idx) => {
-      const coords = resolveVietnamCoords(
-        `${hub.address || ''} ${hub.mapQuery || ''}`,
-        hub.lat,
-        hub.lng,
-        idx + 1
-      );
-      items.push({
-        id: hub.id || `hub-${idx}`,
-        rawId: hub.id || `hub-${idx}`,
-        type: 'hub',
-        badge: hub.badge || 'Điểm tiếp nhận CLB',
-        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        title: hub.title,
-        locationName: hub.address,
-        mapQuery: hub.mapQuery || hub.address,
-        lat: coords.lat,
-        lng: coords.lng,
-        description: hub.description || '',
-        image: hub.image || '',
-        goal: 0,
-        raised: 0,
-        supporters: 0,
-        campaignObj: null,
-        hubObj: hub,
-      });
-    });
-
-    (scheduleItems || []).forEach((ev, idx) => {
-      const locText = String(ev.location || '').trim();
-      if (!locText || /online|meet|zoom|discord/i.test(locText)) return;
-      const coords = resolveVietnamCoords(locText, ev.lat, ev.lng, idx + 2);
-      items.push({
-        id: `ev-${ev.id}`,
-        rawId: ev.id,
-        type: 'event',
-        badge: `Hoạt động • ${ev.date || 'Sắp tới'}`,
-        badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
-        title: ev.title,
-        locationName: locText,
-        mapQuery: `${locText}, Việt Nam`,
-        lat: coords.lat,
-        lng: coords.lng,
-        description:
-          ev.description ||
-          `Hoạt động do ${ev.department || 'Toàn CLB'} tổ chức tại ${locText}.`,
-        image: '',
-        goal: 0,
-        raised: 0,
-        supporters: 0,
-        campaignObj: null,
-        hubObj: null,
-      });
-    });
-
-    return items;
   }, [campaigns, clubConfig.charityLocations, scheduleItems]);
 
   const filteredLocations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const pq = plain(searchQuery);
     return mapLocations.filter((item) => {
-      if (filterType !== 'ALL' && item.type !== filterType) return false;
+      if (filterType === 'campaign' && item.campaigns.length === 0) return false;
+      if (filterType === 'hub' && !(item.hubObj || item.isSchool)) return false;
+      if (filterType === 'event' && item.events.length === 0) return false;
       if (!q) return true;
-      return (
-        item.title.toLowerCase().includes(q) ||
-        item.locationName.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q)
+      const hay = plain(
+        `${item.title} ${item.locationName} ${item.description} ${item.campaigns.map((c) => c.title).join(' ')} ${item.events
+          .map((e) => e.title)
+          .join(' ')}`
       );
+      return hay.includes(pq) || item.title.toLowerCase().includes(q);
     });
   }, [mapLocations, filterType, searchQuery]);
 
@@ -306,6 +316,29 @@ export default function CharityMapSection({
       setSelectedId(filteredLocations[0].id);
     }
   }, [filteredLocations, selectedId]);
+
+  // "Xem trên bản đồ" từ thẻ chiến dịch / lịch CLB: chọn đúng ghim, phóng to rồi cuộn tới bản đồ.
+  useEffect(() => {
+    if (!focus) return;
+    const place = findPlaceFor(mapLocations, focus);
+    if (place) {
+      setFilterType('ALL');
+      setSearchQuery('');
+      setCustomPlaceQuery('');
+      setSelectedId(place.id);
+      setMapMode('street');
+    } else if (focus.address) {
+      setCustomPlaceQuery(String(focus.address));
+      setMapMode('street');
+    }
+    if (typeof document !== 'undefined') {
+      window.requestAnimationFrame(() =>
+        document.getElementById('ban-do-thien-nguyen')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      );
+    }
+    onFocusDone?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus, mapLocations]);
 
   const activeLocation = useMemo(() => {
     if (customPlaceQuery) {
@@ -366,12 +399,18 @@ export default function CharityMapSection({
   };
 
   const openAddHubModal = () => {
-    setHubForm(EMPTY_HUB_FORM);
-    setHubModalOpen(true);
+    guard('hub', () => {
+      setHubForm(EMPTY_HUB_FORM);
+      setHubModalOpen(true);
+    });
   };
 
   const openEditHubModal = (hubItem) => {
     const raw = hubItem.hubObj || hubItem;
+    guard('hub', () => openHubForm(hubItem, raw));
+  };
+
+  const openHubForm = (hubItem, raw) => {
     setHubForm({
       id: raw.id || hubItem.rawId || '',
       title: raw.title || '',
@@ -411,9 +450,9 @@ export default function CharityMapSection({
   const counts = useMemo(
     () => ({
       ALL: mapLocations.length,
-      campaign: mapLocations.filter((i) => i.type === 'campaign').length,
-      hub: mapLocations.filter((i) => i.type === 'hub').length,
-      event: mapLocations.filter((i) => i.type === 'event').length,
+      campaign: mapLocations.filter((i) => i.campaigns.length > 0).length,
+      hub: mapLocations.filter((i) => i.hubObj || i.isSchool).length,
+      event: mapLocations.filter((i) => i.events.length > 0).length,
     }),
     [mapLocations]
   );
@@ -492,14 +531,23 @@ export default function CharityMapSection({
                 );
               })}
 
-              {isAdmin && onSaveLocation && (
+              {showEdit && (
                 <button
                   type="button"
                   onClick={openAddHubModal}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-[#FF6B2C]"
+                  title={editLocked ? tr('Chỉ Ban điều hành mới sửa được bản đồ', 'Only the Executive Board can edit the map', '只有执行委员会可以编辑地图') : undefined}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-xs transition ${
+                    editLocked
+                      ? 'border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
+                      : 'bg-slate-900 text-white hover:bg-[#FF6B2C]'
+                  }`}
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Thêm điểm tiếp nhận</span>
+                  {editLocked ? <Lock className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                  <span>
+                    {editMode === 'propose'
+                      ? tr('Đề xuất điểm tiếp nhận', 'Propose a drop-off point', '提议新增接收点')
+                      : tr('Thêm điểm tiếp nhận', 'Add a drop-off point', '新增接收点')}
+                  </span>
                 </button>
               )}
             </div>
@@ -844,7 +892,7 @@ export default function CharityMapSection({
                             <span>Đang ghim</span>
                           </span>
                         )}
-                        {isAdmin && item.type === 'hub' && onSaveLocation && onDeleteLocation && (
+                        {showEdit && item.hubObj && onDeleteLocation && (
                           <>
                             <button
                               type="button"
@@ -885,6 +933,13 @@ export default function CharityMapSection({
                         {item.description}
                       </p>
                     )}
+
+                    <LinkedChips
+                      item={item}
+                      onSelectCampaign={onSelectCampaign}
+                      onOpenSchedule={onOpenSchedule}
+                      tr={tr}
+                    />
 
                     {item.type === 'campaign' && item.goal > 0 && (
                       <div className="mt-2.5 rounded-2xl bg-slate-50 p-2.5">

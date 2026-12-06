@@ -5,13 +5,27 @@ import SidePanel from './components/SidePanel';
 import HeroSection from './components/HeroSection';
 import CharityMapSection from './components/CharityMapSection';
 import SubPageClubHeader from './components/SubPageClubHeader';
+import UpcomingEvents from './components/UpcomingEvents';
 import CampaignSection from './components/CampaignSection';
 import ClubScheduleSection from './components/ClubScheduleSection';
 import Footer from './components/Footer';
 import { CLUB_CONFIG } from './data/clubConfig';
 import { MOCK_TRANSACTIONS } from './data/mockTransactions';
 import { formatVnTime, getCampaignDaysLeft, useVnToday } from './lib/time';
-import { translateNow } from './lib/i18n';
+import DialogHost from './components/DialogHost';
+import NotFoundPage from './components/NotFoundPage';
+import { confirmDialog, noticeDialog } from './lib/dialog';
+import { EditAccessProvider, useEditGuard } from './lib/editAccess';
+import { TIER, computeTier, needsAdminListWarning, proposalSentMessage } from './lib/permissions';
+import { startBrandHighlight } from './lib/brandHighlight';
+import { useTr } from './lib/tr';
+import { buildLegalLinks, buildNavGroups } from './lib/navConfig';
+import { SITE_ORIGIN, toCampaignSlug } from './lib/site';
+import { buildSearchIndex } from './lib/siteSearch';
+import { fetchProposals, proposalErrorMessage, reviewProposal, submitProposal, summarizeCampaignChange } from './lib/proposals';
+import * as internalApi from './lib/internalApi';
+import { useMyProfile } from './lib/profileApi';
+import { fetchLinkedMembers, fetchMemberEmails } from './lib/clubApi';
 import { sortCampaignsByTime, sortScheduleItems } from './lib/sortByTime';
 import { OPEN_AUTH_EVENT, applySupportCount, setEngagementUser } from './lib/engagement';
 import { consumeOAuthWelcome } from './lib/loginWelcome';
@@ -47,6 +61,9 @@ const CampaignEditorModal = lazy(() => import('./components/CampaignEditorModal'
 const MemberEditorModal = lazy(() => import('./components/MemberEditorModal'));
 const ClubSettingsModal = lazy(() => import('./components/ClubSettingsModal'));
 const IgnisiaChatbot = lazy(() => import('./components/IgnisiaChatbot'));
+const SearchPalette = lazy(() => import('./components/SearchPalette'));
+const PolicyDialog = lazy(() => import('./components/PolicyDialog'));
+const ProposalsInbox = lazy(() => import('./components/ProposalsInbox'));
 
 const CLUB_CONFIG_STORAGE_KEY = 'ignisia_ptnk_club_config_v1';
 const CAMPAIGNS_STORAGE_KEY = 'ignisia_ptnk_campaigns_v1';
@@ -55,8 +72,6 @@ const CLUB_SCHEDULE_STORAGE_KEY = 'ignisia_ptnk_club_schedule_v2';
 const INTERNAL_TASKS_STORAGE_KEY = 'ignisia_ptnk_internal_tasks_v1';
 const INTERNAL_ANNS_STORAGE_KEY = 'ignisia_ptnk_internal_anns_v1';
 const USER_SESSION_KEY = 'ignisia_ptnk_current_user_v1';
-
-const SITE_ORIGIN = 'https://ignisia-ptnk-web.vercel.app';
 
 const PATH_TO_ROUTE = {
   '/': { page: 'home', subTab: 'list' },
@@ -93,6 +108,7 @@ const PAGE_TITLES = {
   about: 'Tổ chức và nhân sự',
   internal: 'Không gian nội bộ',
   intro: 'Giới thiệu',
+  notfound: 'Không tìm thấy trang',
   profile: 'Trang cá nhân',
   profileedit: 'Chỉnh sửa thông tin cá nhân',
   account: 'Cài đặt tài khoản',
@@ -153,7 +169,7 @@ const PAGE_SEO_META = {
     path: '/gioi-thieu',
     title: 'Giới thiệu | IGNISIA PTNK',
     description:
-      'Câu chuyện từ Benignity đến Ignisia, sứ mệnh và các ban của câu lạc bộ thiện nguyện IGNISIA PTNK.',
+      'Ngôi trường PTNK, đời sống câu lạc bộ học sinh, câu chuyện từ Benignity đến Ignisia và các ban của câu lạc bộ thiện nguyện IGNISIA PTNK.',
   },
   profile: {
     path: '/trang-ca-nhan',
@@ -185,14 +201,13 @@ const PAGE_SEO_META = {
     description: 'Bảng xếp hạng điểm đóng góp của các chiến sĩ IGNISIA PTNK.',
     noindex: true,
   },
+  notfound: {
+    path: '/',
+    title: 'Không tìm thấy trang | IGNISIA PTNK',
+    description: 'Đường dẫn này không tồn tại hoặc đã được chuyển đi nơi khác.',
+    noindex: true,
+  },
 };
-
-function toCampaignSlug(camp) {
-  return String(camp?.code || camp?.id || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-_]+/g, '-');
-}
 
 function parseLocationRoute() {
   if (typeof window === 'undefined') {
@@ -215,7 +230,10 @@ function parseLocationRoute() {
   if (normalizedPath.startsWith('/u/')) {
     return { page: 'profile', subTab: 'view', campaignSlug: null };
   }
-  const matched = PATH_TO_ROUTE[normalizedPath] || PATH_TO_ROUTE['/'];
+  if (normalizedPath === '/index.html') return { ...PATH_TO_ROUTE['/'], campaignSlug: null };
+  const matched = PATH_TO_ROUTE[normalizedPath];
+  // Đường dẫn lạ: hiện trang 404 thân thiện thay vì lặng lẽ chuyển về trang chủ.
+  if (!matched) return { page: 'notfound', subTab: 'list', campaignSlug: null };
   return { ...matched, campaignSlug: null };
 }
 
@@ -315,6 +333,7 @@ function mapOrgMemberRow(row, includePrivateFields = false) {
 }
 
 export default function App() {
+  const tr = useTr();
   const [clubConfig, setClubConfig] = useState(() => {
     try {
       const saved = localStorage.getItem(CLUB_CONFIG_STORAGE_KEY);
@@ -336,11 +355,21 @@ export default function App() {
   const [activePage, setActivePage] = useState(initialRoute.page);
   const [campaignSubTab, setCampaignSubTab] = useState(initialRoute.subTab);
   const [pendingCampaignSlug, setPendingCampaignSlug] = useState(initialRoute.campaignSlug);
+  // Đã nhận xong danh sách chiến dịch từ máy chủ chưa. Liên kết /chien-dich/<mã> (mã QR, bài chia sẻ) phải đợi tới lúc này mới biết có tìm thấy hay không.
+  const [campaignsSynced, setCampaignsSynced] = useState(!isSupabaseConfigured);
   const [internalSubTab, setInternalSubTab] = useState('all');
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const [socialTab, setSocialTab] = useState('fb_posts');
   const [externalSearch, setExternalSearch] = useState('');
   const [chatOpen, setChatOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState(null); // mở hộp thoại Pháp lý từ bất cứ đâu (tìm kiếm, thanh bên, chân trang)
+  const [searchState, setSearchState] = useState({ open: false, q: '' });
+  const [proposalsOpen, setProposalsOpen] = useState(false);
+  const [proposalFeed, setProposalFeed] = useState([]); // đề xuất đang chờ (quản trị) hoặc đề xuất của chính mình
+  const [internalMode, setInternalMode] = useState('pending'); // 'tables' | 'legacy' | 'pending'
+  // Danh sách quyền truy cập đã tải xong chưa. Chưa xong thì chưa biết người này có phải thành viên, nên chưa vội đá khỏi /noi-bo.
+  const [accessLoaded, setAccessLoaded] = useState(false);
+  const [focusTarget, setFocusTarget] = useState(null); // { kind: 'schedule' | 'member' | 'map', id } để cuộn tới mục được liên kết
 
   const [currentUser, setCurrentUser] = useState(() => {
     try {
@@ -456,12 +485,96 @@ export default function App() {
     [currentUser, orgMembers, clubConfig]
   );
 
+  // Hồ sơ trên máy chủ là nguồn thật của ảnh đại diện / tên hiển thị: đổi ở đâu cũng hiện đủ mọi nơi.
+  const { profile: myProfile } = useMyProfile(currentUser);
+  const viewer = useMemo(() => {
+    if (!currentUser) return null;
+    return {
+      ...currentUser,
+      avatarUrl: myProfile?.avatar_url || currentUser.avatarUrl || '',
+      fullName: myProfile?.display_name || currentUser.fullName,
+      username: myProfile?.username || currentUser.username || '',
+    };
+  }, [currentUser, myProfile]);
+
+  const tier = computeTier(currentUser, accessInfo, clubConfig);
+  const { mode: editMode, guard: guardEdit } = useEditGuard(tier);
+  const isAdmin = tier === TIER.ADMIN;
+  const canSeeInternal = Boolean(accessInfo.isClubMember);
+  const navGroups = useMemo(() => buildNavGroups(tr, { isMember: canSeeInternal }), [tr, canSeeInternal]);
+  const legalLinks = useMemo(() => buildLegalLinks(tr), [tr]);
+
+  // Thẻ nhân sự nối với tài khoản qua email: ảnh đại diện + tên người dùng luôn là bản mới nhất của chủ tài khoản.
+  const [linkedMap, setLinkedMap] = useState({});
+  const [memberEmails, setMemberEmails] = useState({});
+  const loadLinkedMembers = useCallback(async (force = false) => {
+    setLinkedMap(await fetchLinkedMembers(force));
+  }, []);
+  useEffect(() => {
+    if (!isSupabaseConfigured) return undefined;
+    loadLinkedMembers();
+    const onChanged = () => loadLinkedMembers(true);
+    window.addEventListener('ignisia:profile-changed', onChanged);
+    return () => window.removeEventListener('ignisia:profile-changed', onChanged);
+  }, [loadLinkedMembers]);
+  useEffect(() => {
+    if (tier !== TIER.ADMIN) {
+      setMemberEmails({});
+      return;
+    }
+    fetchMemberEmails().then(setMemberEmails);
+  }, [tier, mfaTick]);
+
+  const membersLinked = useMemo(
+    () =>
+      orgMembers.map((m) => {
+        const link = linkedMap[m.id];
+        const email = memberEmails[m.id];
+        if (!link && email === undefined) return m;
+        return {
+          ...m,
+          avatarUrl: link?.avatarUrl || m.avatarUrl,
+          username: link?.username || m.username || '',
+          ...(email !== undefined ? { email } : {}),
+        };
+      }),
+    [orgMembers, linkedMap, memberEmails]
+  );
+
+  // Trưởng/Phó ban Executive hoặc Web Developer chưa có trong danh sách quản trị: chỉ gửi được đề xuất.
+  // Nhắc Ban điều hành ở Cài đặt > Phân quyền để thêm email nếu muốn họ sửa trực tiếp.
+  const leadsNeedingAdmin = useMemo(() => {
+    if (tier !== TIER.ADMIN) return [];
+    const seen = new Set();
+    const out = [];
+    const consider = (email, name, role, department) => {
+      const e = String(email || '').trim().toLowerCase();
+      if (!e || seen.has(e)) return;
+      const info = getUserAccessInfo({ email: e }, [], {
+        adminEmails: clubConfig.adminEmails,
+        memberAccessList: [{ email: e, role, department }],
+      });
+      if (computeTier({ email: e }, info, clubConfig) === TIER.LEAD && needsAdminListWarning(info, TIER.LEAD)) {
+        seen.add(e);
+        out.push({ email: e, name, department: String(department || '').toUpperCase() });
+      }
+    };
+    (clubConfig.memberAccessList || []).forEach((m) => consider(m.email, m.name || m.fullName, m.role, m.department));
+    membersLinked.forEach((m) => consider(m.email, m.fullName, m.role, m.department));
+    return out;
+  }, [tier, clubConfig, membersLinked]);
+
+  const scheduleWithAddress = useMemo(() => {
+    const addr = clubConfig.scheduleAddressById || {};
+    return scheduleItems.map((s) => (addr[s.id] !== undefined ? { ...s, address: addr[s.id] } : s));
+  }, [scheduleItems, clubConfig.scheduleAddressById]);
+
   const visiblePublicMembers = useMemo(() => {
-    if (accessInfo.isClubMember) return orgMembers;
-    return orgMembers
+    if (accessInfo.isClubMember) return membersLinked;
+    return membersLinked
       .filter((m) => m.isPublic !== false)
-      .map((m) => ({ ...m, studentId: '' }));
-  }, [orgMembers, accessInfo.isClubMember]);
+      .map((m) => ({ ...m, studentId: '', email: undefined }));
+  }, [membersLinked, accessInfo.isClubMember]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -482,9 +595,12 @@ export default function App() {
     );
     if (matched) {
       setSelectedCampaignId(matched.id);
+      setPendingCampaignSlug(null);
+    } else if (campaignsSynced) {
+      // Đã đồng bộ xong mà vẫn không có: bỏ qua (đường dẫn sai hoặc chiến dịch đã bị xóa).
+      setPendingCampaignSlug(null);
     }
-    setPendingCampaignSlug(null);
-  }, [pendingCampaignSlug, campaigns]);
+  }, [pendingCampaignSlug, campaigns, campaignsSynced]);
 
   useEffect(() => {
     const routeKey =
@@ -524,11 +640,12 @@ export default function App() {
   }, [activePage, campaignSubTab, selectedCampaignDetail]);
 
   useEffect(() => {
-    if (activePage === 'internal' && !accessInfo.isClubMember) {
+    const settled = accessLoaded || !currentUser || !isSupabaseConfigured;
+    if (activePage === 'internal' && settled && !accessInfo.isClubMember) {
       setActivePage('home');
       window.history.replaceState(null, '', '/');
     }
-  }, [activePage, accessInfo.isClubMember]);
+  }, [activePage, accessInfo.isClubMember, accessLoaded, currentUser]);
 
   const navigateToPage = useCallback((page, subTab = null) => {
     const nextPage = PAGE_SEO_META[page] ? page : 'home';
@@ -573,6 +690,26 @@ export default function App() {
       setAuthModal({ open: true, mode: e.detail?.mode || 'login', redirectToCreate: false });
     window.addEventListener(OPEN_AUTH_EVENT, onOpenAuth);
     return () => window.removeEventListener(OPEN_AUTH_EVENT, onOpenAuth);
+  }, []);
+
+  // Chữ PTNK màu xanh đậm ở mọi nơi (CSS Custom Highlight API, không đụng vào DOM của React).
+  useEffect(() => startBrandHighlight(document.getElementById('root')), []);
+
+  // Ctrl/⌘ + K hoặc phím "/" mở ô tìm kiếm toàn site.
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+      if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchState((prev) => ({ open: !prev.open, q: '' }));
+      } else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setSearchState({ open: true, q: '' });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const openScheduleTab = useCallback(() => {
@@ -685,46 +822,71 @@ export default function App() {
       });
   }, []);
 
+  // Danh sách quyền truy cập (email quản trị + thành viên) và dữ liệu nội bộ.
+  const reloadInternal = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) return;
+    try {
+      const result = await internalApi.loadInternal();
+      if (result.mode === 'tables') {
+        setInternalMode('tables');
+        setInternalTasks(result.tasks);
+        setInternalAnnouncements(result.announcements);
+        return;
+      }
+    } catch {
+      // Lỗi mạng tạm thời: giữ nguyên dữ liệu đang có, không đổi chế độ.
+      return;
+    }
+    // Chưa chạy supabase/dot-6.sql: dùng cách lưu cũ (một khối JSON) để website vẫn chạy bình thường.
+    setInternalMode('legacy');
+    const { data, error } = await supabase
+      .from('club_internal_data')
+      .select('internal_tasks, internal_announcements')
+      .eq('id', 'default')
+      .maybeSingle();
+    if (!error && data) {
+      if (Array.isArray(data.internal_tasks)) setInternalTasks(data.internal_tasks);
+      if (Array.isArray(data.internal_announcements)) setInternalAnnouncements(data.internal_announcements);
+    }
+  }, []);
+
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !currentUser?.email) return;
-    Promise.all([
-      supabase
-        .from('club_access_config')
-        .select('admin_emails, member_access_list')
-        .eq('id', 'default')
-        .maybeSingle(),
-      supabase
-        .from('club_internal_data')
-        .select('internal_tasks, internal_announcements')
-        .eq('id', 'default')
-        .maybeSingle(),
-    ]).then(([accessRes, internalRes]) => {
-      if (!accessRes.error && accessRes.data) {
-        const nextAdmins = Array.isArray(accessRes.data.admin_emails)
-          ? accessRes.data.admin_emails
-          : [];
-        const nextMembers = Array.isArray(accessRes.data.member_access_list)
-          ? accessRes.data.member_access_list
-          : [];
-        setClubConfig((prev) => ({
-          ...prev,
-          adminEmails: nextAdmins,
-          memberAccessList: nextMembers,
-        }));
-        setCurrentUser((prev) =>
-          prev ? { ...prev, isAdmin: checkIsAdminEmail(prev.email, nextAdmins) } : prev
-        );
-      }
-      if (!internalRes.error && internalRes.data) {
-        if (Array.isArray(internalRes.data.internal_tasks)) {
-          setInternalTasks(internalRes.data.internal_tasks);
+    supabase
+      .from('club_access_config')
+      .select('admin_emails, member_access_list')
+      .eq('id', 'default')
+      .maybeSingle()
+      .then((accessRes) => {
+        setAccessLoaded(true);
+        if (!accessRes.error && accessRes.data) {
+          const nextAdmins = Array.isArray(accessRes.data.admin_emails) ? accessRes.data.admin_emails : [];
+          const nextMembers = Array.isArray(accessRes.data.member_access_list) ? accessRes.data.member_access_list : [];
+          setClubConfig((prev) => ({ ...prev, adminEmails: nextAdmins, memberAccessList: nextMembers }));
+          setCurrentUser((prev) => (prev ? { ...prev, isAdmin: checkIsAdminEmail(prev.email, nextAdmins) } : prev));
+          // Chỉ thành viên mới có quyền đọc dữ liệu nội bộ (RLS). Người ngoài CLB không gọi để khỏi tốn một lượt vô ích.
+          const email = String(currentUser.email).trim().toLowerCase();
+          const isMember =
+            checkIsAdminEmail(email, nextAdmins) ||
+            nextMembers.some((m) => String(m.email || '').trim().toLowerCase() === email);
+          if (isMember) reloadInternal();
         }
-        if (Array.isArray(internalRes.data.internal_announcements)) {
-          setInternalAnnouncements(internalRes.data.internal_announcements);
-        }
+      });
+  }, [currentUser?.email, mfaTick, reloadInternal]);
+
+  // Quay lại tab sau một lúc lâu thì tải lại dữ liệu nội bộ để không ghi đè lên thay đổi của người khác.
+  useEffect(() => {
+    if (!canSeeInternal || internalMode === 'pending') return undefined;
+    let last = Date.now();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - last > 90000) {
+        last = Date.now();
+        reloadInternal();
       }
-    });
-  }, [currentUser?.email, mfaTick]);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [canSeeInternal, internalMode, reloadInternal]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
@@ -735,6 +897,7 @@ export default function App() {
       )
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
+        setCampaignsSynced(true);
         if (!error && Array.isArray(data)) {
           setRawCampaigns(
             data.map((row) => ({
@@ -970,6 +1133,78 @@ export default function App() {
     };
   }, [transactions]);
 
+  const failNotice = (err, kind = 'save') => {
+    const msg = String(err?.message || err || '');
+    const text =
+      kind === 'proposal'
+        ? proposalErrorMessage(err, tr)
+        : kind === 'internal'
+          ? internalApi.internalErrorMessage(err, tr)
+          : msg.includes('row-level security') || err?.code === '42501'
+            ? tr(
+                'Máy chủ từ chối lưu vì tài khoản này chưa có quyền chỉnh sửa. Thay đổi chỉ hiện tạm trên máy bạn, tải lại trang sẽ mất.',
+                'The server refused to save because this account is not allowed to edit. The change only shows on your device and will be lost on reload.',
+                '服务器拒绝保存，因为该账号没有编辑权限。更改仅暂时显示在你的设备上，刷新后会丢失。'
+              )
+            : tr(
+                'Chưa lưu được lên máy chủ. Thay đổi chỉ hiện tạm trên máy bạn, hãy kiểm tra mạng rồi thử lại.',
+                'Could not save to the server. The change only shows on your device for now, check your connection and try again.',
+                '未能保存到服务器。更改暂时仅显示在你的设备上，请检查网络后重试。'
+              );
+    return noticeDialog({ title: tr('Chưa lưu được', 'Could not save', '未能保存'), message: text, tone: 'error' });
+  };
+
+  const dbOk = async (promise) => {
+    const { error } = await promise;
+    if (error) throw error;
+  };
+
+  // Lưu theo cấp quyền: Ban điều hành + Dev lưu thẳng, Trưởng/Phó ban (và thành viên với vài loại) gửi đề xuất,
+  // người còn lại bị khóa. Quyền thật nằm ở RLS trên máy chủ; đây chỉ là lớp giao diện cho khớp.
+  const runEdit = async (kind, { target = '', summary = '', payload = {}, apply }) => {
+    const m = editMode(kind);
+    if (m === 'direct') {
+      try {
+        await apply();
+      } catch (err) {
+        await failNotice(err);
+      }
+      return;
+    }
+    if (m === 'propose') {
+      try {
+        await submitProposal({ kind, target, summary, payload });
+        await noticeDialog({
+          title: tr('Đã gửi đề xuất', 'Proposal sent', '提案已提交'),
+          message: proposalSentMessage(tr),
+          tone: 'success',
+        });
+        refreshProposalFeed();
+      } catch (err) {
+        await failNotice(err, 'proposal');
+      }
+      return;
+    }
+    guardEdit(kind);
+  };
+
+  // Xóa: hỏi xác nhận trước, rồi mới lưu / gửi đề xuất.
+  const runDelete = async (kind, { message, target, summary, apply }) => {
+    const m = editMode(kind);
+    if (m === 'locked' || m === 'hidden') {
+      guardEdit(kind);
+      return;
+    }
+    const ok = await confirmDialog({
+      title: tr('Xác nhận xóa', 'Confirm deletion', '确认删除'),
+      message,
+      confirmLabel: m === 'propose' ? tr('Gửi đề xuất xóa', 'Send deletion proposal', '提交删除提案') : tr('Xóa', 'Delete', '删除'),
+      tone: 'danger',
+    });
+    if (!ok) return;
+    await runEdit(kind, { target, summary, payload: { id: target }, apply });
+  };
+
   const handleSaveClubConfig = async (updatedConfig) => {
     const merged = mergeClubConfig(CLUB_CONFIG, {
       ...clubConfig,
@@ -983,44 +1218,62 @@ export default function App() {
       // ignore
     }
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('club_settings').upsert({
-        id: 'default',
-        config: publicOnly,
-        updated_at: new Date().toISOString(),
-      });
-      if (Array.isArray(updatedConfig.adminEmails) || Array.isArray(updatedConfig.memberAccessList)) {
-        await supabase.from('club_access_config').upsert({
-          id: 'default',
-          admin_emails: merged.adminEmails || [],
-          member_access_list: merged.memberAccessList || [],
-          updated_at: new Date().toISOString(),
-        });
+      try {
+        await dbOk(
+          supabase.from('club_settings').upsert({
+            id: 'default',
+            config: publicOnly,
+            updated_at: new Date().toISOString(),
+          })
+        );
+        if (Array.isArray(updatedConfig.adminEmails) || Array.isArray(updatedConfig.memberAccessList)) {
+          await dbOk(
+            supabase.from('club_access_config').upsert({
+              id: 'default',
+              admin_emails: merged.adminEmails || [],
+              member_access_list: merged.memberAccessList || [],
+              updated_at: new Date().toISOString(),
+            })
+          );
+        }
+      } catch (err) {
+        await failNotice(err);
       }
     }
   };
 
-  const handleSaveCharityLocation = async (savedLoc) => {
-    const currentList = Array.isArray(clubConfig.charityLocations)
-      ? clubConfig.charityLocations
-      : [];
+  const applySaveCharityLocation = async (savedLoc) => {
+    const currentList = Array.isArray(clubConfig.charityLocations) ? clubConfig.charityLocations : [];
     const exists = currentList.some((item) => item.id === savedLoc.id);
     const nextList = exists
       ? currentList.map((item) => (item.id === savedLoc.id ? savedLoc : item))
       : [savedLoc, ...currentList];
-    await handleSaveClubConfig({
-      ...clubConfig,
-      charityLocations: nextList,
-    });
+    await handleSaveClubConfig({ ...clubConfig, charityLocations: nextList });
   };
 
-  const handleDeleteCharityLocation = async (locId) => {
-    if (!window.confirm(translateNow('Bạn có chắc muốn xóa điểm tiếp nhận này khỏi bản đồ không?'))) return;
-    const currentList = Array.isArray(clubConfig.charityLocations)
-      ? clubConfig.charityLocations
-      : [];
+  const applyDeleteCharityLocation = async (locId) => {
+    const currentList = Array.isArray(clubConfig.charityLocations) ? clubConfig.charityLocations : [];
     await handleSaveClubConfig({
       ...clubConfig,
       charityLocations: currentList.filter((item) => item.id !== locId),
+    });
+  };
+
+  const handleSaveCharityLocation = (savedLoc) =>
+    runEdit('hub', {
+      target: savedLoc.id,
+      summary: tr(`Điểm trên bản đồ: ${savedLoc.title}`, `Map location: ${savedLoc.title}`, `地图地点：${savedLoc.title}`),
+      payload: { location: savedLoc },
+      apply: () => applySaveCharityLocation(savedLoc),
+    });
+
+  const handleDeleteCharityLocation = (locId) => {
+    const loc = (clubConfig.charityLocations || []).find((l) => l.id === locId);
+    return runDelete('hub_delete', {
+      message: tr('Bạn có chắc muốn xóa điểm tiếp nhận này khỏi bản đồ không?', 'Are you sure you want to remove this location from the map?', '确定要从地图上移除这个地点吗？'),
+      target: locId,
+      summary: tr(`Xóa điểm bản đồ: ${loc?.title || locId}`, `Remove map location: ${loc?.title || locId}`, `删除地图地点：${loc?.title || locId}`),
+      apply: () => applyDeleteCharityLocation(locId),
     });
   };
 
@@ -1038,11 +1291,17 @@ export default function App() {
       // ignore
     }
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('club_settings').upsert({
-        id: 'default',
-        config: publicOnly,
-        updated_at: new Date().toISOString(),
-      });
+      try {
+        await dbOk(
+          supabase.from('club_settings').upsert({
+            id: 'default',
+            config: publicOnly,
+            updated_at: new Date().toISOString(),
+          })
+        );
+      } catch (err) {
+        await failNotice(err);
+      }
     }
   };
 
@@ -1066,84 +1325,161 @@ export default function App() {
       memberAccessList: updatedList,
     }));
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('club_access_config').upsert({
-        id: 'default',
-        admin_emails: clubConfig.adminEmails || [],
-        member_access_list: updatedList,
-        updated_at: new Date().toISOString(),
-      });
+      try {
+        await dbOk(
+          supabase.from('club_access_config').upsert({
+            id: 'default',
+            admin_emails: clubConfig.adminEmails || [],
+            member_access_list: updatedList,
+            updated_at: new Date().toISOString(),
+          })
+        );
+      } catch (err) {
+        await failNotice(err);
+      }
+    }
+  };
+
+  /* ------------------------------------------------ Nội bộ: công việc & bảng tin */
+  const patchTaskState = (saved) =>
+    setInternalTasks((prev) =>
+      prev.some((t) => t.id === saved.id)
+        ? prev.map((t) => (t.id === saved.id ? { ...t, ...saved } : t))
+        : [saved, ...prev]
+    );
+
+  const saveLegacyBlob = async (nextTasks, nextAnns) => {
+    if (!isSupabaseConfigured || !supabase) return;
+    try {
+      await dbOk(
+        supabase.from('club_internal_data').upsert({
+          id: 'default',
+          internal_tasks: nextTasks,
+          internal_announcements: nextAnns,
+          updated_at: new Date().toISOString(),
+        })
+      );
+    } catch (err) {
+      await failNotice(err, 'internal');
     }
   };
 
   const handleSaveInternalTask = async (savedTask) => {
+    if (internalMode === 'tables') {
+      try {
+        patchTaskState(await internalApi.saveTaskRow(savedTask));
+      } catch (err) {
+        await failNotice(err, 'internal');
+        reloadInternal();
+      }
+      return;
+    }
     const nextTasks = internalTasks.some((t) => t.id === savedTask.id)
       ? internalTasks.map((t) => (t.id === savedTask.id ? savedTask : t))
       : [savedTask, ...internalTasks];
     setInternalTasks(nextTasks);
-    if (isSupabaseConfigured && supabase) {
-      await supabase.from('club_internal_data').upsert({
-        id: 'default',
-        internal_tasks: nextTasks,
-        internal_announcements: internalAnnouncements,
-        updated_at: new Date().toISOString(),
-      });
+    await saveLegacyBlob(nextTasks, internalAnnouncements);
+  };
+
+  // Người được giao / thành viên cùng ban cập nhật tiến độ (trạng thái + checklist) mà không cần quyền sửa nội dung việc.
+  const handleTaskProgress = async (taskId, status, checklist) => {
+    try {
+      const saved = await internalApi.setTaskProgress(taskId, status, checklist);
+      if (saved) patchTaskState(saved);
+      return saved;
+    } catch (err) {
+      await failNotice(err, 'internal');
+      reloadInternal();
+      return null;
     }
   };
 
   const handleDeleteInternalTask = async (taskId) => {
-    if (!window.confirm(translateNow('Bạn có chắc muốn xóa đầu việc này không?'))) return;
+    const ok = await confirmDialog({
+      title: tr('Xóa đầu việc', 'Delete task', '删除任务'),
+      message: tr('Bạn có chắc muốn xóa đầu việc này không?', 'Are you sure you want to delete this task?', '确定要删除这个任务吗？'),
+      confirmLabel: tr('Xóa', 'Delete', '删除'),
+      tone: 'danger',
+    });
+    if (!ok) return;
     const nextTasks = internalTasks.filter((t) => t.id !== taskId);
-    setInternalTasks(nextTasks);
-    if (isSupabaseConfigured && supabase) {
-      await supabase.from('club_internal_data').upsert({
-        id: 'default',
-        internal_tasks: nextTasks,
-        internal_announcements: internalAnnouncements,
-        updated_at: new Date().toISOString(),
-      });
+    if (internalMode === 'tables') {
+      try {
+        await internalApi.deleteTaskRow(taskId);
+        setInternalTasks(nextTasks);
+      } catch (err) {
+        await failNotice(err, 'internal');
+      }
+      return;
     }
+    setInternalTasks(nextTasks);
+    await saveLegacyBlob(nextTasks, internalAnnouncements);
   };
 
   const handleSaveInternalAnnouncement = async (savedAnn) => {
+    if (internalMode === 'tables') {
+      try {
+        const saved = await internalApi.saveAnnouncementRow(savedAnn, { isNew: true });
+        setInternalAnnouncements((prev) => [saved, ...prev.filter((a) => a.id !== saved.id)]);
+      } catch (err) {
+        await failNotice(err, 'internal');
+      }
+      return;
+    }
     const nextAnns = [savedAnn, ...internalAnnouncements];
     setInternalAnnouncements(nextAnns);
-    if (isSupabaseConfigured && supabase) {
-      await supabase.from('club_internal_data').upsert({
-        id: 'default',
-        internal_tasks: internalTasks,
-        internal_announcements: nextAnns,
-        updated_at: new Date().toISOString(),
-      });
-    }
+    await saveLegacyBlob(internalTasks, nextAnns);
   };
 
   const handleUpdateInternalAnnouncement = async (updatedAnn) => {
-    const nextAnns = internalAnnouncements.map((a) =>
-      a.id === updatedAnn.id ? updatedAnn : a
-    );
+    const prev = internalAnnouncements.find((a) => a.id === updatedAnn.id);
+    const nextAnns = internalAnnouncements.map((a) => (a.id === updatedAnn.id ? updatedAnn : a));
     setInternalAnnouncements(nextAnns);
-    if (isSupabaseConfigured && supabase) {
-      await supabase.from('club_internal_data').upsert({
-        id: 'default',
-        internal_tasks: internalTasks,
-        internal_announcements: nextAnns,
-        updated_at: new Date().toISOString(),
-      });
+    if (internalMode === 'tables') {
+      try {
+        const likesChanged = JSON.stringify(prev?.likes || []) !== JSON.stringify(updatedAnn.likes || []);
+        const bodyChanged =
+          !prev ||
+          ['title', 'content', 'pinned', 'department', 'imageUrl', 'bgTheme', 'feeling', 'location', 'taggedPeople', 'milestone'].some(
+            (k) => (prev?.[k] ?? '') !== (updatedAnn?.[k] ?? '')
+          );
+        if (likesChanged) {
+          const likes = await internalApi.toggleAnnouncementLike(updatedAnn.id);
+          if (likes) setInternalAnnouncements((cur) => cur.map((a) => (a.id === updatedAnn.id ? { ...a, likes } : a)));
+        }
+        if (bodyChanged) {
+          const saved = await internalApi.saveAnnouncementRow(updatedAnn, { isNew: false });
+          setInternalAnnouncements((cur) => cur.map((a) => (a.id === saved.id ? { ...a, ...saved, likes: a.likes } : a)));
+        }
+      } catch (err) {
+        await failNotice(err, 'internal');
+        reloadInternal();
+      }
+      return;
     }
+    await saveLegacyBlob(internalTasks, nextAnns);
   };
 
   const handleDeleteInternalAnnouncement = async (annId) => {
-    if (!window.confirm(translateNow('Bạn có chắc muốn xóa thông báo này không?'))) return;
+    const ok = await confirmDialog({
+      title: tr('Xóa thông báo', 'Delete announcement', '删除公告'),
+      message: tr('Bạn có chắc muốn xóa thông báo này không?', 'Are you sure you want to delete this announcement?', '确定要删除这条公告吗？'),
+      confirmLabel: tr('Xóa', 'Delete', '删除'),
+      tone: 'danger',
+    });
+    if (!ok) return;
     const nextAnns = internalAnnouncements.filter((a) => a.id !== annId);
-    setInternalAnnouncements(nextAnns);
-    if (isSupabaseConfigured && supabase) {
-      await supabase.from('club_internal_data').upsert({
-        id: 'default',
-        internal_tasks: internalTasks,
-        internal_announcements: nextAnns,
-        updated_at: new Date().toISOString(),
-      });
+    if (internalMode === 'tables') {
+      try {
+        await internalApi.deleteAnnouncementRow(annId);
+        setInternalAnnouncements(nextAnns);
+      } catch (err) {
+        await failNotice(err, 'internal');
+      }
+      return;
     }
+    setInternalAnnouncements(nextAnns);
+    await saveLegacyBlob(internalTasks, nextAnns);
   };
 
   const handleAuthSuccess = (userProfile, redirectToCreate) => {
@@ -1167,6 +1503,8 @@ export default function App() {
       await supabase.auth.signOut();
     }
     setCurrentUser(null);
+    setInternalMode('pending');
+    setProposalFeed([]);
     setInternalTasks(INITIAL_INTERNAL_TASKS);
     setInternalAnnouncements(INITIAL_INTERNAL_ANNOUNCEMENTS);
     setClubConfig((prev) => ({
@@ -1185,7 +1523,8 @@ export default function App() {
     }
   };
 
-  const handleSaveCampaign = async (savedItem) => {
+  /* ------------------------------------------------ Chiến dịch */
+  const applySaveCampaign = async (savedItem) => {
     setRawCampaigns((prev) => {
       const exists = prev.some((c) => c.id === savedItem.id);
       if (exists) {
@@ -1202,8 +1541,11 @@ export default function App() {
         itemType: savedItem.itemType || 'project',
         endDate: savedItem.endDate || '',
         eventDate: savedItem.eventDate || '',
+        eventTime: savedItem.eventTime || '',
+        eventAddress: savedItem.eventAddress || '',
         registrationUrl: savedItem.registrationUrl || '',
         recipientOrg: savedItem.recipientOrg || '',
+        recipientAddress: savedItem.recipientAddress || '',
         storyTitle: savedItem.storyTitle || '',
         storyContent: savedItem.storyContent || '',
         contentBlocks: Array.isArray(savedItem.contentBlocks) ? savedItem.contentBlocks : [],
@@ -1218,39 +1560,109 @@ export default function App() {
     };
     setClubConfig(nextConfig);
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('campaigns').upsert({
-        id: savedItem.id,
-        title: savedItem.title,
-        code: savedItem.code,
-        category: savedItem.category,
-        location: savedItem.location,
-        goal: savedItem.goal,
-        raised: savedItem.raised,
-        supporters: savedItem.supporters,
-        days_left: savedItem.daysLeft,
-        image: savedItem.image,
-        summary: savedItem.summary,
-      });
-      await supabase.from('club_settings').upsert({
-        id: 'default',
-        config: extractPublicClubConfig(nextConfig),
-        updated_at: new Date().toISOString(),
-      });
+      await dbOk(
+        supabase.from('campaigns').upsert({
+          id: savedItem.id,
+          title: savedItem.title,
+          code: savedItem.code,
+          category: savedItem.category,
+          location: savedItem.location,
+          goal: savedItem.goal,
+          raised: savedItem.raised,
+          supporters: savedItem.supporters,
+          days_left: savedItem.daysLeft,
+          image: savedItem.image,
+          summary: savedItem.summary,
+        })
+      );
+      await dbOk(
+        supabase.from('club_settings').upsert({
+          id: 'default',
+          config: extractPublicClubConfig(nextConfig),
+          updated_at: new Date().toISOString(),
+        })
+      );
     }
   };
 
-  const handleDeleteCampaign = async (id) => {
-    if (!window.confirm(translateNow('Bạn có chắc muốn xóa chiến dịch này khỏi danh sách không?'))) return;
+  const applyDeleteCampaign = async (id) => {
     setRawCampaigns((prev) => prev.filter((c) => c.id !== id));
     if (selectedCampaignId === id) {
       handleCloseCampaignDetail();
     }
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('campaigns').delete().eq('id', id);
+      await dbOk(supabase.from('campaigns').delete().eq('id', id));
     }
   };
 
-  const handleSaveMember = async (savedMember) => {
+  const handleSaveCampaign = (savedItem) => {
+    const prev = campaigns.find((c) => c.id === savedItem.id) || null;
+    return runEdit('campaign', {
+      target: savedItem.id,
+      summary: summarizeCampaignChange(prev, savedItem, tr),
+      payload: { campaign: savedItem },
+      apply: () => applySaveCampaign(savedItem),
+    });
+  };
+
+  const handleDeleteCampaign = (id) => {
+    const camp = campaigns.find((c) => c.id === id);
+    return runDelete('campaign_delete', {
+      message: tr('Bạn có chắc muốn xóa chiến dịch này khỏi danh sách không?', 'Are you sure you want to remove this campaign from the list?', '确定要从列表中删除这个项目吗？'),
+      target: id,
+      summary: tr(`Xóa chiến dịch “${camp?.title || id}”`, `Delete campaign “${camp?.title || id}”`, `删除项目“${camp?.title || id}”`),
+      apply: () => applyDeleteCampaign(id),
+    });
+  };
+
+  // Thành viên gửi ảnh hậu trường cho một chiến dịch: chờ Ban điều hành duyệt rồi mới hiện trong mục ảnh nghiệm thu.
+  const handleSubmitCampaignPhoto = async (campaign, photo) => {
+    if (!campaign?.id || !photo?.url) return false;
+    const m = editMode('campaign_photo');
+    if (m === 'direct') {
+      try {
+        await applyCampaignPhoto({ campaignId: campaign.id, url: photo.url, caption: photo.caption || '' });
+        await noticeDialog({ title: tr('Đã thêm ảnh', 'Photo added', '照片已添加'), message: tr('Ảnh đã được thêm vào chiến dịch.', 'The photo was added to the campaign.', '照片已添加到项目中。'), tone: 'success' });
+        return true;
+      } catch (err) {
+        await failNotice(err);
+        return false;
+      }
+    }
+    if (m === 'propose') {
+      try {
+        await submitProposal({
+          kind: 'campaign_photo',
+          target: `${campaign.id}:${Date.now()}`,
+          summary: tr(`Ảnh hậu trường cho “${campaign.title}”`, `Behind-the-scenes photo for “${campaign.title}”`, `“${campaign.title}”的幕后照片`),
+          payload: { campaignId: campaign.id, url: photo.url, caption: photo.caption || '' },
+        });
+        await noticeDialog({ title: tr('Đã gửi ảnh', 'Photo sent', '照片已提交'), message: proposalSentMessage(tr), tone: 'success' });
+        refreshProposalFeed();
+        return true;
+      } catch (err) {
+        await failNotice(err, 'proposal');
+        return false;
+      }
+    }
+    guardEdit('campaign_photo');
+    return false;
+  };
+
+  const applyCampaignPhoto = async ({ campaignId, url, caption }) => {
+    const camp = campaigns.find((c) => c.id === campaignId);
+    if (!camp) throw new Error('not_found');
+    const report = camp.postReport && typeof camp.postReport === 'object' ? camp.postReport : {};
+    const photos = Array.isArray(report.acceptancePhotos) ? report.acceptancePhotos : [];
+    if (photos.some((p) => p?.url === url)) return;
+    await applySaveCampaign({
+      ...camp,
+      postReport: { ...report, enabled: report.enabled ?? true, acceptancePhotos: [...photos, { id: `ph-${Date.now()}`, url, caption: caption || '' }] },
+    });
+  };
+
+  /* ------------------------------------------------ Nhân sự */
+  const applySaveMember = async (savedMember) => {
     const normalizedMember = {
       ...savedMember,
       isPublic: savedMember.isPublic !== false,
@@ -1277,25 +1689,44 @@ export default function App() {
         facebook_url: normalizedMember.facebookUrl,
         tiktok_url: normalizedMember.tiktokUrl,
       };
-      const { error } = await supabase.from('org_members').upsert({
-        ...basePayload,
-        is_public: normalizedMember.isPublic,
-      });
-      if (error) {
-        await supabase.from('org_members').upsert(basePayload);
-      }
+      // email dùng để nối thẻ với tài khoản (ảnh + tên người dùng), chỉ ghi khi có và cột đã tồn tại.
+      const withEmail = normalizedMember.email !== undefined ? { ...basePayload, email: String(normalizedMember.email || '').trim().toLowerCase() } : basePayload;
+      let { error } = await supabase.from('org_members').upsert({ ...withEmail, is_public: normalizedMember.isPublic });
+      if (error) ({ error } = await supabase.from('org_members').upsert({ ...basePayload, is_public: normalizedMember.isPublic }));
+      if (error) ({ error } = await supabase.from('org_members').upsert(basePayload));
+      if (error) throw error;
+      loadLinkedMembers(true);
     }
   };
 
-  const handleDeleteMember = async (id) => {
-    if (!window.confirm(translateNow('Bạn có chắc muốn xóa thành viên này khỏi danh sách tổ chức không?'))) return;
+  const applyDeleteMember = async (id) => {
     setOrgMembers((prev) => prev.filter((m) => m.id !== id));
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('org_members').delete().eq('id', id);
+      await dbOk(supabase.from('org_members').delete().eq('id', id));
     }
   };
 
-  const handleSaveScheduleItem = async (savedItem) => {
+  const handleSaveMember = (savedMember) =>
+    runEdit('member', {
+      target: savedMember.id,
+      summary: tr(`Thẻ nhân sự: ${savedMember.fullName}`, `Member card: ${savedMember.fullName}`, `成员资料：${savedMember.fullName}`),
+      // Mã số học sinh là dữ liệu riêng tư, không đưa vào đề xuất.
+      payload: { member: { ...savedMember, studentId: '' } },
+      apply: () => applySaveMember(savedMember),
+    });
+
+  const handleDeleteMember = (id) => {
+    const mem = orgMembers.find((m) => m.id === id);
+    return runDelete('member_delete', {
+      message: tr('Bạn có chắc muốn xóa thành viên này khỏi danh sách tổ chức không?', 'Are you sure you want to remove this member from the organisation list?', '确定要从组织名单中移除该成员吗？'),
+      target: id,
+      summary: tr(`Xóa thẻ nhân sự: ${mem?.fullName || id}`, `Remove member card: ${mem?.fullName || id}`, `删除成员资料：${mem?.fullName || id}`),
+      apply: () => applyDeleteMember(id),
+    });
+  };
+
+  /* ------------------------------------------------ Thời khóa biểu */
+  const applySaveScheduleItem = async (savedItem) => {
     setScheduleItems((prev) => {
       const exists = prev.some((s) => s.id === savedItem.id);
       if (exists) {
@@ -1304,7 +1735,7 @@ export default function App() {
       return sortScheduleItems([...prev, savedItem]);
     });
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('club_schedule').upsert({
+      const base = {
         id: savedItem.id,
         title: savedItem.title,
         date: savedItem.date,
@@ -1314,39 +1745,188 @@ export default function App() {
         department: savedItem.department,
         status: savedItem.status,
         description: savedItem.description,
-      });
+      };
+      await dbOk(supabase.from('club_schedule').upsert(base));
+      // Địa chỉ cụ thể của hoạt động được giữ trong cấu hình công khai (không cần thêm cột mới vào bảng).
+      if (savedItem.address !== undefined) {
+        const nextConfig = {
+          ...clubConfig,
+          scheduleAddressById: { ...(clubConfig.scheduleAddressById || {}), [savedItem.id]: savedItem.address || '' },
+        };
+        setClubConfig(nextConfig);
+        await dbOk(
+          supabase.from('club_settings').upsert({ id: 'default', config: extractPublicClubConfig(nextConfig), updated_at: new Date().toISOString() })
+        );
+      }
     }
   };
 
-  const handleDeleteScheduleItem = async (id) => {
-    if (!window.confirm(translateNow('Bạn có chắc muốn xóa hoạt động này khỏi thời khóa biểu CLB không?'))) return;
+  const applyDeleteScheduleItem = async (id) => {
     setScheduleItems((prev) => prev.filter((s) => s.id !== id));
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('club_schedule').delete().eq('id', id);
+      await dbOk(supabase.from('club_schedule').delete().eq('id', id));
     }
   };
 
-  const isAdmin = Boolean(
-    currentUser && checkIsAdminEmail(currentUser.email, clubConfig.adminEmails)
+  const handleSaveScheduleItem = (savedItem) => {
+    const isNew = !scheduleItems.some((s) => s.id === savedItem.id);
+    return runEdit('schedule', {
+      // Thành viên thường chỉ được đề xuất hoạt động MỚI (mã bắt đầu bằng "new-").
+      target: isNew ? `new-${savedItem.id}` : savedItem.id,
+      summary: isNew
+        ? tr(`Đề xuất hoạt động mới: ${savedItem.title}`, `New activity proposal: ${savedItem.title}`, `新活动提案：${savedItem.title}`)
+        : tr(`Sửa hoạt động: ${savedItem.title}`, `Edit activity: ${savedItem.title}`, `修改活动：${savedItem.title}`),
+      payload: { item: savedItem },
+      apply: () => applySaveScheduleItem(savedItem),
+    });
+  };
+
+  const handleDeleteScheduleItem = (id) => {
+    const item = scheduleItems.find((s) => s.id === id);
+    return runDelete('schedule_delete', {
+      message: tr('Bạn có chắc muốn xóa hoạt động này khỏi thời khóa biểu CLB không?', 'Are you sure you want to remove this activity from the club schedule?', '确定要从社团日程中删除这个活动吗？'),
+      target: id,
+      summary: tr(`Xóa hoạt động: ${item?.title || id}`, `Remove activity: ${item?.title || id}`, `删除活动：${item?.title || id}`),
+      apply: () => applyDeleteScheduleItem(id),
+    });
+  };
+
+  /* ------------------------------------------------ Hộp thư đề xuất */
+  const refreshProposalFeed = useCallback(async () => {
+    if (!currentUser?.id || tier === TIER.GUEST || tier === TIER.USER) {
+      setProposalFeed([]);
+      return;
+    }
+    try {
+      setProposalFeed(await fetchProposals({ limit: 60 }));
+    } catch {
+      // thông báo đề xuất là phần phụ, lỗi mạng thì bỏ qua
+    }
+  }, [currentUser?.id, tier]);
+
+  useEffect(() => {
+    refreshProposalFeed();
+  }, [refreshProposalFeed, mfaTick]);
+
+  const applyProposal = async (p) => {
+    const pl = p.payload || {};
+    switch (p.kind) {
+      case 'campaign':
+        return applySaveCampaign(pl.campaign);
+      case 'campaign_delete':
+        return applyDeleteCampaign(pl.id || p.target_id);
+      case 'campaign_photo':
+        return applyCampaignPhoto(pl);
+      case 'schedule':
+        return applySaveScheduleItem(pl.item);
+      case 'schedule_delete':
+        return applyDeleteScheduleItem(pl.id || p.target_id);
+      case 'hub':
+        return applySaveCharityLocation(pl.location);
+      case 'hub_delete':
+        return applyDeleteCharityLocation(pl.id || p.target_id);
+      case 'member': {
+        // Giữ lại mã số học sinh đang có (đề xuất không mang theo dữ liệu riêng tư).
+        const current = orgMembers.find((m) => m.id === pl.member?.id);
+        return applySaveMember({ ...pl.member, studentId: current?.studentId || '' });
+      }
+      case 'member_delete':
+        return applyDeleteMember(pl.id || p.target_id);
+      default:
+        throw new Error('unknown_proposal');
+    }
+  };
+
+  const handleApproveProposal = async (p, note = '') => {
+    try {
+      await applyProposal(p);
+      await reviewProposal(p.id, 'approved', note);
+      refreshProposalFeed();
+      return true;
+    } catch (err) {
+      await failNotice(err, 'proposal');
+      return false;
+    }
+  };
+
+  const handleRejectProposal = async (p, note = '') => {
+    try {
+      await reviewProposal(p.id, 'rejected', note);
+      refreshProposalFeed();
+      return true;
+    } catch (err) {
+      await failNotice(err, 'proposal');
+      return false;
+    }
+  };
+
+  /* ------------------------------------------------ Điều hướng từ ô tìm kiếm / liên kết chéo */
+  const openDonate = (camp) => setDonateState({ open: true, campaign: camp });
+  const openAuth = (mode, redirect) => setAuthModal({ open: true, mode, redirectToCreate: redirect });
+
+  const searchIndexItems = useMemo(
+    () =>
+      searchState.open
+        ? buildSearchIndex({ navGroups, legalLinks, campaigns, scheduleItems: scheduleWithAddress, members: visiblePublicMembers, tr })
+        : [],
+    [searchState.open, navGroups, legalLinks, campaigns, scheduleWithAddress, visiblePublicMembers, tr]
   );
-  const canEditOrg = Boolean(isAdmin || accessInfo.isManager);
+
+  const runAction = (name) => {
+    if (name === 'donate') openDonate(null);
+    else if (name === 'chat') setChatOpen(true);
+  };
+
+  const handleSearchSelect = (action) => {
+    if (!action) return;
+    if (action.kind === 'page') navigateToPage(action.page, action.subTab || null);
+    else if (action.kind === 'action') runAction(action.name);
+    else if (action.kind === 'legal') setLegalTab(action.tab);
+    else if (action.kind === 'campaign') {
+      const camp = campaigns.find((c) => c.id === action.id);
+      if (camp) handleOpenCampaignDetail(camp);
+    } else if (action.kind === 'schedule') {
+      setFocusTarget({ kind: 'schedule', id: action.id });
+      openScheduleTab();
+    } else if (action.kind === 'member') {
+      setFocusTarget({ kind: 'member', id: action.id });
+      navigateToPage('about');
+    }
+  };
+
+  // Liên kết chéo: từ thẻ chiến dịch / lịch sang bản đồ và ngược lại.
+  const openMapAt = (target) => {
+    setFocusTarget(target ? { kind: 'map', ...target } : null);
+    navigateToPage('map');
+  };
+  const openScheduleAt = (id) => {
+    setFocusTarget(id ? { kind: 'schedule', id } : null);
+    openScheduleTab();
+  };
+
+  const pendingProposals = proposalFeed.filter((p) => p.status === 'pending');
 
   return (
+    <EditAccessProvider tier={tier} accessInfo={accessInfo}>
     <div className="flex min-h-screen flex-col bg-white">
       <Navbar
         clubConfig={clubConfig}
-        currentUser={currentUser}
+        currentUser={viewer}
         accessInfo={accessInfo}
+        tier={tier}
         activePage={activePage}
         campaigns={campaigns}
         tasks={internalTasks}
         announcements={internalAnnouncements}
+        proposalFeed={proposalFeed}
         onNavigatePage={navigateToPage}
         onOpenSidePanel={() => setSidePanelOpen(true)}
-        onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
-        onOpenAuth={(mode, redirect) =>
-          setAuthModal({ open: true, mode, redirectToCreate: redirect })
-        }
+        onOpenDonate={openDonate}
+        onOpenAuth={openAuth}
+        onOpenSearch={() => setSearchState({ open: true, q: '' })}
+        onOpenChat={() => setChatOpen(true)}
+        onOpenProposals={() => setProposalsOpen(true)}
+        onRefreshNotifications={refreshProposalFeed}
         onLogout={handleLogout}
       />
 
@@ -1354,24 +1934,26 @@ export default function App() {
         clubConfig={clubConfig}
         isOpen={sidePanelOpen}
         onClose={() => setSidePanelOpen(false)}
-        currentUser={currentUser}
+        currentUser={viewer}
         accessInfo={accessInfo}
+        tier={tier}
+        pendingProposals={pendingProposals.length}
         onNavigatePage={navigateToPage}
         onOpenSchedule={openScheduleTab}
-        onOpenClubSettings={() => setSettingsModalOpen(true)}
-        onOpenAuth={(mode, redirect) =>
-          setAuthModal({ open: true, mode, redirectToCreate: redirect })
-        }
+        onOpenClubSettings={() => guardEdit('settings', () => setSettingsModalOpen(true))}
+        onOpenAuth={openAuth}
         onLogout={handleLogout}
-        onOpenCreateCampaign={() => setEditorModal({ open: true, campaign: null })}
-        onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
+        onOpenCreateCampaign={() => guardEdit('campaign', () => setEditorModal({ open: true, campaign: null }))}
+        onOpenDonate={openDonate}
         onOpenChat={() => setChatOpen(true)}
-        onSelectSocialTab={(tab) => setSocialTab(tab)}
-        onGlobalSearch={(q) => setExternalSearch(q)}
+        onOpenSearch={(q) => setSearchState({ open: true, q: q || '' })}
+        onOpenLegal={setLegalTab}
+        legalOpen={Boolean(legalTab)}
+        onOpenProposals={() => setProposalsOpen(true)}
       />
 
       <main className="flex-1">
-        {activePage !== 'home' && activePage !== 'about' && (
+        {activePage !== 'home' && activePage !== 'about' && activePage !== 'notfound' && (
           <div className="border-b border-slate-200/80 bg-white">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
               <button
@@ -1394,6 +1976,8 @@ export default function App() {
           </div>
         )}
 
+        {activePage === 'notfound' && <NotFoundPage onNavigatePage={navigateToPage} onOpenSearch={() => setSearchState({ open: true, q: '' })} />}
+
         {activePage === 'home' && (
           <>
             <HeroSection
@@ -1404,18 +1988,27 @@ export default function App() {
               membersCount={visiblePublicMembers.length}
               campaigns={campaigns}
               onSelectCampaign={handleOpenCampaignDetail}
-              onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
+              onOpenDonate={openDonate}
               onOpenSidePanel={() => setSidePanelOpen(true)}
               onNavigatePage={navigateToPage}
+            />
+            <UpcomingEvents
+              scheduleItems={scheduleWithAddress}
+              campaigns={campaigns}
+              todayIso={todayVn}
+              onOpenCampaign={handleOpenCampaignDetail}
+              onOpenSchedule={openScheduleAt}
+              onOpenMap={openMapAt}
             />
             <CharityMapSection
               featuredHome
               clubConfig={clubConfig}
               campaigns={campaigns}
-              scheduleItems={scheduleItems}
-              isAdmin={isAdmin}
+              scheduleItems={scheduleWithAddress}
+              editMode={editMode('hub')}
               onSelectCampaign={handleOpenCampaignDetail}
-              onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
+              onOpenSchedule={openScheduleAt}
+              onOpenDonate={openDonate}
               onSaveLocation={handleSaveCharityLocation}
               onDeleteLocation={handleDeleteCharityLocation}
               onNavigateMapPage={() => navigateToPage('map')}
@@ -1474,24 +2067,26 @@ export default function App() {
             </div>
             {campaignSubTab === 'schedule' ? (
               <ClubScheduleSection
-                scheduleItems={scheduleItems}
-                isAdmin={isAdmin}
+                scheduleItems={scheduleWithAddress}
+                editMode={editMode('schedule')}
+                focusId={focusTarget?.kind === 'schedule' ? focusTarget.id : null}
+                onFocusDone={() => setFocusTarget(null)}
                 onSaveItem={handleSaveScheduleItem}
                 onDeleteItem={handleDeleteScheduleItem}
+                onOpenMap={openMapAt}
               />
             ) : (
               <CampaignSection
                 clubConfig={clubConfig}
                 campaigns={campaigns}
-                isAdmin={isAdmin}
-                onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
+                editMode={editMode('campaign')}
+                onOpenDonate={openDonate}
                 onSelectCampaign={handleOpenCampaignDetail}
-                onOpenLogin={(redirect) =>
-                  setAuthModal({ open: true, mode: 'login', redirectToCreate: redirect })
-                }
-                onOpenCreate={() => setEditorModal({ open: true, campaign: null })}
-                onEditCampaign={(camp) => setEditorModal({ open: true, campaign: camp })}
+                onOpenLogin={(redirect) => openAuth('login', redirect)}
+                onOpenCreate={() => guardEdit('campaign', () => setEditorModal({ open: true, campaign: null }))}
+                onEditCampaign={(camp) => guardEdit('campaign', () => setEditorModal({ open: true, campaign: camp }))}
                 onDeleteCampaign={handleDeleteCampaign}
+                onOpenMap={openMapAt}
               />
             )}
           </div>
@@ -1507,10 +2102,13 @@ export default function App() {
             <CharityMapSection
               clubConfig={clubConfig}
               campaigns={campaigns}
-              scheduleItems={scheduleItems}
-              isAdmin={isAdmin}
+              scheduleItems={scheduleWithAddress}
+              editMode={editMode('hub')}
+              focus={focusTarget?.kind === 'map' ? focusTarget : null}
+              onFocusDone={() => setFocusTarget(null)}
               onSelectCampaign={handleOpenCampaignDetail}
-              onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
+              onOpenSchedule={openScheduleAt}
+              onOpenDonate={openDonate}
               onSaveLocation={handleSaveCharityLocation}
               onDeleteLocation={handleDeleteCharityLocation}
             />
@@ -1550,6 +2148,7 @@ export default function App() {
                 activeTab={socialTab}
                 onChangeTab={setSocialTab}
                 isAdmin={isAdmin}
+                tier={tier}
                 socialEmbeds={clubConfig.socialEmbeds || []}
                 onAddSocialEmbed={handleAddSocialEmbed}
                 onDeleteSocialEmbed={handleDeleteSocialEmbed}
@@ -1563,14 +2162,18 @@ export default function App() {
             <AboutOrgPage
               clubConfig={clubConfig}
               members={visiblePublicMembers}
-              isAdmin={canEditOrg}
+              memberEditMode={editMode('member')}
+              settingsEditMode={editMode('settings')}
               isClubMember={accessInfo.isClubMember}
+              focusMemberId={focusTarget?.kind === 'member' ? focusTarget.id : null}
+              onFocusDone={() => setFocusTarget(null)}
               onBackHome={() => navigateToPage('home')}
-              onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
-              onOpenClubSettings={() => setSettingsModalOpen(true)}
-              onAddMember={() => setMemberEditorModal({ open: true, member: null })}
-              onEditMember={(member) => setMemberEditorModal({ open: true, member })}
+              onOpenDonate={openDonate}
+              onOpenClubSettings={() => guardEdit('settings', () => setSettingsModalOpen(true))}
+              onAddMember={() => guardEdit('member', () => setMemberEditorModal({ open: true, member: null }))}
+              onEditMember={(member) => guardEdit('member', () => setMemberEditorModal({ open: true, member }))}
               onDeleteMember={handleDeleteMember}
+              onNavigatePage={navigateToPage}
             />
           </Suspense>
         )}
@@ -1586,7 +2189,7 @@ export default function App() {
               <IntroPage
                 clubConfig={clubConfig}
                 onNavigatePage={navigateToPage}
-                onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
+                onOpenDonate={openDonate}
               />
             </Suspense>
           </div>
@@ -1601,7 +2204,7 @@ export default function App() {
             />
             <Suspense fallback={<PageSectionSkeleton />}>
               <LeaderboardPage
-                currentUser={currentUser}
+                currentUser={viewer}
                 isAdmin={isAdmin}
                 onNavigatePage={navigateToPage}
               />
@@ -1613,12 +2216,12 @@ export default function App() {
           <Suspense fallback={<PageSectionSkeleton />}>
             <ProfilePage
               view={activePage}
-              currentUser={currentUser}
+              currentUser={viewer}
               clubConfig={clubConfig}
               transactions={transactions}
               campaigns={campaigns}
               onNavigatePage={navigateToPage}
-              onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
+              onOpenDonate={openDonate}
             />
           </Suspense>
         )}
@@ -1627,25 +2230,30 @@ export default function App() {
           <Suspense fallback={<PageSectionSkeleton />}>
             <InternalWorkspaceSection
               clubConfig={clubConfig}
-              currentUser={currentUser}
+              currentUser={viewer}
               accessInfo={accessInfo}
-              orgMembers={orgMembers}
+              tier={tier}
+              orgMembers={membersLinked}
               tasks={internalTasks}
               announcements={internalAnnouncements}
+              backendMode={internalMode}
               activeSubTab={internalSubTab}
               onChangeSubTab={setInternalSubTab}
               onSaveTask={handleSaveInternalTask}
               onDeleteTask={handleDeleteInternalTask}
+              onTaskProgress={handleTaskProgress}
               onSaveAnnouncement={handleSaveInternalAnnouncement}
               onUpdateAnnouncement={handleUpdateInternalAnnouncement}
               onDeleteAnnouncement={handleDeleteInternalAnnouncement}
               onUpdateMemberAccessList={handleUpdateMemberAccessList}
+              onReload={reloadInternal}
+              onNavigatePage={navigateToPage}
             />
           </Suspense>
         )}
       </main>
 
-      <Footer clubConfig={clubConfig} onNavigatePage={navigateToPage} />
+      <Footer clubConfig={clubConfig} onNavigatePage={navigateToPage} onOpenLegal={setLegalTab} onOpenDonate={openDonate} />
 
       <Suspense fallback={null}>
         {selectedCampaignDetail && (
@@ -1653,14 +2261,19 @@ export default function App() {
             campaign={selectedCampaignDetail}
             clubConfig={clubConfig}
             transactions={transactions}
+            currentUser={viewer}
+            tier={tier}
             onClose={handleCloseCampaignDetail}
-            onOpenDonate={(camp) => setDonateState({ open: true, campaign: camp })}
+            onOpenDonate={openDonate}
+            onOpenMap={openMapAt}
+            onOpenLogin={(mode) => openAuth(mode || 'login', false)}
+            onSubmitPhoto={handleSubmitCampaignPhoto}
           />
         )}
         {donateState.open && (
           <DonateModal
             clubConfig={clubConfig}
-            currentUser={currentUser}
+            currentUser={viewer}
             isOpen={donateState.open}
             campaign={donateState.campaign}
             onClose={() => setDonateState({ open: false, campaign: null })}
@@ -1683,6 +2296,7 @@ export default function App() {
           <CampaignEditorModal
             isOpen={editorModal.open}
             initialCampaign={editorModal.campaign}
+            proposeMode={editMode('campaign') === 'propose'}
             onClose={() => setEditorModal({ open: false, campaign: null })}
             onSave={handleSaveCampaign}
           />
@@ -1691,29 +2305,64 @@ export default function App() {
           <MemberEditorModal
             isOpen={memberEditorModal.open}
             initialMember={memberEditorModal.member}
+            canEditEmail={tier === TIER.ADMIN}
+            proposeMode={editMode('member') === 'propose'}
             onClose={() => setMemberEditorModal({ open: false, member: null })}
             onSave={handleSaveMember}
           />
         )}
-        {settingsModalOpen && (
+        {settingsModalOpen && tier === TIER.ADMIN && (
           <ClubSettingsModal
             isOpen={settingsModalOpen}
             initialConfig={clubConfig}
+            leadsNeedingAdmin={leadsNeedingAdmin}
             onClose={() => setSettingsModalOpen(false)}
             onSave={handleSaveClubConfig}
             onReset={handleResetClubConfig}
           />
         )}
+        {proposalsOpen && (
+          <ProposalsInbox
+            tier={tier}
+            items={proposalFeed}
+            onClose={() => setProposalsOpen(false)}
+            onRefresh={refreshProposalFeed}
+            onApprove={handleApproveProposal}
+            onReject={handleRejectProposal}
+            currentUserId={currentUser?.id}
+          />
+        )}
+        {legalTab && (
+          <PolicyDialog
+            activeTab={legalTab}
+            onTabChange={setLegalTab}
+            onClose={() => setLegalTab(null)}
+            clubConfig={clubConfig}
+          />
+        )}
+        <SearchPalette
+          open={searchState.open}
+          initialQuery={searchState.q}
+          index={searchIndexItems}
+          onClose={() => setSearchState((prev) => ({ ...prev, open: false }))}
+          onSelect={handleSearchSelect}
+          onSearchStatement={(q) => {
+            setExternalSearch(q);
+            navigateToPage('statement');
+          }}
+        />
         <IgnisiaChatbot
           isOpen={chatOpen}
           onToggle={setChatOpen}
           campaigns={campaigns}
           clubConfig={clubConfig}
           stats={stats}
-          scheduleItems={scheduleItems}
+          scheduleItems={scheduleWithAddress}
           orgMembers={visiblePublicMembers}
         />
       </Suspense>
+      <DialogHost />
     </div>
+    </EditAccessProvider>
   );
 }

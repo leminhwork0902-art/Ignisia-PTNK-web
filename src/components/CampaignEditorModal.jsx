@@ -20,6 +20,7 @@ import {
   PieChart,
   Plus,
   Save,
+  Send,
   Sparkles,
   Trash2,
   Upload,
@@ -29,6 +30,7 @@ import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl, uploadImageToCloudinary } from '../lib/cloudinary';
 import { getDaysLeftFromEndDate, isValidIsoDate } from '../lib/time';
 import { useEscapeKey } from '../lib/useEscapeKey';
+import { useTr } from '../lib/tr';
 
 const BLOCK_TYPES = [
   { type: 'heading', label: 'Tiêu đề mục', icon: Heading2 },
@@ -86,6 +88,9 @@ const EMPTY_FORM = {
   code: '',
   category: 'Trẻ em & Giáo dục',
   location: '',
+  eventAddress: '',
+  eventTime: '',
+  recipientAddress: '',
   recipientOrg: `Quỹ Thiện nguyện ${CLUB_CONFIG.name}`,
   registrationUrl: '',
   goal: '',
@@ -104,8 +109,9 @@ const EMPTY_FORM = {
   postReport: EMPTY_POST_REPORT,
 };
 
-export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, onSave }) {
+export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMode = false, onClose, onSave }) {
   useEscapeKey(onClose);
+  const tr = useTr();
   const [form, setForm] = useState(EMPTY_FORM);
   const [editorTab, setEditorTab] = useState('basic'); // 'basic' | 'story' | 'plan' | 'report'
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -490,6 +496,9 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
       code: cleanCode || 'IGNISIA',
       category: form.category.trim() || 'Cộng đồng',
       location: form.location.trim() || 'TP. Hồ Chí Minh',
+      eventAddress: form.eventAddress.trim(),
+      eventTime: /^\d{2}:\d{2}$/.test(form.eventTime) ? form.eventTime : '',
+      recipientAddress: form.recipientAddress.trim(),
       recipientOrg: form.recipientOrg.trim() || `Quỹ Thiện nguyện ${CLUB_CONFIG.name}`,
       registrationUrl: form.registrationUrl.trim(),
       goal: Math.max(0, Number(form.goal) || 0),
@@ -534,6 +543,18 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
         <p className="mt-1 text-xs text-slate-500">
           Ảnh được lưu trên Cloudinary, tải nhanh hơn và không làm nặng website.
         </p>
+        {proposeMode && (
+          <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">
+            <Send className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>
+              {tr(
+                'Bạn đang gửi đề xuất. Chiến dịch chỉ hiện lên website sau khi Ban điều hành duyệt, và bạn sẽ nhận kết quả trong chuông thông báo.',
+                'You are sending a proposal. The campaign only goes live after the Executive Board approves it, and you will get the result in the notification bell.',
+                '你正在提交提案。该项目经执行委员会批准后才会显示在网站上，结果会通过通知铃铛告知你。'
+              )}
+            </p>
+          </div>
+        )}
 
         {/* 4 Tabs điều hướng biểu mẫu */}
         <div className="mt-4 flex flex-wrap gap-2 rounded-2xl bg-slate-100 p-1.5 text-xs font-bold">
@@ -702,6 +723,40 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-bold text-slate-600">
+                    {tr('Địa chỉ nơi diễn ra (hiện trên Bản đồ)', 'Event address (shown on the Map)', '活动地址（显示在地图上）')}
+                  </label>
+                  <input
+                    type="text"
+                    value={form.eventAddress}
+                    onChange={(e) => setForm({ ...form, eventAddress: e.target.value })}
+                    placeholder={tr('VD: Hội trường PTNK, 153 Nguyễn Chí Thanh, Quận 5', 'e.g. PTNK Hall, 153 Nguyen Chi Thanh, District 5', '例：PTNK 礼堂，阮志青路153号，5郡')}
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">
+                    {tr('Địa chỉ nơi nhận / bàn giao (nếu có)', 'Handover address (if any)', '接收 / 交接地址（如有）')}
+                  </label>
+                  <input
+                    type="text"
+                    value={form.recipientAddress}
+                    onChange={(e) => setForm({ ...form, recipientAddress: e.target.value })}
+                    placeholder={tr('VD: Mái ấm Hoa Hồng, Bình Thạnh', 'e.g. Hoa Hong Shelter, Binh Thanh', '例：玫瑰之家，平盛郡')}
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C]"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 sm:col-span-2">
+                  {tr(
+                    'Mỗi địa chỉ sẽ thành một ghim trên Bản đồ thiện nguyện, và địa chỉ trùng với lịch CLB được gộp làm một. Để trống thì dùng “Địa điểm thực hiện”.',
+                    'Each address becomes a pin on the Charity Map, and addresses shared with the club schedule are merged into one. Leave empty to use “Location”.',
+                    '每个地址都会成为慈善地图上的一个标记，与社团日程相同的地址会合并。留空则使用“地点”。'
+                  )}
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600">
                     Tổ chức / Đơn vị tiếp nhận quỹ
                   </label>
                   <input
@@ -810,6 +865,16 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
                     <p className="mt-1 text-[11px] text-slate-500">
                       Không bắt buộc. Workshop sắp diễn ra được xếp lên đầu, đã qua xuống cuối.
                     </p>
+                    <label htmlFor="campaign-event-time" className="mt-2 block text-xs font-bold text-slate-600">
+                      {tr('Giờ bắt đầu (để thêm vào lịch)', 'Start time (for “Add to calendar”)', '开始时间（用于“添加到日历”）')}
+                    </label>
+                    <input
+                      id="campaign-event-time"
+                      type="time"
+                      value={form.eventTime}
+                      onChange={(e) => setForm({ ...form, eventTime: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-[#FF6B2C]"
+                    />
                   </div>
                 )}
               </div>
@@ -1688,7 +1753,13 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, onClose, 
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF6B2C] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#e85a1d] disabled:opacity-50"
             >
               <Save className="h-4 w-4" />
-              <span>{isBusyUploading ? 'Đang chờ tải ảnh...' : 'Lưu chiến dịch'}</span>
+              <span>
+                {isBusyUploading
+                  ? 'Đang chờ tải ảnh...'
+                  : proposeMode
+                    ? tr('Gửi đề xuất', 'Send proposal', '提交提案')
+                    : 'Lưu chiến dịch'}
+              </span>
             </button>
           </div>
         </form>

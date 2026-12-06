@@ -26,6 +26,7 @@ import { clearOAuthWelcome, markOAuthWelcome } from '../lib/loginWelcome';
 import { goToPath } from '../lib/profileApi';
 import { isCaptchaError } from '../lib/turnstile';
 import { useTr } from '../lib/tr';
+import BrandWordmark from '../lib/brand';
 
 const LOCAL_USERS_KEY = 'ignisia_ptnk_local_users_v1';
 // Đăng nhập cục bộ (không qua Supabase) chỉ dùng khi chạy `npm run dev`. Bản triển khai thật không có đường này.
@@ -449,9 +450,7 @@ export default function AuthModal({
               className="h-10 w-10 rounded-full border-2 border-white/80 object-cover shadow-xs"
             />
             <div>
-              <span className="text-lg font-extrabold tracking-tight text-white">
-                Ignisia.ptnk
-              </span>
+              <BrandWordmark size="md" onDark />
               <p className="text-[11px] font-medium text-orange-100">{CLUB_CONFIG.generation}</p>
             </div>
           </div>

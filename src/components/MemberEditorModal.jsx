@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Award, Eye, EyeOff, ImagePlus, Save, UserPlus, X } from 'lucide-react';
+import { Award, Eye, EyeOff, ImagePlus, Loader2, Mail, Save, Send, UserPlus, X } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { DEPARTMENT_LABELS, DEPARTMENT_ORDER, ROLE_OPTIONS } from '../data/orgMembers';
 import { useEscapeKey } from '../lib/useEscapeKey';
+import { useTr } from '../lib/tr';
+import { uploadOneImage } from '../lib/socialUpload';
+import { uploadErrorMessage } from '../lib/cloudinary';
+import { noticeDialog } from '../lib/dialog';
 
 const EMPTY_FORM = {
   fullName: '',
@@ -10,6 +14,7 @@ const EMPTY_FORM = {
   role: 'Member',
   gradeSchool: '',
   studentId: '',
+  email: '',
   avatarUrl: '',
   bio: '',
   achievements: '',
@@ -18,9 +23,11 @@ const EMPTY_FORM = {
   isPublic: true,
 };
 
-export default function MemberEditorModal({ isOpen, initialMember, onClose, onSave }) {
+export default function MemberEditorModal({ isOpen, initialMember, canEditEmail = false, proposeMode = false, onClose, onSave }) {
   useEscapeKey(onClose);
+  const tr = useTr();
   const [form, setForm] = useState(EMPTY_FORM);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (initialMember) {
@@ -30,6 +37,7 @@ export default function MemberEditorModal({ isOpen, initialMember, onClose, onSa
         role: initialMember.role || 'Member',
         gradeSchool: initialMember.gradeSchool || '',
         studentId: initialMember.studentId || '',
+        email: initialMember.email || '',
         avatarUrl: initialMember.avatarUrl || '',
         bio: initialMember.bio || '',
         achievements: initialMember.achievements || '',
@@ -44,22 +52,27 @@ export default function MemberEditorModal({ isOpen, initialMember, onClose, onSa
 
   if (!isOpen) return null;
 
-  const handleImageUpload = (e) => {
-    const file = e.target.files?.[0];
+  // Ảnh được tải lên Cloudinary và chỉ lưu đường link. Lưu thẳng ảnh vào bảng sẽ làm trang tải rất chậm.
+  const handleImageUpload = async (e) => {
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setForm((prev) => ({ ...prev, avatarUrl: reader.result }));
-      }
-    };
-    reader.readAsDataURL(file);
+    setUploading(true);
+    try {
+      const url = await uploadOneImage(file);
+      setForm((prev) => ({ ...prev, avatarUrl: url }));
+    } catch (err) {
+      noticeDialog({ message: uploadErrorMessage(err, tr), tone: 'warning' });
+    } finally {
+      setUploading(false);
+      input.value = '';
+    }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.fullName.trim()) return;
-    onSave({
+    const payload = {
       id: initialMember?.id || `member-${Date.now()}`,
       ...form,
       fullName: form.fullName.trim(),
@@ -71,7 +84,11 @@ export default function MemberEditorModal({ isOpen, initialMember, onClose, onSa
       facebookUrl: form.facebookUrl.trim(),
       tiktokUrl: form.tiktokUrl.trim(),
       isPublic: Boolean(form.isPublic),
-    });
+    };
+    // Email chỉ Ban điều hành được nhập; người khác không gửi trường này để không ghi đè.
+    if (canEditEmail) payload.email = form.email.trim().toLowerCase();
+    else delete payload.email;
+    onSave(payload);
     onClose();
   };
 
@@ -90,10 +107,16 @@ export default function MemberEditorModal({ isOpen, initialMember, onClose, onSa
             </div>
             <div>
               <h3 className="text-lg font-extrabold text-slate-900">
-                {initialMember ? 'Cập nhật hồ sơ thành viên' : 'Thêm thành viên mới vào tổ chức'}
+                {initialMember
+                  ? tr('Cập nhật hồ sơ thành viên', 'Update member profile', '更新成员资料')
+                  : tr('Thêm thành viên mới vào tổ chức', 'Add a new member to the organisation', '向组织添加新成员')}
               </h3>
               <p className="text-xs text-slate-500">
-                Chế độ Ban Điều Hành • Nếu để trống ảnh, hệ thống tự dùng Logo IGNISIA
+                {proposeMode
+                  ? tr('Chế độ đề xuất', 'Proposal mode', '提案模式')
+                  : tr('Chế độ Ban Điều Hành', 'Executive Board mode', '执行委员会模式')}
+                {' • '}
+                {tr('Nếu để trống ảnh, hệ thống tự dùng Logo IGNISIA', 'If you leave the photo empty, the IGNISIA logo is used', '如果不上传照片，将使用 IGNISIA 标志')}
               </p>
             </div>
           </div>
@@ -108,6 +131,19 @@ export default function MemberEditorModal({ isOpen, initialMember, onClose, onSa
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {proposeMode && (
+            <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">
+              <Send className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p>
+                {tr(
+                  'Bạn đang gửi đề xuất. Thay đổi này chỉ hiện lên website sau khi Ban điều hành duyệt, và bạn sẽ nhận kết quả trong chuông thông báo.',
+                  'You are sending a proposal. This change only goes live after the Executive Board approves it, and you will get the result in the notification bell.',
+                  '你正在提交提案。此修改经执行委员会批准后才会显示在网站上，结果会通过通知铃铛告知你。'
+                )}
+              </p>
+            </div>
+          )}
+
           {/* Nút gạt quyền riêng tư học sinh dưới 18 tuổi */}
           <div className="flex items-center justify-between gap-4 rounded-2xl border border-orange-200/80 bg-orange-50/50 p-4">
             <div className="flex items-start gap-2.5">
@@ -166,9 +202,9 @@ export default function MemberEditorModal({ isOpen, initialMember, onClose, onSa
                   className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                 />
                 <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-bold text-[#FF6B2C] hover:bg-orange-100">
-                  <ImagePlus className="h-4 w-4" />
-                  <span>Chọn ảnh</span>
-                  <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                  {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+                  <span>{uploading ? tr('Đang tải ảnh...', 'Uploading...', '上传中…') : tr('Chọn ảnh', 'Choose photo', '选择照片')}</span>
+                  <input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploading} className="hidden" />
                 </label>
               </div>
             </div>
@@ -263,6 +299,30 @@ export default function MemberEditorModal({ isOpen, initialMember, onClose, onSa
             />
           </div>
 
+          {canEditEmail && (
+            <div>
+              <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                <Mail className="h-3.5 w-3.5 text-[#FF6B2C]" />
+                <span>{tr('Email đăng nhập của thành viên (riêng tư)', 'Member’s sign-in email (private)', '成员登录邮箱（不公开）')}</span>
+              </label>
+              <input
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                placeholder="ten@gmail.com"
+                autoComplete="off"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                {tr(
+                  'Email này nối thẻ nhân sự với tài khoản, để ảnh và trang cá nhân của họ hiện đúng ở trang Về chúng tôi. Chỉ Ban điều hành nhìn thấy.',
+                  'This email links the member card to their account so their photo and profile show correctly on the About page. Only the Executive Board can see it.',
+                  '该邮箱用于把成员资料与账号关联，使其头像和主页在“关于我们”页面正确显示。仅执行委员会可见。'
+                )}
+              </p>
+            </div>
+          )}
+
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700">
               <Award className="h-3.5 w-3.5 text-[#FF6B2C]" />
@@ -287,10 +347,11 @@ export default function MemberEditorModal({ isOpen, initialMember, onClose, onSa
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-full bg-[#FF6B2C] px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 hover:bg-[#e85a1d]"
+              disabled={uploading}
+              className="inline-flex items-center gap-2 rounded-full bg-[#FF6B2C] px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 hover:bg-[#e85a1d] disabled:opacity-60"
             >
-              <Save className="h-4 w-4" />
-              <span>Lưu thông tin</span>
+              {proposeMode ? <Send className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+              <span>{proposeMode ? tr('Gửi đề xuất', 'Send proposal', '提交提案') : tr('Lưu thông tin', 'Save', '保存')}</span>
             </button>
           </div>
         </form>

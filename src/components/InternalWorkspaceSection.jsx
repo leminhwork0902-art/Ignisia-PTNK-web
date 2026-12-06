@@ -53,6 +53,11 @@ import { translateNow } from '../lib/i18n';
 import CommentThread, { CommentCountLabel } from './CommentThread';
 import { goToProfile, useAuthorsByEmail } from '../lib/profileApi';
 import { sortAnnouncements } from '../lib/sortByTime';
+import { noticeDialog } from '../lib/dialog';
+import { useTr } from '../lib/tr';
+import { blocksWithProgress, toggleOverlay } from '../lib/taskProgress';
+import TaskSubmissionPanel, { PendingReviewQueue } from './TaskSubmissionPanel';
+import { DeadlineBadge, ProgressBar, TaskCompactViews, TaskStatsPanel, ViewSwitch } from './TaskExtras';
 
 /** Ảnh người đăng ở đầu bài. Biết tên người dùng thì bấm vào được để mở trang cá nhân. */
 function PostAuthorAvatar({ src, name, onOpen, label }) {
@@ -257,7 +262,17 @@ export default function InternalWorkspaceSection({
   onUpdateAnnouncement,
   onDeleteAnnouncement,
   onUpdateMemberAccessList,
+  backendMode = 'legacy',
+  onTaskProgress,
+  onReload,
 }) {
+  const tr = useTr();
+  // 'tables': dữ liệu ở bảng riêng (dot-6.sql). 'legacy': một khối JSON cũ, giữ giao diện cũ.
+  const tablesMode = backendMode === 'tables';
+  const [view, setView] = useState('cards');
+  const [focusTaskId, setFocusTaskId] = useState('');
+  const [commentsOpenId, setCommentsOpenId] = useState('');
+  const [reviewTick, setReviewTick] = useState(0);
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedStatus, setSelectedStatus] = useState('ALL');
   const [onlyMine, setOnlyMine] = useState(false);
@@ -284,6 +299,7 @@ export default function InternalWorkspaceSection({
     submissionUrl: '',
     submissionNote: '',
     taskBlocks: [],
+    points: 0,
   });
 
   // Modal làm việc tại chỗ
@@ -370,6 +386,7 @@ export default function InternalWorkspaceSection({
     const userEmail = (currentUser?.email || '').toLowerCase();
     const userName = (currentUser?.fullName || '').toLowerCase();
     return tasks.filter((t) => {
+      if (focusTaskId) return t.id === focusTaskId;
       if (selectedDept !== 'ALL' && t.department !== selectedDept) return false;
       if (selectedStatus !== 'ALL' && t.status !== selectedStatus) return false;
       if (onlyMine) {
@@ -386,7 +403,7 @@ export default function InternalWorkspaceSection({
         (t.department || '').toLowerCase().includes(q)
       );
     });
-  }, [tasks, selectedDept, selectedStatus, onlyMine, searchQuery, currentUser, accessInfo]);
+  }, [tasks, selectedDept, selectedStatus, onlyMine, searchQuery, currentUser, accessInfo, focusTaskId]);
 
   // Bài ghim lên đầu, còn lại bài mới nhất lên trước.
   const sortedPosts = useMemo(() => sortAnnouncements(announcements), [announcements]);
@@ -422,6 +439,7 @@ export default function InternalWorkspaceSection({
       submissionUrl: '',
       submissionNote: '',
       taskBlocks: [],
+      points: 0,
     });
     setTaskModal({ open: true, task: null });
   };
@@ -440,6 +458,7 @@ export default function InternalWorkspaceSection({
       submissionUrl: task.submissionUrl || '',
       submissionNote: task.submissionNote || '',
       taskBlocks: Array.isArray(task.taskBlocks) ? task.taskBlocks : [],
+      points: Number(task.points) || 0,
     });
     setTaskModal({ open: true, task });
   };
@@ -498,7 +517,7 @@ export default function InternalWorkspaceSection({
       const url = await uploadImageToCloudinary(file);
       updateTaskBlock(blockId, { url });
     } catch (err) {
-      alert(translateNow(err.message || 'Lỗi tải ảnh lên Cloudinary.'));
+      noticeDialog({ message: translateNow(err.message || 'Lỗi tải ảnh lên Cloudinary.'), tone: 'error' });
     } finally {
       setUploadingTaskBlockId('');
       e.target.value = '';
@@ -531,6 +550,10 @@ export default function InternalWorkspaceSection({
   };
 
   const handleQuickStatusChange = (task, nextStatus) => {
+    if (tablesMode && onTaskProgress) {
+      onTaskProgress(task.id, nextStatus, null);
+      return;
+    }
     onSaveTask({
       ...task,
       status: nextStatus,
@@ -539,6 +562,11 @@ export default function InternalWorkspaceSection({
   };
 
   const handleToggleChecklistItem = (task, blockId, itemId) => {
+    if (tablesMode && onTaskProgress) {
+      // Chỉ lưu trạng thái tick; chữ của checklist do Trưởng ban soạn nên người được giao không cần quyền sửa việc.
+      onTaskProgress(task.id, null, toggleOverlay(task, itemId));
+      return;
+    }
     const nextBlocks = (task.taskBlocks || []).map((b) => {
       if (b.id !== blockId || b.type !== 'checklist') return b;
       return {
@@ -565,6 +593,12 @@ export default function InternalWorkspaceSection({
       resources,
       activeIndex: initialIdx,
     });
+  };
+
+  const openSubmissionResource = (task, url) => {
+    const fake = { ...task, submissionUrl: url };
+    const idx = getTaskResources(fake).findIndex((r) => r.label === 'Sản phẩm nộp bài');
+    openWorkspaceModal(fake, idx >= 0 ? idx : 0);
   };
 
   const openSubmissionBox = (task) => {
@@ -619,7 +653,7 @@ export default function InternalWorkspaceSection({
       const secureUrl = await uploadImageToCloudinary(file);
       setPostForm((prev) => ({ ...prev, imageUrl: secureUrl, bgTheme: 'none' }));
     } catch (err) {
-      alert(translateNow(err.message || 'Tải ảnh lên Cloudinary thất bại.'));
+      noticeDialog({ message: translateNow(err.message || 'Tải ảnh lên Cloudinary thất bại.'), tone: 'error' });
     } finally {
       setUploadingPostImage(false);
       e.target.value = '';
@@ -1121,6 +1155,7 @@ export default function InternalWorkspaceSection({
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <ViewSwitch value={view} onChange={setView} />
                   <button
                     type="button"
                     onClick={() => setOnlyMine((v) => !v)}
@@ -1170,6 +1205,26 @@ export default function InternalWorkspaceSection({
               </div>
             </div>
 
+            {tablesMode && isManager && (
+              <PendingReviewQueue
+                tasks={tasks}
+                reloadKey={reviewTick + tasks.length}
+                onFocusTask={(t) => {
+                  setFocusTaskId(t.id);
+                  setView('cards');
+                }}
+              />
+            )}
+            <TaskStatsPanel tasks={tasks} isManager={isManager} useOverlay={tablesMode} />
+            {focusTaskId && (
+              <div className="mt-4 flex items-center justify-between gap-2 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-bold text-[#C2410C]">
+                <span>{tr('Đang xem riêng 1 đầu việc.', 'Showing one task only.', '正在单独查看 1 个任务。')}</span>
+                <button type="button" onClick={() => setFocusTaskId('')} className="rounded-full bg-white px-3 py-1 text-[11px] font-extrabold hover:bg-orange-100">
+                  {tr('Xem tất cả', 'Show all', '查看全部')}
+                </button>
+              </div>
+            )}
+
             {filteredTasks.length === 0 ? (
               <div className="mt-6 rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
                 <FolderKanban className="mx-auto h-10 w-10 text-slate-300" />
@@ -1184,13 +1239,28 @@ export default function InternalWorkspaceSection({
               </div>
             ) : (
               <>
+                {view !== 'cards' && (
+                  <TaskCompactViews
+                    view={view}
+                    tasks={filteredTasks.slice(0, visibleTasksCount)}
+                    canChangeStatus={canUpdateTaskStatus}
+                    canMarkDone={(t) => (tablesMode ? canManageDepartment(t.department) : isManager)}
+                    onStatus={handleQuickStatusChange}
+                    onOpen={(t) => {
+                      setFocusTaskId(t.id);
+                      setView('cards');
+                    }}
+                    useOverlay={tablesMode}
+                  />
+                )}
+                {view === 'cards' && (
                 <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {filteredTasks.slice(0, visibleTasksCount).map((task) => {
                     const st = STATUS_META[task.status] || STATUS_META.todo;
                     const pr = PRIORITY_META[task.priority] || PRIORITY_META.normal;
                     const editable = canManageDepartment(task.department);
                     const statusEditable = canUpdateTaskStatus(task);
-                    const taskBlocks = Array.isArray(task.taskBlocks) ? task.taskBlocks : [];
+                    const taskBlocks = blocksWithProgress(task, tablesMode);
                     const resources = getTaskResources(task);
                     const submissionResourceIdx = resources.findIndex(
                       (r) => r.label === 'Sản phẩm nộp bài'
@@ -1241,6 +1311,8 @@ export default function InternalWorkspaceSection({
                               {task.description}
                             </p>
                           )}
+
+                          <ProgressBar task={task} useOverlay={tablesMode} />
 
                           {taskBlocks.length > 0 && (
                             <div className="mt-3 space-y-2.5">
@@ -1340,6 +1412,7 @@ export default function InternalWorkspaceSection({
                                 <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                                 <span>Deadline:</span>
                                 <span className="font-bold text-slate-800">{task.dueDate}</span>
+                                <DeadlineBadge task={task} />
                               </div>
                             )}
 
@@ -1387,6 +1460,20 @@ export default function InternalWorkspaceSection({
                             )}
                           </div>
 
+                          {tablesMode ? (
+                            <div className="mt-4">
+                              <TaskSubmissionPanel
+                                task={task}
+                                canSubmit={statusEditable}
+                                canReview={editable}
+                                onChanged={() => {
+                                  setReviewTick((n) => n + 1);
+                                  if (onReload) onReload();
+                                }}
+                                onOpenResource={(url) => openSubmissionResource(task, url)}
+                              />
+                            </div>
+                          ) : (
                           <div className="mt-4 space-y-2">
                             {task.submissionUrl && (
                               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs">
@@ -1521,6 +1608,7 @@ export default function InternalWorkspaceSection({
                               </form>
                             )}
                           </div>
+                          )}
                         </div>
 
                         <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
@@ -1540,14 +1628,33 @@ export default function InternalWorkspaceSection({
                               <option value="todo">→ Cần làm</option>
                               <option value="in_progress">→ Đang thực hiện</option>
                               <option value="review">→ Chờ duyệt</option>
-                              {isManager && <option value="done">✓ Duyệt hoàn thành</option>}
+                              {(tablesMode ? editable : isManager) && <option value="done">✓ Duyệt hoàn thành</option>}
                             </select>
                           )}
                         </div>
+                        {tablesMode && (
+                          <div className="mt-3">
+                            <button
+                              type="button"
+                              onClick={() => setCommentsOpenId((cur) => (cur === task.id ? '' : task.id))}
+                              aria-expanded={commentsOpenId === task.id}
+                              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500 hover:text-[#FF6B2C]"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                              <CommentCountLabel type="task" id={task.id} />
+                            </button>
+                            {commentsOpenId === task.id && (
+                              <div className="mt-2 border-t border-slate-100 pt-2.5">
+                                <CommentThread targetType="task" targetId={task.id} compact />
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </article>
                     );
                   })}
                 </div>
+                )}
                 {filteredTasks.length > visibleTasksCount && (
                   <div className="mt-6 text-center">
                     <button
@@ -2165,6 +2272,21 @@ export default function InternalWorkspaceSection({
                       </select>
                     </div>
                   </div>
+                  {tablesMode && (
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600">
+                        {tr('Điểm đóng góp khi bài nộp được duyệt (0 đến 50)', 'Contribution points when the work is approved (0 to 50)', '作品通过审核时的贡献积分（0 到 50）')}
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={50}
+                        value={taskForm.points}
+                        onChange={(e) => setTaskForm({ ...taskForm, points: Math.max(0, Math.min(50, Number(e.target.value) || 0)) })}
+                        className="mt-1 w-28 rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
+                      />
+                    </div>
+                  )}
                   <div>
                     <label className="block text-xs font-bold text-slate-600">
                       Link làm việc chính (Google Sheets / Google Docs / Canva / Drive)
@@ -2177,6 +2299,7 @@ export default function InternalWorkspaceSection({
                       className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
                     />
                   </div>
+                  {!tablesMode && (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-bold text-slate-600">
@@ -2207,6 +2330,7 @@ export default function InternalWorkspaceSection({
                       />
                     </div>
                   </div>
+                  )}
                   <div>
                     <label className="block text-xs font-bold text-slate-600">
                       Mô tả yêu cầu chung
