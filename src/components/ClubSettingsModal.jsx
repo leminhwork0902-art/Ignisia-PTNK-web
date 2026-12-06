@@ -18,7 +18,8 @@ import {
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { isCloudinaryConfigured, uploadImageToCloudinary } from '../lib/cloudinary';
 import { useEscapeKey } from '../lib/useEscapeKey';
-import { translateNow } from '../lib/i18n';
+import { confirmDialog } from '../lib/dialog';
+import { useTr } from '../lib/tr';
 
 function mergeClubConfig(base, override) {
   if (!override) {
@@ -58,11 +59,13 @@ function mergeClubConfig(base, override) {
 export default function ClubSettingsModal({
   isOpen,
   initialConfig,
+  leadsNeedingAdmin = [],
   onClose,
   onSave,
   onReset,
 }) {
   useEscapeKey(onClose);
+  const tr = useTr();
   const [activeTab, setActiveTab] = useState('general');
   const [form, setForm] = useState(() => mergeClubConfig(CLUB_CONFIG, initialConfig));
   const [uploadError, setUploadError] = useState('');
@@ -126,6 +129,15 @@ export default function ClubSettingsModal({
     setNewAdminEmail('');
   };
 
+  const addAdminEmailDirect = (email) => {
+    const cleaned = String(email || '').trim().toLowerCase();
+    if (!cleaned) return;
+    setForm((prev) => {
+      const list = Array.isArray(prev.adminEmails) ? prev.adminEmails : [];
+      return list.includes(cleaned) ? prev : { ...prev, adminEmails: [...list, cleaned] };
+    });
+  };
+
   const handleRemoveAdminEmail = (emailToRemove) => {
     setForm((prev) => ({
       ...prev,
@@ -139,8 +151,14 @@ export default function ClubSettingsModal({
     onClose();
   };
 
-  const handleResetClick = () => {
-    if (!window.confirm(translateNow('Khôi phục toàn bộ thông tin chung về cấu hình mặc định ban đầu?'))) return;
+  const handleResetClick = async () => {
+    const ok = await confirmDialog({
+      title: tr('Khôi phục cấu hình mặc định?', 'Restore the default settings?', '恢复默认设置？'),
+      message: tr('Toàn bộ thông tin chung sẽ quay về giá trị ban đầu.', 'All general information goes back to its original values.', '所有基本信息将恢复为初始值。'),
+      confirmLabel: tr('Khôi phục', 'Restore', '恢复'),
+      tone: 'danger',
+    });
+    if (!ok) return;
     setForm(mergeClubConfig(CLUB_CONFIG, null));
     if (onReset) onReset();
     onClose();
@@ -623,6 +641,47 @@ export default function ClubSettingsModal({
                   Các tài khoản đăng nhập bằng email thuộc danh sách dưới đây sẽ có quyền thêm/sửa/xóa Chiến dịch, Thời khóa biểu CLB, Nhân sự, Cài đặt chung và Ghim bài MXH.
                 </p>
               </div>
+              {(() => {
+                const inList = new Set((form.adminEmails || []).map((e) => String(e).toLowerCase()));
+                const pending = (leadsNeedingAdmin || []).filter((l) => l.email && !inList.has(String(l.email).toLowerCase()));
+                if (pending.length === 0) return null;
+                return (
+                  <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">
+                    <p className="font-extrabold">
+                      {tr(
+                        'Có Trưởng/Phó ban Executive hoặc Web Developer chưa nằm trong danh sách quản trị',
+                        'Some Executive or Web Developer heads are not in the admin list yet',
+                        '有 Executive 或 Web Developer 的负责人尚未加入管理员名单'
+                      )}
+                    </p>
+                    <p className="mt-1">
+                      {tr(
+                        'Họ hiện chỉ gửi được đề xuất, chưa sửa trực tiếp được nội dung website. Nếu muốn họ sửa trực tiếp, hãy thêm email vào danh sách quản trị.',
+                        'For now they can only send proposals and cannot edit the website directly. Add their email to the admin list if they should edit directly.',
+                        '他们目前只能提交提案，不能直接修改网站内容。如需让他们直接修改，请把邮箱加入管理员名单。'
+                      )}
+                    </p>
+                    <ul className="mt-2 space-y-1.5">
+                      {pending.map((l) => (
+                        <li key={l.email} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/80 px-3 py-2">
+                          <span>
+                            <strong>{l.name || l.email}</strong>
+                            <span className="text-amber-800"> · {l.department}</span>
+                            <span className="block font-mono text-[11px] text-slate-500">{l.email}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => addAdminEmailDirect(l.email)}
+                            className="rounded-full bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-amber-700"
+                          >
+                            {tr('Thêm vào danh sách quản trị', 'Add to admin list', '加入管理员名单')}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700">
                   Thêm email quản trị viên mới

@@ -1,29 +1,33 @@
-import React, { useState } from 'react';
-import {
-  ExternalLink,
-  FileText,
-  Flame,
-  HeartHandshake,
-  Lock,
-  ShieldCheck,
-  UserX,
-  X,
-} from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ExternalLink, Flame, HeartHandshake, ShieldCheck } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
+import { buildLegalLinks, buildNavGroups } from '../lib/navConfig';
 import { getVnYear } from '../lib/time';
+import { useTr } from '../lib/tr';
+import BrandWordmark from '../lib/brand';
 
 import { safeUrl } from '../lib/safeUrl';
 import { useEscapeKey } from '../lib/useEscapeKey';
 import PolicyDialog from './PolicyDialog';
 import { FacebookIcon, FooterContactLinks, TikTokIcon } from './SocialIcons';
-export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage }) {
-  const [policyModalTab, setPolicyModalTab] = useState(null);
-  useEscapeKey(() => setPolicyModalTab(null), Boolean(policyModalTab));
+export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpenLegal, onOpenDonate }) {
+  const tr = useTr();
+  const [localLegalTab, setLocalLegalTab] = useState(null);
+  const policyModalTab = onOpenLegal ? null : localLegalTab;
+  const openLegal = onOpenLegal || setLocalLegalTab;
+  useEscapeKey(() => setLocalLegalTab(null), Boolean(localLegalTab));
 
-  const handleNav = (e, page) => {
+  const quickLinks = useMemo(
+    () => buildNavGroups(tr, { isMember: false }).flatMap((g) => g.items).filter((it) => it.where.includes('footer')),
+    [tr]
+  );
+  const legalLinks = useMemo(() => buildLegalLinks(tr), [tr]);
+
+  const handleNav = (e, item) => {
     e.preventDefault();
-    if (onNavigatePage) onNavigatePage(page);
+    if (item.action === 'donate') onOpenDonate?.(null);
+    else if (onNavigatePage) onNavigatePage(item.page, item.subTab);
   };
 
   return (
@@ -43,13 +47,11 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage }) {
                   className="h-11 w-11 rounded-2xl object-cover ring-2 ring-[#FF6B2C]"
                 />
                 <div>
-                  <p className="text-lg font-extrabold text-white">
-                    {clubConfig.name}{' '}
-                    <span className="text-xs font-bold text-[#FF6B2C]">
-                      {clubConfig.generation}
-                    </span>
+                  <p className="flex flex-wrap items-center gap-2">
+                    <BrandWordmark size="md" onDark />
+                    <span className="text-xs font-bold text-[#FF6B2C]">{clubConfig.generation}</span>
                   </p>
-                  <p className="text-xs text-slate-400">{clubConfig.slogan}</p>
+                  <p className="mt-1 text-xs text-slate-400">{clubConfig.slogan}</p>
                 </div>
               </div>
               <p className="mt-4 text-xs leading-relaxed text-slate-400">
@@ -59,65 +61,27 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage }) {
 
             <div className="md:col-span-3">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-white">
-                Điều hướng nhanh
+                {tr('Điều hướng nhanh', 'Quick links', '快速导航')}
               </h2>
               <ul className="mt-3 space-y-2 text-xs">
                 <li>
-                  <a href="/" onClick={(e) => handleNav(e, 'home')} className="hover:text-[#FF6B2C]">
-                    Tổng quan
+                  <a href="/" onClick={(e) => handleNav(e, { page: 'home' })} className="hover:text-[#FF6B2C]">
+                    {tr('Tổng quan', 'Overview', '总览')}
                   </a>
                 </li>
-                <li>
-                  <a
-                    href="/chien-dich"
-                    onClick={(e) => handleNav(e, 'campaigns')}
-                    className="hover:text-[#FF6B2C]"
-                  >
-                    Chiến dịch &amp; Lịch hoạt động
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/ban-do-thien-nguyen"
-                    onClick={(e) => handleNav(e, 'map')}
-                    className="hover:text-[#FF6B2C]"
-                  >
-                    Bản đồ thiện nguyện
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/sao-ke"
-                    onClick={(e) => handleNav(e, 'statement')}
-                    className="hover:text-[#FF6B2C]"
-                  >
-                    Sao kê thu chi
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/mang-xa-hoi"
-                    onClick={(e) => handleNav(e, 'social')}
-                    className="hover:text-[#FF6B2C]"
-                  >
-                    Bảng tin MXH
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/ve-ignisia"
-                    onClick={(e) => handleNav(e, 'about')}
-                    className="hover:text-[#FF6B2C]"
-                  >
-                    Tổ chức &amp; Nhân sự
-                  </a>
-                </li>
+                {quickLinks.map((it) => (
+                  <li key={it.id}>
+                    <a href={it.href || '#'} onClick={(e) => handleNav(e, it)} className="hover:text-[#FF6B2C]">
+                      {it.label}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
 
             <div className="md:col-span-4">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-white">
-                Tài khoản tiếp nhận &amp; Kết nối
+                {tr('Tài khoản tiếp nhận & Kết nối', 'Donation account & contact', '接收账户与联系方式')}
               </h2>
               <div className="mt-3 rounded-2xl border border-slate-800 bg-slate-800/60 p-3.5 text-xs">
                 <p className="flex items-center gap-1.5 font-bold text-emerald-400">
@@ -159,34 +123,23 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage }) {
             </div>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-slate-800/80 pt-5 text-xs text-slate-400 sm:justify-start">
-            <button
-              type="button"
-              onClick={() => setPolicyModalTab('privacy')}
-              className="inline-flex items-center gap-1.5 transition hover:text-[#FF6B2C]"
-            >
-              <Lock className="h-3.5 w-3.5 text-[#FF6B2C]" />
-              <span>Chính sách quyền riêng tư</span>
-            </button>
-            <span className="text-slate-700">•</span>
-            <button
-              type="button"
-              onClick={() => setPolicyModalTab('terms')}
-              className="inline-flex items-center gap-1.5 transition hover:text-[#FF6B2C]"
-            >
-              <FileText className="h-3.5 w-3.5 text-[#FF6B2C]" />
-              <span>Điều khoản sử dụng &amp; Minh bạch quỹ</span>
-            </button>
-            <span className="text-slate-700">•</span>
-            <button
-              type="button"
-              onClick={() => setPolicyModalTab('deletion')}
-              className="inline-flex items-center gap-1.5 transition hover:text-[#FF6B2C]"
-            >
-              <UserX className="h-3.5 w-3.5 text-[#FF6B2C]" />
-              <span>Hướng dẫn ẩn danh &amp; xóa dữ liệu</span>
-            </button>
-          </div>
+          <nav
+            aria-label={tr('Pháp lý và quyền dữ liệu', 'Legal and data rights', '法律与数据权利')}
+            className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-slate-800/80 pt-5 text-xs text-slate-400 sm:justify-start"
+          >
+            {legalLinks.map((l, i) => {
+              const Icon = l.icon;
+              return (
+                <React.Fragment key={l.tab}>
+                  {i > 0 && <span className="text-slate-700" aria-hidden="true">•</span>}
+                  <button type="button" onClick={() => openLegal(l.tab)} className="inline-flex items-center gap-1.5 transition hover:text-[#FF6B2C]">
+                    <Icon className="h-3.5 w-3.5 text-[#FF6B2C]" aria-hidden="true" />
+                    <span>{l.label}</span>
+                  </button>
+                </React.Fragment>
+              );
+            })}
+          </nav>
 
           <div className="mt-5 flex flex-col items-center justify-between gap-2 border-t border-slate-800 pt-5 text-xs text-slate-500 sm:flex-row">
             <p className="flex items-center gap-1.5">
@@ -197,7 +150,7 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage }) {
             </p>
             <p className="flex items-center gap-1 text-slate-400">
               <HeartHandshake className="h-3.5 w-3.5 text-[#FF6B2C]" aria-hidden="true" />
-              <span>Thiện nguyện và sao kê công khai</span>
+              <span>{tr('Thiện nguyện và sao kê công khai', 'Charity with public statements', '公益与公开收支明细')}</span>
             </p>
           </div>
         </div>
@@ -206,8 +159,8 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage }) {
       {policyModalTab && (
         <PolicyDialog
           activeTab={policyModalTab}
-          onTabChange={setPolicyModalTab}
-          onClose={() => setPolicyModalTab(null)}
+          onTabChange={setLocalLegalTab}
+          onClose={() => setLocalLegalTab(null)}
           clubConfig={clubConfig}
         />
       )}

@@ -10,7 +10,6 @@ import {
   HandHeart,
   Heart,
   Lock,
-  LogIn,
   MapPin,
   Plus,
   ShoppingBag,
@@ -21,6 +20,9 @@ import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { formatIsoDateVn } from '../lib/sortByTime';
 import HeartButton from './HeartButton';
+import { useEditAccess } from '../lib/editAccess';
+import { useTr } from '../lib/tr';
+import { hasMapPlace } from '../lib/mapPlaces';
 
 const formatVND = (num) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
@@ -64,14 +66,24 @@ export function hasAcceptanceReport(camp) {
 export default function CampaignSection({
   clubConfig = CLUB_CONFIG,
   campaigns,
-  isAdmin,
   onOpenDonate,
   onSelectCampaign,
   onOpenLogin,
   onOpenCreate,
   onEditCampaign,
   onDeleteCampaign,
+  onOpenMap,
 }) {
+  const tr = useTr();
+  const { mode } = useEditAccess();
+  const addMode = mode('campaign');
+  const deleteMode = mode('campaign_delete');
+  const showAdd = addMode !== 'hidden';
+  const showDelete = deleteMode !== 'hidden';
+  const addLocked = addMode === 'locked';
+  const addLabel = addMode === 'propose'
+    ? tr('Đề xuất dự án / Workshop / Merch', 'Propose a project / workshop / merch', '提议项目 / 工作坊 / 周边')
+    : tr('Tạo dự án / Workshop / Merch', 'Create a project / workshop / merch', '创建项目 / 工作坊 / 周边');
   const [sectionTab, setSectionTab] = useState('project');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedCat, setSelectedCat] = useState('Tất cả');
@@ -147,17 +159,21 @@ export default function CampaignSection({
                 : 'Các dự án thiện nguyện của IGNISIA PTNK'}
             </h2>
           </div>
-          {isAdmin && (
+          {showAdd && (
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={onOpenCreate}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF6B2C] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#e85a1d]"
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs ${
+                  addLocked
+                    ? 'border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
+                    : 'bg-[#FF6B2C] text-white hover:bg-[#e85a1d]'
+                }`}
               >
-                <Plus className="h-4 w-4" />
-                <span>Tạo dự án / Workshop / Merch</span>
+                {addLocked ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                <span>{addLabel}</span>
               </button>
-              {campaigns.length > 0 && (
+              {addMode === 'direct' && campaigns.length > 0 && (
                 <button
                   type="button"
                   onClick={handleExportCode}
@@ -278,23 +294,22 @@ export default function CampaignSection({
                 <Heart className="h-4 w-4 fill-white" />
                 <span>Ủng hộ Quỹ chung IGNISIA</span>
               </button>
-              {isAdmin ? (
+              {showAdd && (
                 <button
                   type="button"
                   onClick={onOpenCreate}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#FF6B2C] bg-orange-50 px-5 py-2.5 text-sm font-bold text-[#FF6B2C] hover:bg-orange-100"
+                  className={`inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-bold ${
+                    addLocked
+                      ? 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
+                      : 'border-[#FF6B2C] bg-orange-50 text-[#FF6B2C] hover:bg-orange-100'
+                  }`}
                 >
-                  <Plus className="h-4 w-4" />
-                  <span>Thêm hoạt động mới</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onOpenLogin(true)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
-                >
-                  <LogIn className="h-4 w-4 text-[#EF4444]" />
-                  <span>Đăng nhập Ban Dev để thêm</span>
+                  {addLocked ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                  <span>
+                    {addMode === 'propose'
+                      ? tr('Đề xuất hoạt động mới', 'Propose a new activity', '提议新活动')
+                      : tr('Thêm hoạt động mới', 'Add a new activity', '添加新活动')}
+                  </span>
                 </button>
               )}
             </div>
@@ -369,7 +384,7 @@ export default function CampaignSection({
                           </span>
                         )}
                       </div>
-                      {isAdmin && (
+                      {showAdd && (
                         <div
                           onClick={(e) => e.stopPropagation()}
                           className="absolute right-3.5 top-3.5 flex items-center gap-1.5"
@@ -377,19 +392,35 @@ export default function CampaignSection({
                           <button
                             type="button"
                             onClick={() => onEditCampaign(camp)}
-                            className="rounded-full bg-white/95 p-2 text-slate-700 shadow-md transition hover:bg-orange-50 hover:text-[#FF6B2C]"
-                            title="Chỉnh sửa"
+                            className={`rounded-full bg-white/95 p-2 shadow-md transition ${
+                              addLocked ? 'text-slate-400' : 'text-slate-700 hover:bg-orange-50 hover:text-[#FF6B2C]'
+                            }`}
+                            title={
+                              addLocked
+                                ? tr('Chỉ Ban điều hành được sửa', 'Only the Executive Board can edit', '仅执行委员会可编辑')
+                                : addMode === 'propose'
+                                  ? tr('Đề xuất chỉnh sửa', 'Propose an edit', '提议修改')
+                                  : tr('Chỉnh sửa', 'Edit', '编辑')
+                            }
                           >
-                            <Edit3 className="h-3.5 w-3.5" />
+                            {addLocked ? <Lock className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteCampaign(camp.id)}
-                            className="rounded-full bg-white/95 p-2 text-slate-700 shadow-md transition hover:bg-red-50 hover:text-red-600"
-                            title="Xóa"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          {showDelete && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteCampaign(camp.id)}
+                              className={`rounded-full bg-white/95 p-2 shadow-md transition ${
+                                deleteMode === 'locked' ? 'text-slate-400' : 'text-slate-700 hover:bg-red-50 hover:text-red-600'
+                              }`}
+                              title={
+                                deleteMode === 'locked'
+                                  ? tr('Chỉ Ban điều hành được xóa', 'Only the Executive Board can delete', '仅执行委员会可删除')
+                                  : tr('Xóa', 'Delete', '删除')
+                              }
+                            >
+                              {deleteMode === 'locked' ? <Lock className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
+                            </button>
+                          )}
                         </div>
                       )}
                       <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl bg-slate-900/80 px-4 py-3 text-white">
@@ -465,8 +496,25 @@ export default function CampaignSection({
                         </span>
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#FF6B2C]">
                           <HeartButton type="campaign" id={camp.id} variant="chip" />
-                          <MapPin className="h-3 w-3" />
-                          {camp.location}
+                          {onOpenMap && hasMapPlace(camp, 'campaign') ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenMap({ campaignId: camp.id });
+                              }}
+                              title={tr('Xem trên bản đồ', 'View on the map', '在地图上查看')}
+                              className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 underline-offset-2 hover:bg-orange-50 hover:underline"
+                            >
+                              <MapPin className="h-3 w-3" />
+                              {camp.location || camp.eventAddress || camp.recipientAddress}
+                            </button>
+                          ) : (
+                            <>
+                              <MapPin className="h-3 w-3" />
+                              {camp.location}
+                            </>
+                          )}
                         </span>
                       </div>
                     </div>

@@ -146,6 +146,8 @@ let cachedFor = null;
 function notifyProfileChanged(p) {
   cachedProfile = p || cachedProfile;
   profileListeners.forEach((fn) => fn(cachedProfile));
+  // Báo cho các nơi không dùng hook (ví dụ trang Nhân sự) tải lại ảnh / tên người dùng mới.
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('ignisia:profile-changed'));
 }
 
 export function useMyProfile(user) {

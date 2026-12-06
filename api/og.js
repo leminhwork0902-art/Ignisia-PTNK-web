@@ -39,6 +39,15 @@ const STATIC_ROUTE_META = {
     description:
       'Sứ mệnh, các ban và Ban Điều Hành của câu lạc bộ thiện nguyện IGNISIA PTNK.',
   },
+  '/gioi-thieu': {
+    title: 'Giới thiệu | IGNISIA PTNK',
+    description:
+      'Ngôi trường PTNK, đời sống câu lạc bộ học sinh, câu chuyện từ Benignity đến Ignisia và các ban của câu lạc bộ thiện nguyện IGNISIA PTNK.',
+  },
+  '/bang-xep-hang': {
+    title: 'Bảng xếp hạng | IGNISIA PTNK',
+    description: 'Bảng xếp hạng điểm đóng góp của các chiến sĩ IGNISIA PTNK.',
+  },
   '/noi-bo': {
     title: 'Không gian nội bộ | IGNISIA PTNK',
     description: 'Khu vực điều phối công việc dành cho thành viên IGNISIA PTNK.',

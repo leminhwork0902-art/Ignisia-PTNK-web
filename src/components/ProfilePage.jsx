@@ -14,6 +14,10 @@ import {
 import Avatar from './Avatar';
 import { AccountSettings, MySupport, ProfileEditForm, useMyDonations } from './ProfileForms';
 import PointsPanel from './PointsPanel';
+import MyMemberCard from './MyMemberCard';
+import VolunteerHistory from './VolunteerHistory';
+import { useEditAccess } from '../lib/editAccess';
+import { noticeDialog } from '../lib/dialog';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { requestLogin } from '../lib/engagement';
@@ -138,7 +142,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      window.prompt(tr('Sao chép link:', 'Copy the link:', '复制链接：'), link);
+      await noticeDialog({ title: tr('Sao chép liên kết', 'Copy the link', '复制链接'), message: link });
     }
   };
 
@@ -148,7 +152,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
     ['achievements', tr('Thành tựu', 'Achievements', '成就')],
     ['campaigns', tr('Chiến dịch đồng hành', 'Campaigns joined', '同行的项目')],
     ['donations', tr('Ủng hộ', 'Donations', '捐赠')],
-    ['events', tr('Sự kiện', 'Events', '活动')],
+    ['events', tr('Lịch sử thiện nguyện', 'Volunteer history', '志愿历史')],
   ];
 
   const banner = clubConfig.banner || CLUB_CONFIG.banner;
@@ -367,15 +371,19 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
           )}
 
           {tab === 'events' && (
-            <div className="text-sm text-slate-500">
-              <p className="flex items-center gap-2">
-                <PartyPopper className="h-4 w-4 text-[#FF6B2C]" aria-hidden="true" />
-                {tr('Chưa có sự kiện nào gắn với hồ sơ này.', 'No events are linked to this profile yet.', '此资料暂无关联活动。')}
-              </p>
-              <button type="button" onClick={() => onNavigatePage && onNavigatePage('campaigns', 'schedule')} className="mt-3 text-xs font-bold text-[#F2561D] hover:underline">
-                {tr('Xem lịch hoạt động của câu lạc bộ', 'See the club schedule', '查看社团活动日程')}
-              </button>
-            </div>
+            isOwn ? (
+              <VolunteerHistory onNavigatePage={onNavigatePage} />
+            ) : (
+              <div className="text-sm text-slate-500">
+                <p className="flex items-center gap-2">
+                  <PartyPopper className="h-4 w-4 text-[#FF6B2C]" aria-hidden="true" />
+                  {tr('Lịch sử thiện nguyện được giữ riêng tư.', 'Volunteer history is private.', '志愿历史为私密。')}
+                </p>
+                <button type="button" onClick={() => onNavigatePage && onNavigatePage('campaigns', 'schedule')} className="mt-3 text-xs font-bold text-[#F2561D] hover:underline">
+                  {tr('Xem lịch hoạt động của câu lạc bộ', 'See the club schedule', '查看社团活动日程')}
+                </button>
+              </div>
+            )
           )}
         </div>
 
@@ -440,6 +448,8 @@ export default function ProfilePage({
   onOpenDonate,
 }) {
   const tr = useTr();
+  const { atLeast } = useEditAccess();
+  const isMemberTier = atLeast('member');
   const path = usePathname();
   const mine = useMyProfile(currentUser);
   const [other, setOther] = useState({ loading: false, data: null, error: null });
@@ -512,14 +522,17 @@ export default function ProfilePage({
 
   if (view === 'profileedit') {
     return (
-      <ProfileEditForm
-        key={profile.user_id || 'new'}
-        currentUser={currentUser}
-        profile={profile}
-        onSaved={(saved) => {
-          mine.setProfile(saved);
-        }}
-      />
+      <>
+        <ProfileEditForm
+          key={profile.user_id || 'new'}
+          currentUser={currentUser}
+          profile={profile}
+          onSaved={(saved) => {
+            mine.setProfile(saved);
+          }}
+        />
+        {isMemberTier && <MyMemberCard />}
+      </>
     );
   }
   if (view === 'account') {

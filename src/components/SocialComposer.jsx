@@ -15,9 +15,9 @@ function composerErrorText(err, tr) {
   const code = err?.code || '';
   if (code === '42501') {
     return tr(
-      'Tài khoản của bạn chưa có quyền quản trị để đăng bài.',
-      'Your account does not have admin rights to post.',
-      '您的账号没有发布帖子所需的管理员权限。'
+      'Tài khoản của bạn chưa có quyền đăng bài ở mục này.',
+      'Your account does not have permission to post here.',
+      '您的账号没有在此处发布帖子的权限。'
     );
   }
   if (code === '23514') {
@@ -42,7 +42,7 @@ function composerErrorText(err, tr) {
  * Bài được lưu vào bảng social_posts với platform = 'native', hiện ở mục "Tin từ CLB".
  * Quyền đăng do chính sách RLS của Supabase kiểm soát (chỉ is_club_admin), nút ẩn trên giao diện chỉ để gọn.
  */
-export default function SocialComposer({ clubConfig, onPosted, focusSignal = 0 }) {
+export default function SocialComposer({ clubConfig, onPosted, focusSignal = 0, pendingMode = false }) {
   const tr = useTr();
   const [text, setText] = useState('');
   const [images, setImages] = useState([]);
@@ -137,6 +137,8 @@ export default function SocialComposer({ clubConfig, onPosted, focusSignal = 0 }
       posted_at: nowIso,
       imported: true,
       updated_at: nowIso,
+      // Thành viên / Trưởng ban: bài vào hàng chờ, Ban điều hành duyệt xong mới hiện công khai.
+      ...(pendingMode ? { status: 'pending' } : {}),
     });
     setBusy('');
     if (dbError) {
@@ -145,7 +147,11 @@ export default function SocialComposer({ clubConfig, onPosted, focusSignal = 0 }
     }
     setText('');
     setImages([]);
-    setDone(tr('Đã đăng bài.', 'Post published.', '帖子已发布。'));
+    setDone(
+      pendingMode
+        ? tr('Đã gửi bài. Ban điều hành sẽ duyệt trước khi bài hiện công khai.', 'Post sent. The Executive Board will review it before it goes public.', '帖子已提交，经执行委员会审核后才会公开。')
+        : tr('Đã đăng bài.', 'Post published.', '帖子已发布。')
+    );
     if (onPosted) onPosted();
   };
 
@@ -232,7 +238,7 @@ export default function SocialComposer({ clubConfig, onPosted, focusSignal = 0 }
               className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B2C] px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#e85a1d] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy === 'post' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {tr('Đăng bài', 'Post', '发布')}
+              {pendingMode ? tr('Gửi chờ duyệt', 'Send for approval', '提交审核') : tr('Đăng bài', 'Post', '发布')}
             </button>
           </div>
 

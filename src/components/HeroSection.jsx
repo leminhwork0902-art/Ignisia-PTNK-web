@@ -217,7 +217,7 @@ export default function HeroSection({
                 <img
                   src={optimizeCloudinaryUrl(clubConfig.banner, 'f_auto,q_auto,w_1200')}
                   alt={`Ảnh bìa Câu lạc bộ Thiện nguyện ${clubConfig.name}`}
-                  fetchpriority="high"
+                  fetchPriority="high"
                   decoding="async"
                   className="aspect-video w-full object-cover transition duration-500 hover:scale-[1.02]"
                 />

@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /noi-bo
+Disallow: /chinh-sua-ho-so
+Disallow: /cai-dat-tai-khoan
+Disallow: /ung-ho-cua-toi
 
 Sitemap: https://ignisia-ptnk-web.vercel.app/sitemap.xml

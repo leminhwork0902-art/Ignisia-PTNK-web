@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Hash,
   HeartHandshake,
+  Lock,
   Plus,
   Search,
   Settings,
@@ -23,11 +24,16 @@ import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 
 import { foldText } from '../lib/searchText';
 import { safeUrl } from '../lib/safeUrl';
+import { goToProfile } from '../lib/profileApi';
+import { useTr } from '../lib/tr';
+import { useEditAccess } from '../lib/editAccess';
+
 export default function AboutOrgPage({
   clubConfig = CLUB_CONFIG,
   members = [],
-  isAdmin,
   isClubMember = false,
+  focusMemberId = null,
+  onFocusDone,
   onBackHome,
   onOpenDonate,
   onOpenClubSettings,
@@ -35,6 +41,15 @@ export default function AboutOrgPage({
   onEditMember,
   onDeleteMember,
 }) {
+  const tr = useTr();
+  const { mode } = useEditAccess();
+  const memberMode = mode('member'); // thêm / sửa thẻ nhân sự
+  const memberDeleteMode = mode('member_delete');
+  const settingsMode = mode('settings');
+  const showMemberTools = memberMode !== 'hidden';
+  const showSettings = settingsMode !== 'hidden';
+  const [flashId, setFlashId] = useState(null);
+  const lockedTitle = tr('Chỉ Ban điều hành được sửa', 'Only the Executive Board can edit', '仅执行委员会可编辑');
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedRole, setSelectedRole] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -68,6 +83,25 @@ export default function AboutOrgPage({
   }, [members, selectedDept, selectedRole, deferredSearch, isClubMember]);
 
   const fallbackLogoUrl = optimizeCloudinaryUrl(clubConfig.logo, 'f_auto,q_auto,w_240');
+
+  // Từ tìm kiếm / liên kết: bỏ bộ lọc, cuộn tới thẻ thành viên rồi làm nổi bật vài giây.
+  useEffect(() => {
+    if (!focusMemberId) return undefined;
+    setSelectedDept('ALL');
+    setSelectedRole('ALL');
+    setSearchQuery('');
+    setFlashId(focusMemberId);
+    const t1 = setTimeout(() => {
+      document.getElementById(`member-${focusMemberId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 120);
+    const t2 = setTimeout(() => setFlashId(null), 3200);
+    onFocusDone?.();
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusMemberId]);
 
   return (
     <div id="ve-ignisia" className="min-h-screen bg-slate-50/60 pb-20">
@@ -141,25 +175,39 @@ export default function AboutOrgPage({
               </div>
 
               <div className="flex shrink-0 flex-wrap gap-2.5">
-                {isAdmin && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={onOpenClubSettings}
-                      className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
-                    >
-                      <Settings className="h-4 w-4 text-[#FF6B2C]" />
-                      <span>Chỉnh sửa thông tin CLB</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onAddMember}
-                      className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800"
-                    >
-                      <Plus className="h-4 w-4" />
-                      <span>Thêm thành viên</span>
-                    </button>
-                  </>
+                {showSettings && (
+                  <button
+                    type="button"
+                    onClick={onOpenClubSettings}
+                    title={settingsMode === 'locked' ? lockedTitle : undefined}
+                    className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-bold shadow-xs transition ${
+                      settingsMode === 'locked'
+                        ? 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]'
+                    }`}
+                  >
+                    {settingsMode === 'locked' ? <Lock className="h-4 w-4" /> : <Settings className="h-4 w-4 text-[#FF6B2C]" />}
+                    <span>{tr('Chỉnh sửa thông tin CLB', 'Edit club information', '编辑社团信息')}</span>
+                  </button>
+                )}
+                {showMemberTools && (
+                  <button
+                    type="button"
+                    onClick={onAddMember}
+                    title={memberMode === 'locked' ? lockedTitle : undefined}
+                    className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold shadow-sm transition ${
+                      memberMode === 'locked'
+                        ? 'border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
+                        : 'bg-slate-900 text-white hover:bg-slate-800'
+                    }`}
+                  >
+                    {memberMode === 'locked' ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                    <span>
+                      {memberMode === 'propose'
+                        ? tr('Đề xuất thêm thành viên', 'Propose a new member', '提议添加成员')
+                        : tr('Thêm thành viên', 'Add a member', '添加成员')}
+                    </span>
+                  </button>
                 )}
                 <button
                   type="button"
@@ -176,14 +224,19 @@ export default function AboutOrgPage({
             <div className="mt-6 space-y-5">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                 <p className="text-sm leading-relaxed text-slate-600">{clubConfig.description}</p>
-                {isAdmin && (
+                {showSettings && (
                   <button
                     type="button"
                     onClick={onOpenClubSettings}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50/70 px-3 py-1.5 text-xs font-bold text-[#FF6B2C] transition hover:bg-orange-100"
+                    title={settingsMode === 'locked' ? lockedTitle : undefined}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                      settingsMode === 'locked'
+                        ? 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
+                        : 'border-orange-200 bg-orange-50/70 text-[#FF6B2C] hover:bg-orange-100'
+                    }`}
                   >
-                    <Edit3 className="h-3.5 w-3.5" />
-                    <span>Sửa mô tả &amp; ảnh bìa</span>
+                    {settingsMode === 'locked' ? <Lock className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
+                    <span>{tr('Sửa mô tả & ảnh bìa', 'Edit description & cover', '编辑简介与封面')}</span>
                   </button>
                 )}
               </div>
@@ -323,11 +376,14 @@ export default function AboutOrgPage({
               return (
                 <div
                   key={member.id}
-                  className={`group relative flex flex-col overflow-hidden rounded-3xl border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${visual.cardBorder}`}
+                  id={`member-${member.id}`}
+                  className={`group relative flex flex-col overflow-hidden rounded-3xl border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${visual.cardBorder} ${
+                    flashId === member.id ? 'ring-4 ring-[#FF6B2C]/50' : ''
+                  }`}
                 >
                   <div className={`h-2 w-full bg-gradient-to-r ${visual.topBar}`} />
                   <div className="flex flex-1 flex-col p-5">
-                    {(isAdmin || (isClubMember && member.isPublic === false)) && (
+                    {(showMemberTools || (isClubMember && member.isPublic === false)) && (
                       <div className="mb-3 flex items-center justify-between gap-1.5">
                         {member.isPublic === false ? (
                           <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
@@ -337,24 +393,36 @@ export default function AboutOrgPage({
                         ) : (
                           <span />
                         )}
-                        {isAdmin && (
+                        {showMemberTools && (
                           <div className="flex gap-1.5">
                             <button
                               type="button"
                               onClick={() => onEditMember(member)}
-                              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
+                              title={memberMode === 'locked' ? lockedTitle : undefined}
+                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                                memberMode === 'locked'
+                                  ? 'border-slate-200 bg-slate-100 text-slate-400'
+                                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]'
+                              }`}
                             >
-                              <Edit3 className="h-3 w-3" />
-                              <span>Sửa</span>
+                              {memberMode === 'locked' ? <Lock className="h-3 w-3" /> : <Edit3 className="h-3 w-3" />}
+                              <span>{memberMode === 'propose' ? tr('Đề xuất sửa', 'Propose edit', '提议修改') : tr('Sửa', 'Edit', '编辑')}</span>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => onDeleteMember(member.id)}
-                              className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-600 hover:bg-red-100"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                              <span>Xóa</span>
-                            </button>
+                            {memberDeleteMode !== 'hidden' && (
+                              <button
+                                type="button"
+                                onClick={() => onDeleteMember(member.id)}
+                                title={memberDeleteMode === 'locked' ? lockedTitle : undefined}
+                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                                  memberDeleteMode === 'locked'
+                                    ? 'border-slate-200 bg-slate-100 text-slate-400'
+                                    : 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100'
+                                }`}
+                              >
+                                {memberDeleteMode === 'locked' ? <Lock className="h-3 w-3" /> : <Trash2 className="h-3 w-3" />}
+                                <span>{tr('Xóa', 'Delete', '删除')}</span>
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>
@@ -362,19 +430,36 @@ export default function AboutOrgPage({
 
                     {/* Khung ảnh + Tên + Chức vụ */}
                     <div className="flex items-start gap-3.5">
-                      <img
-                        src={avatarSrc}
-                        alt={member.fullName}
-                        width="64"
-                        height="64"
-                        loading="lazy"
-                        decoding="async"
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = fallbackLogoUrl;
-                        }}
-                        className={`h-16 w-16 shrink-0 rounded-2xl bg-orange-50 object-cover ring-2 ${visual.avatarRing}`}
-                      />
+                      {(() => {
+                        const img = (
+                          <img
+                            src={avatarSrc}
+                            alt={member.fullName}
+                            width="64"
+                            height="64"
+                            loading="lazy"
+                            decoding="async"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = fallbackLogoUrl;
+                            }}
+                            className={`h-16 w-16 shrink-0 rounded-2xl bg-orange-50 object-cover ring-2 ${visual.avatarRing}`}
+                          />
+                        );
+                        return member.username ? (
+                          <button
+                            type="button"
+                            onClick={() => goToProfile(member.username)}
+                            title={tr('Xem trang cá nhân', 'View profile', '查看个人主页')}
+                            aria-label={tr('Xem trang cá nhân của', 'View the profile of', '查看个人主页：') + ' ' + member.fullName}
+                            className="shrink-0 rounded-2xl outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#FF6B2C]"
+                          >
+                            {img}
+                          </button>
+                        ) : (
+                          img
+                        );
+                      })()}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1">
                           <span
@@ -389,7 +474,17 @@ export default function AboutOrgPage({
                           )}
                         </div>
                         <h3 className="mt-1.5 truncate text-base font-extrabold text-slate-900">
-                          {member.fullName}
+                          {member.username ? (
+                            <button
+                              type="button"
+                              onClick={() => goToProfile(member.username)}
+                              className="max-w-full truncate text-left hover:text-[#FF6B2C] hover:underline"
+                            >
+                              {member.fullName}
+                            </button>
+                          ) : (
+                            member.fullName
+                          )}
                         </h3>
                         <p className="text-[11px] font-bold text-[#FF6B2C]">{member.department}</p>
                       </div>

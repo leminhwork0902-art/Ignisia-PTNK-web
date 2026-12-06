@@ -33,6 +33,8 @@ import { csvLabels, downloadCsv } from '../lib/csv';
 import { useLanguage } from '../lib/i18n';
 import { safeUrl } from '../lib/safeUrl';
 import CampaignEngagement from './CampaignEngagement';
+import { CampaignPhotoSubmit, CampaignSharePanel, CampaignVolunteerPanel, campaignShareLink } from './CampaignExtras';
+import { copyToClipboard } from '../lib/socialShare';
 
 const formatVND = (num) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
@@ -50,8 +52,13 @@ export default function CampaignDetailModal({
   campaign,
   clubConfig = CLUB_CONFIG,
   transactions = [],
+  currentUser = null,
+  tier = 'guest',
   onClose,
   onOpenDonate,
+  onOpenMap,
+  onOpenLogin,
+  onSubmitPhoto,
 }) {
   const { lang } = useLanguage();
   const [activeTab, setActiveTab] = useState('story'); // 'story' | 'activities' | 'donors' | 'report'
@@ -197,17 +204,12 @@ export default function CampaignDetailModal({
     0
   );
 
+  // Chép liên kết thẳng tới trang chiến dịch này (không phải trang danh sách).
   const handleShareCampaign = async () => {
-    const shareUrl = `${window.location.origin}/#chien-dich`;
-    try {
-      await navigator.clipboard.writeText(
-        `${campaign.title}. Cùng IGNISIA PTNK (mã: ${campaign.code}): ${shareUrl}`
-      );
-      setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 2500);
-    } catch {
-      // ignore
-    }
+    const ok = await copyToClipboard(`${campaign.title}. Cùng IGNISIA PTNK (mã: ${campaign.code}): ${campaignShareLink(campaign)}`);
+    if (!ok) return;
+    setCopiedShare(true);
+    setTimeout(() => setCopiedShare(false), 2500);
   };
 
   const handleExportCampaignCSV = () => {
@@ -297,10 +299,22 @@ export default function CampaignDetailModal({
               <Tag className="h-3.5 w-3.5 text-[#FF6B2C]" />
               {campaign.category}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-600 shadow-2xs">
-              <MapPin className="h-3.5 w-3.5 text-[#FF6B2C]" />
-              {campaign.location}
-            </span>
+            {onOpenMap && (campaign.eventAddress || campaign.recipientAddress || campaign.location) ? (
+              <button
+                type="button"
+                onClick={() => onOpenMap({ campaignId: campaign.id })}
+                title="Xem trên bản đồ"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-600 shadow-2xs transition hover:border-orange-200 hover:text-[#FF6B2C]"
+              >
+                <MapPin className="h-3.5 w-3.5 text-[#FF6B2C]" />
+                {campaign.location || campaign.eventAddress || campaign.recipientAddress}
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-600 shadow-2xs">
+                <MapPin className="h-3.5 w-3.5 text-[#FF6B2C]" />
+                {campaign.location}
+              </span>
+            )}
           </div>
         </div>
 
@@ -1010,6 +1024,16 @@ export default function CampaignDetailModal({
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
+
+              <CampaignSharePanel campaign={campaign} onOpenMap={onOpenMap} />
+              <CampaignVolunteerPanel
+                campaign={campaign}
+                currentUser={currentUser}
+                tier={tier}
+                isEnded={isEnded}
+                onOpenLogin={onOpenLogin}
+              />
+              <CampaignPhotoSubmit campaign={campaign} onSubmitPhoto={onSubmitPhoto} />
             </div>
 
             <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">

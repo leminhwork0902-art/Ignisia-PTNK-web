@@ -27,6 +27,93 @@ export const INTRO = {
   },
   heroImage: '', // ví dụ '/images/banner-ignisia.jpg' (để trống thì ẩn dải ảnh phía trên)
 
+  /* ---- Ngôi trường ----
+     Chữ có thể chứa {year} (năm hiện tại), {years} (số năm từ 1996) và {gen} (thế hệ hiện tại của CLB); trang tự điền.
+     Số liệu lấy từ Báo Tiền Phong (11/2026) và ptnk.edu.vn. Mỗi năm học nên rà lại ô "facts" và dòng "source".
+     ẢNH (tuỳ chọn): chép ảnh vào public/images/intro/ rồi ghi '/images/intro/ten-anh.jpg' vào images. Để mảng rỗng thì trang tự ẩn. */
+  school: {
+    eyebrow: { vi: 'Ngôi trường của chúng mình', en: 'Our school', zh: '我们的学校' },
+    title: { vi: 'Trường Phổ thông Năng khiếu, ĐHQG-HCM', en: 'VNU-HCM High School for the Gifted', zh: '胡志明市国家大学英才高中（PTNK）' },
+    paragraphs: [
+      {
+        vi: 'Trường Phổ thông Năng khiếu (PTNK) trực thuộc Đại học Quốc gia TP.HCM, thành lập ngày 4/7/1996. Tính đến năm {year}, trường đã có {years} năm hoạt động.',
+        en: 'The High School for the Gifted (PTNK) is part of Vietnam National University, Ho Chi Minh City, and was founded on 4 July 1996. As of {year}, the school has been running for {years} years.',
+        zh: '英才高中（PTNK）隶属胡志明市越南国家大学，创办于 1996 年 7 月 4 日。截至 {year} 年，学校已办学 {years} 年。',
+      },
+      {
+        vi: 'Trường có hai cơ sở: An Đông ở 153 Nguyễn Chí Thanh (nhiều người vẫn quen gọi là cơ sở Quận 5) và Đông Hòa trong Khu đô thị ĐHQG-HCM (trước đây hay gọi là cơ sở Thủ Đức). Lớp 10 tuyển sinh trên phạm vi cả nước.',
+        en: 'There are two campuses: An Đông at 153 Nguyễn Chí Thanh (many people still call it the District 5 campus) and Đông Hòa inside the VNU-HCM Urban Area (formerly known as the Thủ Đức campus). Grade 10 admission is open nationwide.',
+        zh: '学校有两个校区：位于阮至诚街 153 号的 An Đông 校区（很多人仍习惯称“第五郡校区”），以及位于国家大学城内的 Đông Hòa 校区（以前常称“守德校区”）。十年级面向全国招生。',
+      },
+      {
+        vi: 'Năm học 2025-2026, học sinh trường đạt 4 giải nhất, 22 giải nhì, 21 giải ba và 26 giải khuyến khích ở kỳ thi chọn học sinh giỏi quốc gia THPT. Ở đấu trường quốc tế, các bạn có huy chương IMO, APMO, NBPhO và EUROAI.',
+        en: 'In the 2025–2026 school year, students won 4 first, 22 second, 21 third and 26 consolation prizes at the national high-school excellent student contest. Internationally, they brought home medals from IMO, APMO, NBPhO and EUROAI.',
+        zh: '2025–2026 学年，学生在全国高中学生优秀生选拔考试中获得 4 个一等奖、22 个二等奖、21 个三等奖和 26 个鼓励奖；在国际赛场上，同学们还获得了 IMO、APMO、NBPhO 和 EUROAI 的奖牌。',
+      },
+    ],
+    facts: [
+      { value: '{years}', label: { vi: 'năm kể từ 1996', en: 'years since 1996', zh: '年（自 1996 年起）' } },
+      { value: '2', label: { vi: 'cơ sở: An Đông và Đông Hòa', en: 'campuses: An Đông and Đông Hòa', zh: '个校区：An Đông 和 Đông Hòa' } },
+      { value: '595', label: { vi: 'chỉ tiêu lớp 10 năm học 2026-2027', en: 'Grade 10 places for 2026–2027', zh: '2026–2027 学年十年级招生名额' } },
+      { value: '73', label: { vi: 'giải học sinh giỏi quốc gia THPT năm học 2025-2026', en: 'national high-school contest prizes in 2025–2026', zh: '2025–2026 学年全国高中学生优秀生奖项' } },
+    ],
+    source: {
+      vi: 'Nguồn: Báo Tiền Phong và trang ptnk.edu.vn của trường, cập nhật tháng 12/2026.',
+      en: 'Sources: Tiền Phong newspaper and the school’s website ptnk.edu.vn, updated December 2026.',
+      zh: '来源：《先锋报》和学校官网 ptnk.edu.vn，2026 年 12 月更新。',
+    },
+    images: [],
+  },
+
+  /* ---- Đời sống câu lạc bộ học sinh ---- */
+  clubs: {
+    eyebrow: { vi: 'Đời sống học sinh', en: 'Student life', zh: '学生生活' },
+    title: { vi: 'Đời sống câu lạc bộ ở PTNK', en: 'Club life at PTNK', zh: 'PTNK 的社团生活' },
+    lead: {
+      vi: 'Ngoài giờ học, học sinh PTNK có Đoàn trường và rất nhiều câu lạc bộ, đội nhóm do chính các bạn lập ra và điều hành. Mỗi bạn thường tìm cho mình một “ngôi nhà” để gắn bó trong ba năm học.',
+      en: 'Outside class, PTNK students have the school’s Youth Union and many clubs and teams that students set up and run themselves. Most people look for a “home” to stay with through their three years.',
+      zh: '课余时间，PTNK 的学生有学校团委，以及许多由学生自己创立并运营的社团和小组。大多数同学会为自己找一个能陪伴三年的“家”。',
+    },
+    areas: [
+      { name: { vi: 'Học thuật', en: 'Academic', zh: '学术' }, body: { vi: 'Thảo luận, thi đấu và tổ chức các sự kiện học thuật cùng bạn bè.', en: 'Discussions, contests and academic events with friends.', zh: '与朋友一起讨论、竞赛并举办学术活动。' } },
+      { name: { vi: 'Thể thao', en: 'Sports', zh: '体育' }, body: { vi: 'Rèn sức khỏe, thi đấu và giữ tinh thần đồng đội.', en: 'Staying fit, competing and building team spirit.', zh: '锻炼身体、参加比赛，培养团队精神。' } },
+      { name: { vi: 'Truyền thông', en: 'Media', zh: '传媒' }, body: { vi: 'Làm báo, làm sự kiện, làm hình ảnh cho các hoạt động của trường.', en: 'Writing, running events and making visuals for school activities.', zh: '写稿、办活动、为学校活动制作视觉内容。' } },
+      { name: { vi: 'Nghệ thuật', en: 'Arts', zh: '艺术' }, body: { vi: 'Văn nghệ, âm nhạc và những dự án sáng tạo.', en: 'Performances, music and creative projects.', zh: '文艺演出、音乐和创意项目。' } },
+    ],
+    youthUnion: {
+      title: { vi: 'Đoàn Thanh niên của trường', en: 'The school’s Youth Union', zh: '学校团委' },
+      body: {
+        vi: 'Đoàn trường tổ chức các hoạt động phong trào chung của học sinh, ví dụ Hội trại truyền thống nhân dịp 26/3.',
+        en: 'The school’s Youth Union organises activities for all students, such as the traditional camp around 26 March.',
+        zh: '学校团委组织面向全体学生的活动，例如 3 月 26 日前后的传统营会。',
+      },
+    },
+    clubDay: {
+      title: { vi: 'Club Day', en: 'Club Day', zh: '社团日（Club Day）' },
+      body: {
+        vi: 'Đầu năm học, trường tổ chức Ngày hội Định hướng Câu lạc bộ (Club Day). Học sinh mới đi một vòng các gian hàng, hỏi thăm và chọn nơi mình muốn gắn bó.',
+        en: 'At the start of the school year the school holds Club Day, where new students walk around the booths, ask questions and pick where they want to belong.',
+        zh: '每学年开始，学校会举办社团日（Club Day）。新生逛一圈各社团的摊位，四处询问，选出自己想加入的地方。',
+      },
+    },
+    examples: {
+      vi: 'Một vài tên hay được báo chí nhắc đến: TEDxYouth PTNK, NKOMUN (mô phỏng Liên Hợp Quốc), ILLY (rap).',
+      en: 'A few names the press often mentions: TEDxYouth PTNK, NKOMUN (Model UN) and ILLY (rap).',
+      zh: '媒体经常提到的几个名字：TEDxYouth PTNK、NKOMUN（模拟联合国）和 ILLY（说唱）。',
+    },
+    image: '',
+  },
+
+  /* ---- Cầu nối sang IGNISIA ---- */
+  bridge: {
+    title: { vi: 'Ignisia PTNK ở đâu trong bức tranh này', en: 'Where Ignisia PTNK fits in', zh: 'Ignisia PTNK 在其中的位置' },
+    body: {
+      vi: 'Trong số những câu lạc bộ ấy, Ignisia PTNK là nơi làm thiện nguyện: bọn mình gây quỹ, đi thực tế và công khai từng khoản thu chi. Câu lạc bộ bắt đầu từ tháng 8/2023 và hiện đang ở {gen}. Muốn xem bọn mình làm gì thì cứ đi tiếp xuống dưới, hoặc ghé các chiến dịch đang mở.',
+      en: 'Among those clubs, Ignisia PTNK is the one that does charity work: we raise funds, go out into the field and publish every income and expense. The club began in August 2023 and is now at {gen}. To see what we do, keep scrolling, or visit the campaigns that are open now.',
+      zh: '在这些社团中，Ignisia PTNK 是做公益的那一个：我们筹款、实地行动，并公开每一笔收支。社团始于 2023 年 8 月，目前是 {gen}。想了解我们做什么，请继续往下看，或者去看看正在进行的项目。',
+    },
+  },
+
   transition: {
     eyebrow: { vi: 'Bước chuyển', en: 'The transition', zh: '更名之路' },
     title: { vi: 'Từ Benignity đến Ignisia', en: 'From Benignity to Ignisia', zh: '从 Benignity 到 Ignisia' },
@@ -249,7 +336,7 @@ export const INTRO = {
       name: 'Gen 1.0',
       period: { vi: 'Benignity PTNK · từ 08/2023', en: 'Benignity PTNK · from Aug 2023', zh: 'Benignity PTNK · 2023 年 8 月起' },
       body: {
-        vi: 'Những ngày đầu: một nhóm học sinh lập câu lạc bộ để làm những chuyến đi từ thiện. Chuyến “Mộc” đầu tiên diễn ra giữa tháng 8. Ban điều hành lúc đó có 12 bạn phụ trách 5 ban: Content, Design, Kế hoạch – Hậu cần, Truyền thông và Hành chính – Nhân sự.',
+        vi: 'Những ngày đầu: một nhóm học sinh lập câu lạc bộ để làm những chuyến đi từ thiện. Chuyến “Mộc” đầu tiên diễn ra giữa tháng 8. Ban điều hành lúc đó có 12 bạn phụ trách 5 ban: Content, Design, Kế hoạch - Hậu cần, Truyền thông và Hành chính - Nhân sự.',
         en: 'The first days: a group of students formed the club to run charity trips. The first “Mộc” trip took place in mid-August. The core team had 12 people running 5 departments: Content, Design, Planning – Logistics, Communications and Administration – HR.',
         zh: '最初的日子：一群学生成立社团，开展公益之行。第一次 “Mộc” 之行在 8 月中旬举行。当时核心团队有 12 人，负责 5 个部门：内容、设计、策划后勤、宣传，以及行政人事。',
       },

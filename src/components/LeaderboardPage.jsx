@@ -15,6 +15,7 @@ import {
   pointsErrorMessage,
 } from '../lib/points';
 import { goToProfile } from '../lib/profileApi';
+import { confirmDialog } from '../lib/dialog';
 import { useTr } from '../lib/tr';
 
 const PERIODS = ['week', 'month', 'all'];
@@ -135,7 +136,12 @@ function AdminPanel({ tr }) {
   };
 
   const remove = async (id) => {
-    if (!window.confirm(tr('Xóa lần cộng điểm thủ công này?', 'Delete this manual points entry?', '删除这条手动加分记录？'))) return;
+    const ok = await confirmDialog({
+      title: tr('Xóa lần cộng điểm thủ công này?', 'Delete this manual points entry?', '删除这条手动加分记录？'),
+      confirmLabel: tr('Xóa', 'Delete', '删除'),
+      tone: 'danger',
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       await adminDeletePoints(id);

@@ -1,30 +1,26 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
-  BookOpen,
-  CalendarDays,
   CheckCheck,
   ChevronDown,
-  FileSpreadsheet,
   FolderKanban,
-  HardDrive,
   Heart,
-  HeartHandshake,
-  ListChecks,
   LogIn,
   LogOut,
-  MapPin,
-  Megaphone,
   Menu,
-  Share2,
+  Search,
   ShieldCheck,
   Sparkles,
-  Trophy,
   UserPlus,
-  Users,
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { useLanguage } from '../lib/i18n';
+import { useTr, timeAgo } from '../lib/tr';
+import { buildNavGroups, groupIsActive } from '../lib/navConfig';
+import { TIER } from '../lib/permissions';
+import { proposalKindLabel } from '../lib/proposals';
+import { getTodayVn } from '../lib/time';
+import BrandWordmark from '../lib/brand';
 import LanguageSwitcher from './LanguageSwitcher';
 import UserMenu from './UserMenu';
 
@@ -133,17 +129,24 @@ export default function Navbar({
   clubConfig = CLUB_CONFIG,
   currentUser,
   accessInfo,
+  tier = TIER.GUEST,
   activePage = 'home',
   campaigns = [],
   tasks = [],
   announcements = [],
+  proposalFeed = [],
   onNavigatePage,
   onOpenSidePanel,
   onOpenDonate,
   onOpenAuth,
+  onOpenSearch,
+  onOpenChat,
+  onOpenProposals,
+  onRefreshNotifications,
   onLogout,
 }) {
   const { t } = useLanguage();
+  const tr = useTr();
   const [openMenuKey, setOpenMenuKey] = useState(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const [readIds, setReadIds] = useState(() => {
@@ -159,11 +162,9 @@ export default function Navbar({
   const notifContainerRef = useRef(null);
 
   const canAccessInternal = Boolean(accessInfo?.isClubMember);
-  const isBOD = Boolean(
-    accessInfo?.isSuperManager ||
-      accessInfo?.department === 'EXECUTIVE' ||
-      accessInfo?.department === 'WEB DEVELOPER'
-  );
+  // Ban điều hành + Dev (email trong danh sách quản trị) thấy mọi đầu việc; Trưởng/Phó ban và thành viên thấy việc của ban mình hoặc giao cho mình.
+  const isBOD = tier === TIER.ADMIN;
+  const canReviewProposals = tier === TIER.ADMIN;
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -188,15 +189,48 @@ export default function Navbar({
     };
   }, []);
 
+  const todayIso = getTodayVn();
   const notifications = useMemo(() => {
     const list = [];
+    // Đề xuất: Ban điều hành thấy việc cần duyệt; người gửi thấy kết quả duyệt trong 14 ngày gần đây.
+    if (canReviewProposals) {
+      proposalFeed
+        .filter((p) => p.status === 'pending')
+        .slice(0, 6)
+        .forEach((p) => {
+          list.push({
+            id: `prop-${p.id}-pending`,
+            badge: tr('Cần duyệt', 'Needs review', '待审核'),
+            badgeClass: 'bg-amber-50 text-amber-700',
+            title: p.summary || proposalKindLabel(p.kind, tr),
+            subtitle: `${p.author_name || ''}${p.author_dept ? ` • ${p.author_dept}` : ''}`,
+            proposals: true,
+          });
+        });
+    } else if (tier === TIER.LEAD || tier === TIER.MEMBER) {
+      const cutoff = Date.now() - 14 * 86400000;
+      proposalFeed
+        .filter((p) => p.author_id === currentUser?.id && p.status !== 'pending' && new Date(p.reviewed_at || p.created_at).getTime() > cutoff)
+        .slice(0, 6)
+        .forEach((p) => {
+          const ok = p.status === 'approved';
+          list.push({
+            id: `prop-${p.id}-${p.status}`,
+            badge: ok ? tr('Đề xuất được duyệt', 'Proposal approved', '提案已批准') : tr('Đề xuất bị từ chối', 'Proposal rejected', '提案被拒绝'),
+            badgeClass: ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700',
+            title: p.summary || proposalKindLabel(p.kind, tr),
+            subtitle: p.review_note || timeAgo(p.reviewed_at || p.created_at, tr),
+            proposals: true,
+          });
+        });
+    }
     (campaigns || []).slice(0, 5).forEach((camp) => {
       list.push({
         id: `camp-${camp.id}`,
         badge: t('nav.campaigns'),
         badgeClass: 'bg-orange-50 text-[#FF6B2C]',
         title: camp.title,
-        subtitle: `${camp.category || 'Gây quỹ'} • ${camp.location || 'IGNISIA PTNK'}`,
+        subtitle: `${camp.category || tr('Gây quỹ', 'Fundraising', '募捐')} • ${camp.location || 'IGNISIA PTNK'}`,
         page: 'campaigns',
         subTab: 'list',
       });
@@ -214,15 +248,26 @@ export default function Navbar({
         const matchName = userName && (task.assigneeName || '').toLowerCase().includes(userName);
         return matchDept || matchEmail || matchName;
       });
-      visibleTasks.slice(0, 8).forEach((task) => {
+      // Việc quá hạn và sắp đến hạn (trong 2 ngày) lên đầu danh sách.
+      const dayDiff = (iso) => (iso ? Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)) / 86400000) : null);
+      const ranked = visibleTasks
+        .map((task) => ({ task, diff: dayDiff(task.dueDate) }))
+        .sort((x, y) => (x.diff ?? 999) - (y.diff ?? 999));
+      ranked.slice(0, 8).forEach(({ task, diff }) => {
+        const overdue = diff !== null && diff < 0;
+        const soon = diff !== null && diff >= 0 && diff <= 2;
         list.push({
-          id: `task-${task.id}-${task.status}`,
-          badge: `Task • ${task.department}`,
-          badgeClass: 'bg-sky-50 text-sky-700',
+          id: `task-${task.id}-${task.status}-${overdue ? 'late' : soon ? 'soon' : 'ok'}`,
+          badge: overdue
+            ? tr('Quá hạn', 'Overdue', '已逾期')
+            : soon
+              ? diff === 0
+                ? tr('Hạn hôm nay', 'Due today', '今天截止')
+                : tr(`Còn ${diff} ngày`, `${diff} day(s) left`, `还剩 ${diff} 天`)
+              : `Task • ${task.department}`,
+          badgeClass: overdue ? 'bg-red-50 text-red-700' : soon ? 'bg-amber-50 text-amber-700' : 'bg-sky-50 text-sky-700',
           title: task.title,
-          subtitle: `${task.assigneeName || task.department}${
-            task.dueDate ? ` • ${task.dueDate}` : ''
-          }`,
+          subtitle: `${task.assigneeName || task.department}${task.dueDate ? ` • ${task.dueDate}` : ''}`,
           page: 'internal',
           subTab: 'tasks',
         });
@@ -235,7 +280,7 @@ export default function Navbar({
       visibleAnns.slice(0, 5).forEach((a) => {
         list.push({
           id: `ann-${a.id}`,
-          badge: a.department === 'ALL' ? t('nav.internalFeed') : `Ban ${a.department}`,
+          badge: a.department === 'ALL' ? t('nav.internalFeed') : `${tr('Ban', 'Dept.', '部门')} ${a.department}`,
           badgeClass: 'bg-emerald-50 text-emerald-700',
           title: a.title || (a.content || '').slice(0, 60),
           subtitle: `${a.author || 'BOD'} • ${a.createdAt || ''}`,
@@ -245,7 +290,7 @@ export default function Navbar({
       });
     }
     return list;
-  }, [campaigns, tasks, announcements, canAccessInternal, isBOD, accessInfo, currentUser, t]);
+  }, [campaigns, tasks, announcements, proposalFeed, canAccessInternal, canReviewProposals, isBOD, tier, accessInfo, currentUser, todayIso, tr, t]);
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !readIds.includes(n.id)).length,
@@ -285,126 +330,26 @@ export default function Navbar({
     if (onNavigatePage) onNavigatePage(page, subTab);
   };
 
-  const dropdownGroups = [
-    {
-      key: 'campaigns',
-      label: t('nav.campaigns'),
-      isActive: activePage === 'campaigns' || activePage === 'statement' || activePage === 'map',
-      items: [
-        {
-          label: t('nav.campaignsFundraising'),
-          desc: t('nav.campaignsFundraisingDesc'),
-          href: '/chien-dich',
-          icon: HeartHandshake,
-          page: 'campaigns',
-          subTab: 'list',
-        },
-        {
-          label: t('nav.map'),
-          desc: t('nav.mapDesc'),
-          href: '/ban-do-thien-nguyen',
-          icon: MapPin,
-          page: 'map',
-          subTab: null,
-        },
-        {
-          label: t('nav.scheduleClub'),
-          desc: t('nav.scheduleClubDesc'),
-          href: '/thoi-khoa-bieu',
-          icon: CalendarDays,
-          page: 'campaigns',
-          subTab: 'schedule',
-        },
-        {
-          label: t('nav.statement'),
-          desc: t('nav.statementDesc'),
-          href: '/sao-ke',
-          icon: FileSpreadsheet,
-          page: 'statement',
-          subTab: null,
-        },
-      ],
-    },
-    {
-      key: 'club',
-      label: t('nav.clubIgnisia'),
-      isActive:
-        activePage === 'social' ||
-        activePage === 'about' ||
-        activePage === 'intro' ||
-        activePage === 'leaderboard',
-      items: [
-        {
-          label: 'Giới thiệu',
-          desc: 'Câu chuyện từ Benignity đến Ignisia',
-          href: '/gioi-thieu',
-          icon: BookOpen,
-          page: 'intro',
-          subTab: null,
-        },
-        {
-          label: t('nav.social'),
-          desc: t('nav.socialDesc'),
-          href: '/mang-xa-hoi',
-          icon: Share2,
-          page: 'social',
-          subTab: null,
-        },
-        {
-          label: t('nav.aboutClub'),
-          desc: t('nav.aboutClubDesc'),
-          href: '/ve-ignisia',
-          icon: Users,
-          page: 'about',
-          subTab: null,
-        },
-        {
-          label: 'Bảng xếp hạng',
-          desc: 'Điểm đóng góp của các chiến sĩ',
-          href: '/bang-xep-hang',
-          icon: Trophy,
-          page: 'leaderboard',
-          subTab: null,
-        },
-      ],
-    },
-    ...(canAccessInternal
-      ? [
-          {
-            key: 'internal',
-            label: t('nav.internal'),
-            isPill: true,
-            isActive: activePage === 'internal',
-            items: [
-              {
-                label: t('nav.internalDrive'),
-                desc: t('nav.internalDriveDesc'),
-                href: '/noi-bo',
-                icon: HardDrive,
-                page: 'internal',
-                subTab: 'drive',
-              },
-              {
-                label: t('nav.internalFeed'),
-                desc: t('nav.internalFeedDesc'),
-                href: '/noi-bo',
-                icon: Megaphone,
-                page: 'internal',
-                subTab: 'feed',
-              },
-              {
-                label: t('nav.internalTasks'),
-                desc: t('nav.internalTasksDesc'),
-                href: '/noi-bo',
-                icon: ListChecks,
-                page: 'internal',
-                subTab: 'tasks',
-              },
-            ],
-          },
-        ]
-      : []),
-  ];
+  // Cùng một cấu hình với thanh bên (src/lib/navConfig.js). Pháp lý chỉ nằm ở thanh bên và chân trang.
+  const dropdownGroups = buildNavGroups(tr, { isMember: canAccessInternal })
+    .map((g) => ({
+      ...g,
+      isActive: groupIsActive(g, activePage),
+      isPill: Boolean(g.pill),
+      items: g.items.filter((it) => it.where.includes('top')),
+    }))
+    .filter((g) => g.items.length > 0);
+
+  const handleItem = (e, item) => {
+    if (item.action) {
+      e.preventDefault();
+      setOpenMenuKey(null);
+      if (item.action === 'chat' && onOpenChat) onOpenChat();
+      else if (item.action === 'donate' && onOpenDonate) onOpenDonate(null);
+      return;
+    }
+    handleDirectNav(e, item.page, item.subTab);
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
@@ -415,7 +360,7 @@ export default function Navbar({
             type="button"
             onClick={onOpenSidePanel}
             className="rounded-xl border border-slate-200 p-2 text-slate-700 transition hover:border-[#FF6B2C] hover:bg-orange-50 hover:text-[#FF6B2C]"
-            aria-label="Mở menu điều hướng"
+            aria-label={tr('Mở menu điều hướng', 'Open navigation menu', '打开导航菜单')}
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -431,9 +376,7 @@ export default function Navbar({
             />
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-lg font-extrabold tracking-tight text-slate-900">
-                  Ignisia<span className="text-[#FF6B2C]">.ptnk</span>
-                </span>
+                <BrandWordmark size="md" />
                 <ShieldCheck className="h-4 w-4 text-emerald-500" aria-hidden="true" />
               </div>
               <p className="hidden text-[11px] font-medium text-slate-500 sm:block">
@@ -446,7 +389,7 @@ export default function Navbar({
         {/* Center Nav */}
         <nav
           ref={navContainerRef}
-          aria-label="Điều hướng chính"
+          aria-label={tr('Điều hướng chính', 'Main navigation', '主导航')}
           className="hidden items-center gap-4 lg:flex"
         >
           <a
@@ -511,9 +454,9 @@ export default function Navbar({
                           const Icon = item.icon;
                           return (
                             <a
-                              key={item.href + item.subTab}
-                              href={item.href}
-                              onClick={(e) => handleDirectNav(e, item.page, item.subTab)}
+                              key={item.id}
+                              href={item.href || '#'}
+                              onClick={(e) => handleItem(e, item)}
                               className="group flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-orange-50"
                             >
                               <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-orange-100/80 text-[#FF6B2C] transition group-hover:bg-[#FF6B2C] group-hover:text-white">
@@ -544,10 +487,27 @@ export default function Navbar({
           {/* Nút chuyển ngôn ngữ 1 chạm: VI -> EN -> 简中 */}
           <LanguageSwitcher />
 
+          {onOpenSearch && (
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white p-2 text-slate-600 transition hover:border-[#FF6B2C] hover:bg-orange-50 hover:text-[#FF6B2C] md:px-3.5"
+              title={tr('Tìm kiếm (Ctrl K)', 'Search (Ctrl K)', '搜索 (Ctrl K)')}
+              aria-label={tr('Tìm kiếm trên website', 'Search the website', '搜索网站')}
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden text-xs font-semibold text-slate-500 xl:inline">{tr('Tìm kiếm', 'Search', '搜索')}</span>
+              <kbd className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 text-[10px] font-bold text-slate-400 xl:inline">Ctrl K</kbd>
+            </button>
+          )}
+
           <div ref={notifContainerRef} className="relative">
             <button
               type="button"
-              onClick={() => setNotifOpen((v) => !v)}
+              onClick={() => {
+                setNotifOpen((v) => !v);
+                if (!notifOpen && onRefreshNotifications) onRefreshNotifications();
+              }}
               className={`relative rounded-full border p-2 transition ${
                 notifOpen
                   ? 'border-[#FF6B2C] bg-orange-50 text-[#FF6B2C]'
@@ -572,7 +532,7 @@ export default function Navbar({
                       {!canAccessInternal
                         ? 'IGNISIA PTNK'
                         : isBOD
-                          ? `BOD • ${accessInfo?.department || 'IGNISIA PTNK'}`
+                          ? `${tr('Ban điều hành / Dev', 'Executive / Dev', '执行委员会 / 开发组')} • ${accessInfo?.department || 'IGNISIA PTNK'}`
                           : `${accessInfo?.department || 'IGNISIA PTNK'}`}
                     </p>
                   </div>
@@ -601,6 +561,12 @@ export default function Navbar({
                           type="button"
                           onClick={(e) => {
                             markAsRead(item.id);
+                            if (item.proposals) {
+                              e.preventDefault();
+                              setNotifOpen(false);
+                              if (onOpenProposals) onOpenProposals();
+                              return;
+                            }
                             handleDirectNav(e, item.page, item.subTab);
                           }}
                           className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-orange-50/50 ${

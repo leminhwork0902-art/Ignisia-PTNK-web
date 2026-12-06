@@ -1,13 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  EyeOff,
   ExternalLink,
   Film,
   Flame,
   Image as ImageIcon,
   Loader2,
+  Lock,
   MessageCircle,
   Newspaper,
   Pencil,
@@ -28,7 +32,9 @@ import { FacebookIcon, TikTokIcon } from './SocialIcons';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { FACEBOOK_POSTS, FACEBOOK_VIDEOS, TIKTOK_VIDEOS } from '../data/socialLinks';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
-import { useHeart } from '../lib/engagement';
+import { useEngagementUser, useHeart } from '../lib/engagement';
+import { useEditAccess } from '../lib/editAccess';
+import { confirmDialog } from '../lib/dialog';
 import { isMissingSchemaError } from '../lib/profileApi';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import { readPostKeyFromSearch } from '../lib/socialShare';
@@ -184,8 +190,9 @@ function ImageGrid({ images, onOpen }) {
 }
 
 /* ------------------------------------------------------------------ thẻ bài đăng */
-function PostCard({ post, clubConfig, isAdmin, onEdit, onDelete, onImport, importing, highlight = false }) {
+function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onDelete, onImport, importing, onApprove, onHide, highlight = false }) {
   const tr = useTr();
+  const status = post.status || 'published';
   const [showComments, setShowComments] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [lightbox, setLightbox] = useState(null);
@@ -207,6 +214,44 @@ function PostCard({ post, clubConfig, isAdmin, onEdit, onDelete, onImport, impor
         highlight ? 'border-[#FF6B2C] ring-2 ring-[#FF6B2C]/40' : 'border-slate-200/80'
       }`}
     >
+      {status !== 'published' && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-[11px] font-bold ${
+            status === 'pending' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-slate-200 bg-slate-100 text-slate-600'
+          }`}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            {status === 'pending' ? <Clock className="h-3.5 w-3.5" aria-hidden="true" /> : <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />}
+            {status === 'pending'
+              ? tr('Đang chờ Ban điều hành duyệt, chỉ bạn và Ban điều hành thấy', 'Waiting for Executive Board approval, only you and the Board can see it', '等待执行委员会审核，仅你和执行委员会可见')
+              : tr('Bài đang bị ẩn khỏi website', 'This post is hidden from the website', '此帖子已从网站隐藏')}
+          </span>
+          {isAdmin && post.dbId && (
+            <span className="flex items-center gap-1.5">
+              {status !== 'published' && (
+                <button
+                  type="button"
+                  onClick={() => onApprove(post)}
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-white hover:bg-emerald-700"
+                >
+                  <Check className="h-3 w-3" aria-hidden="true" />
+                  {tr('Duyệt', 'Approve', '通过')}
+                </button>
+              )}
+              {status === 'pending' && (
+                <button
+                  type="button"
+                  onClick={() => onHide(post)}
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-3 py-1 text-slate-700 hover:bg-slate-50"
+                >
+                  <EyeOff className="h-3 w-3" aria-hidden="true" />
+                  {tr('Từ chối', 'Decline', '拒绝')}
+                </button>
+              )}
+            </span>
+          )}
+        </div>
+      )}
       <div className="flex items-start justify-between gap-2 px-4 pb-2 pt-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar
@@ -239,6 +284,16 @@ function PostCard({ post, clubConfig, isAdmin, onEdit, onDelete, onImport, impor
               <span>{tr('Xem gốc', 'View original', '查看原帖')}</span>
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
+          )}
+          {!isAdmin && canDeleteOwn && post.dbId && status === 'pending' && (
+            <button
+              type="button"
+              onClick={() => onDelete(post)}
+              className="rounded-full bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+              title={tr('Rút bài đang chờ duyệt', 'Withdraw this pending post', '撤回待审核的帖子')}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
           )}
           {isAdmin && post.dbId && (
             <>
@@ -379,6 +434,10 @@ export default function SocialFeedV2({
   socialEmbeds = [],
 }) {
   const tr = useTr();
+  const { mode, guard } = useEditAccess();
+  const me = useEngagementUser();
+  const postMode = mode('social_post'); // admin: đăng thẳng · thành viên / trưởng ban: gửi chờ duyệt
+  const embedMode = mode('social_embed'); // thêm từ link: chỉ Ban điều hành, người khác thấy nút khóa
   const fbUrl = safeHttpUrl(clubConfig.socials?.facebook) || 'https://www.facebook.com/ignisiaptnk';
   const tiktokUrl = safeHttpUrl(clubConfig.socials?.tiktok) || 'https://www.tiktok.com/@ignisia.ptnk_';
 
@@ -437,6 +496,7 @@ export default function SocialFeedV2({
         author: r.author_name,
         avatar: r.author_avatar,
         authorId: r.author_id || null,
+        status: r.status || 'published',
         postedAt: r.posted_at,
         createdAt: r.created_at,
       })),
@@ -463,7 +523,12 @@ export default function SocialFeedV2({
   }, [dbPosts, socialEmbeds]);
 
   // Mới nhất lên trước (theo ngày đăng gốc, không có thì theo ngày tạo). Bài cũ không có ngày xếp sau cùng.
-  const all = useMemo(() => [...[...dbPosts].sort(byPostedDesc), ...legacyPosts], [dbPosts, legacyPosts]);
+  // Bài chưa duyệt / đã ẩn chỉ hiện với Ban điều hành và chính tác giả (máy chủ cũng đã lọc, đây là lớp phòng thêm).
+  const visibleDb = useMemo(
+    () => dbPosts.filter((p) => p.status === 'published' || isAdmin || (p.authorId && me?.id && p.authorId === me.id)),
+    [dbPosts, isAdmin, me?.id]
+  );
+  const all = useMemo(() => [...[...visibleDb].sort(byPostedDesc), ...legacyPosts], [visibleDb, legacyPosts]);
   const byTab = {
     fb_posts: all.filter((p) => p.platform === 'facebook_post'),
     fb_videos: all.filter((p) => p.platform === 'facebook_video'),
@@ -567,10 +632,24 @@ export default function SocialFeedV2({
   };
 
   const remove = async (post) => {
-    if (!window.confirm(tr('Xóa bài này khỏi web? (Bài gốc trên mạng xã hội không bị ảnh hưởng)', 'Remove this post from the site? (The original post is not affected)', '从网站删除此帖子？（原平台上的帖子不受影响）'))) return;
+    const ok = await confirmDialog({
+      title: tr('Xóa bài này?', 'Delete this post?', '删除这篇帖子？'),
+      message: tr('Xóa bài này khỏi web? Bài gốc trên mạng xã hội không bị ảnh hưởng.', 'Remove this post from the site? The original post is not affected.', '从网站删除此帖子？原平台上的帖子不受影响。'),
+      confirmLabel: tr('Xóa', 'Delete', '删除'),
+      tone: 'danger',
+    });
+    if (!ok) return;
     await supabase.from('social_posts').delete().eq('id', post.dbId);
     load();
   };
+
+  const setStatus = async (post, status) => {
+    const { error } = await supabase.from('social_posts').update({ status, updated_at: new Date().toISOString() }).eq('id', post.dbId);
+    if (error) setNotice(tr('Chưa đổi được trạng thái bài. Bạn thử lại nhé.', 'Could not change the post status. Please try again.', '暂时无法更改帖子状态，请重试。'));
+    load();
+  };
+  const approve = (post) => setStatus(post, 'published');
+  const decline = (post) => setStatus(post, 'hidden');
 
   const tabBtn = (id, icon, label, count) => (
     <button
@@ -615,30 +694,41 @@ export default function SocialFeedV2({
           {tabBtn('fb_posts', <ImageIcon className="h-3.5 w-3.5" />, tr('Bài viết & Ảnh FB', 'FB posts & photos', 'FB 帖子与图片'), byTab.fb_posts.length)}
           {tabBtn('fb_videos', <Film className="h-3.5 w-3.5" />, tr('Video FB', 'FB videos', 'FB 视频'), byTab.fb_videos.length)}
           {tabBtn('tiktok', <Video className="h-3.5 w-3.5" />, tr('Kênh TikTok', 'TikTok channel', 'TikTok 频道'), byTab.tiktok.length)}
-          {(isAdmin || byTab.club.length > 0 || activeTab === 'club') &&
+          {(postMode !== 'hidden' || byTab.club.length > 0 || activeTab === 'club') &&
             tabBtn('club', <Newspaper className="h-3.5 w-3.5" />, tr('Tin từ CLB', 'Club news', '社团动态'), byTab.club.length)}
-          {isAdmin && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
+          {postMode !== 'hidden' && (
+            <button
+              type="button"
+              onClick={() =>
+                guard('social_post', () => {
                   if (onChangeTab) onChangeTab('club');
                   setComposeTick((t) => t + 1);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#FF6B2C] bg-white px-4 py-2.5 text-xs font-bold text-[#FF6B2C] transition hover:bg-orange-50"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                <span>{tr('Viết bài', 'Write a post', '写帖子')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditor({ open: true, post: null })}
-                className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>{tr('Thêm từ link', 'Add from link', '从链接添加')}</span>
-              </button>
-            </>
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#FF6B2C] bg-white px-4 py-2.5 text-xs font-bold text-[#FF6B2C] transition hover:bg-orange-50"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>
+                {postMode === 'propose'
+                  ? tr('Viết bài (chờ duyệt)', 'Write a post (needs approval)', '写帖子（需审核）')
+                  : tr('Viết bài', 'Write a post', '写帖子')}
+              </span>
+            </button>
+          )}
+          {embedMode !== 'hidden' && (
+            <button
+              type="button"
+              onClick={() => guard('social_embed', () => setEditor({ open: true, post: null }))}
+              title={embedMode === 'locked' ? tr('Chỉ Ban điều hành được thêm bài từ link', 'Only the Executive Board can add posts from links', '仅执行委员会可从链接添加帖子') : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-bold transition ${
+                embedMode === 'locked'
+                  ? 'border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
+                  : 'bg-slate-900 text-white shadow-xs hover:bg-slate-800'
+              }`}
+            >
+              {embedMode === 'locked' ? <Lock className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+              <span>{tr('Thêm từ link', 'Add from link', '从链接添加')}</span>
+            </button>
           )}
         </div>
       </div>
@@ -696,9 +786,9 @@ export default function SocialFeedV2({
         </div>
       )}
 
-      {isAdmin && activeTab === 'club' && (
+      {(postMode === 'direct' || postMode === 'propose') && activeTab === 'club' && (
         <div className="mt-6">
-          <SocialComposer clubConfig={clubConfig} onPosted={load} focusSignal={composeTick} />
+          <SocialComposer clubConfig={clubConfig} onPosted={load} focusSignal={composeTick} pendingMode={postMode === 'propose'} />
         </div>
       )}
 
@@ -715,8 +805,11 @@ export default function SocialFeedV2({
               post={post}
               clubConfig={clubConfig}
               isAdmin={isAdmin}
+              canDeleteOwn={Boolean(post.authorId && me?.id && post.authorId === me.id)}
               onEdit={(p) => setEditor({ open: true, post: p })}
               onDelete={remove}
+              onApprove={approve}
+              onHide={decline}
               onImport={importOne}
               importing={importingKey === post.key}
               highlight={flashKey === post.key}

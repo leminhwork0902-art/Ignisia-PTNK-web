@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -6,6 +6,7 @@ import {
   Clock,
   Edit3,
   Flame,
+  Lock,
   MapPin,
   Plus,
   Save,
@@ -19,6 +20,11 @@ import {
   SCHEDULE_STATUS_OPTIONS,
 } from '../data/clubSchedule';
 import { getTodayVn } from '../lib/time';
+import { useEditAccess } from '../lib/editAccess';
+import { useTr } from '../lib/tr';
+import { scheduleAddress } from '../lib/mapPlaces';
+import { SITE_ORIGIN } from '../lib/site';
+import AddToCalendar from './AddToCalendar';
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
@@ -28,6 +34,7 @@ const EMPTY_FORM = {
   startTime: '08:00',
   endTime: '11:00',
   location: '',
+  address: '',
   department: 'Toàn CLB',
   status: 'upcoming',
   description: '',
@@ -47,10 +54,19 @@ function formatVietnameseDate(dateStr) {
 
 export default function ClubScheduleSection({
   scheduleItems,
-  isAdmin,
+  focusId = null,
+  onFocusDone,
   onSaveItem,
   onDeleteItem,
+  onOpenMap,
 }) {
+  const tr = useTr();
+  const { mode, guard } = useEditAccess();
+  // Thêm hoạt động mới: Ban điều hành lưu thẳng, Trưởng/Phó ban và thành viên gửi đề xuất.
+  const addMode = mode('schedule');
+  const editExistingMode = mode('schedule_edit');
+  const deleteMode = mode('schedule_delete');
+  const showAdd = addMode !== 'hidden';
   // "Hôm nay" luôn là ngày ở Việt Nam, kể cả khi người xem ở múi giờ khác.
   const todayStr = useMemo(() => getTodayVn(), []);
   const today = useMemo(() => {
@@ -95,6 +111,23 @@ export default function ClubScheduleSection({
     });
     return map;
   }, [filteredItems]);
+
+  // Liên kết từ bản đồ / tìm kiếm / "Sắp diễn ra": nhảy tới tháng của hoạt động rồi mở chi tiết.
+  useEffect(() => {
+    if (!focusId) return;
+    const target = scheduleItems.find((s) => String(s.id) === String(focusId));
+    if (target?.date) {
+      const [y, m] = target.date.split('-').map(Number);
+      if (y && m) {
+        setViewYear(y);
+        setViewMonth(m - 1);
+      }
+      setDeptFilter('ALL');
+      setDetailModal({ open: true, dateStr: target.date, selectedEventId: target.id });
+    }
+    onFocusDone?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusId, scheduleItems]);
 
   // Tính các ô ngày hiển thị trên lưới lịch tháng (bắt đầu từ Thứ 2)
   const calendarCells = useMemo(() => {
@@ -178,6 +211,7 @@ export default function ClubScheduleSection({
       startTime: item.startTime || '',
       endTime: item.endTime || '',
       location: item.location || '',
+      address: item.address || '',
       department: item.department || 'Toàn CLB',
       status: item.status || 'upcoming',
       description: item.description || '',
@@ -193,6 +227,7 @@ export default function ClubScheduleSection({
       ...form,
       title: form.title.trim(),
       location: form.location.trim(),
+      address: form.address.trim(),
       description: form.description.trim(),
     });
     setEditorModal({ open: false, editingItem: null });
@@ -206,8 +241,8 @@ export default function ClubScheduleSection({
         dateStr: cell.dateStr,
         selectedEventId: dayEvents[0].id,
       });
-    } else if (isAdmin) {
-      openAddModal(cell.dateStr);
+    } else if (showAdd) {
+      guard('schedule', () => openAddModal(cell.dateStr));
     }
   };
 
@@ -281,14 +316,22 @@ export default function ClubScheduleSection({
               ))}
             </select>
 
-            {isAdmin && (
+            {showAdd && (
               <button
                 type="button"
-                onClick={() => openAddModal(todayStr)}
-                className="inline-flex items-center gap-2 rounded-full bg-[#FF6B2C] px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:bg-[#e85a1d] active:scale-95"
+                onClick={() => guard('schedule', () => openAddModal(todayStr))}
+                className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold transition active:scale-95 ${
+                  addMode === 'locked'
+                    ? 'border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
+                    : 'bg-[#FF6B2C] text-white shadow-md shadow-orange-200 hover:bg-[#e85a1d]'
+                }`}
               >
-                <Plus className="h-4 w-4" />
-                <span>Thêm lịch hoạt động</span>
+                {addMode === 'locked' ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                <span>
+                  {addMode === 'propose'
+                    ? tr('Đề xuất hoạt động', 'Propose an activity', '提议活动')
+                    : tr('Thêm lịch hoạt động', 'Add an activity', '添加活动')}
+                </span>
               </button>
             )}
           </div>
@@ -321,7 +364,7 @@ export default function ClubScheduleSection({
                 onClick={() => handleCellClick(cell)}
                 className={`group relative flex min-h-[88px] flex-col p-1.5 transition sm:min-h-[120px] sm:p-2.5 ${
                   cell.inCurrentMonth ? 'bg-white' : 'bg-slate-50/60 text-slate-400'
-                } ${hasEvents || isAdmin ? 'cursor-pointer hover:bg-orange-50/30' : ''}`}
+                } ${hasEvents || (showAdd && addMode !== 'locked') ? 'cursor-pointer hover:bg-orange-50/30' : ''}`}
               >
                 {/* Số ngày + nút + nhanh cho Admin */}
                 <div className="flex items-center justify-between">
@@ -337,12 +380,12 @@ export default function ClubScheduleSection({
                     {cell.dayNumber}
                   </span>
 
-                  {isAdmin && (
+                  {showAdd && addMode !== 'locked' && (
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        openAddModal(cell.dateStr);
+                        guard('schedule', () => openAddModal(cell.dateStr));
                       }}
                       title="Thêm hoạt động ngày này"
                       className="hidden h-6 w-6 items-center justify-center rounded-full bg-orange-100 text-[#FF6B2C] opacity-0 transition group-hover:opacity-100 sm:flex"
@@ -493,12 +536,44 @@ export default function ClubScheduleSection({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2.5">
-                  <MapPin className="h-4 w-4 shrink-0 text-[#FF6B2C]" />
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#FF6B2C]" />
                   <span>
                     <strong>Địa điểm:</strong>{' '}
-                    {activeDetailEvent.location || 'Chưa cập nhật địa điểm'}
+                    {activeDetailEvent.location || activeDetailEvent.address || 'Chưa cập nhật địa điểm'}
+                    {activeDetailEvent.address && activeDetailEvent.location ? (
+                      <span className="block text-slate-500">{activeDetailEvent.address}</span>
+                    ) : null}
                   </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {onOpenMap && scheduleAddress(activeDetailEvent) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDetailModal({ open: false, dateStr: '', selectedEventId: null });
+                        onOpenMap({ scheduleId: activeDetailEvent.id });
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+                    >
+                      <MapPin className="h-3.5 w-3.5 text-[#FF6B2C]" />
+                      <span>{tr('Xem trên bản đồ', 'View on the map', '在地图上查看')}</span>
+                    </button>
+                  )}
+                  <AddToCalendar
+                    compact
+                    event={{
+                      uid: `schedule-${activeDetailEvent.id}@ignisia-ptnk`,
+                      title: activeDetailEvent.title,
+                      date: activeDetailEvent.date,
+                      startTime: activeDetailEvent.startTime,
+                      endTime: activeDetailEvent.endTime,
+                      location: activeDetailEvent.address || activeDetailEvent.location || '',
+                      description: activeDetailEvent.description || '',
+                      url: `${SITE_ORIGIN}/thoi-khoa-bieu`,
+                    }}
+                  />
                 </div>
               </div>
 
@@ -514,40 +589,60 @@ export default function ClubScheduleSection({
 
             {/* Nút hành động cuối modal */}
             <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-              {isAdmin ? (
+              {showAdd ? (
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(activeDetailEvent)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                    <span>Chỉnh sửa</span>
-                  </button>
+                  {editExistingMode !== 'hidden' && (
+                    <button
+                      type="button"
+                      onClick={() => guard('schedule_edit', () => openEditModal(activeDetailEvent))}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold ${
+                        editExistingMode === 'locked'
+                          ? 'border-slate-200 bg-slate-100 text-slate-500'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]'
+                      }`}
+                    >
+                      {editExistingMode === 'locked' ? <Lock className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
+                      <span>{tr('Chỉnh sửa', 'Edit', '编辑')}</span>
+                    </button>
+                  )}
+
+                  {deleteMode !== 'hidden' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        guard('schedule_delete', async () => {
+                          await onDeleteItem(activeDetailEvent.id);
+                          setDetailModal({ open: false, dateStr: '', selectedEventId: null });
+                        })
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold ${
+                        deleteMode === 'locked'
+                          ? 'border-slate-200 bg-slate-100 text-slate-500'
+                          : 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100'
+                      }`}
+                    >
+                      {deleteMode === 'locked' ? <Lock className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
+                      <span>{tr('Xóa', 'Delete', '删除')}</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
-                    onClick={() => {
-                      onDeleteItem(activeDetailEvent.id);
-                      setDetailModal({ open: false, dateStr: '', selectedEventId: null });
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-100"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>Xóa</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const d = detailModal.dateStr;
-                      setDetailModal({ open: false, dateStr: '', selectedEventId: null });
-                      openAddModal(d);
-                    }}
+                    onClick={() =>
+                      guard('schedule', () => {
+                        const d = detailModal.dateStr;
+                        setDetailModal({ open: false, dateStr: '', selectedEventId: null });
+                        openAddModal(d);
+                      })
+                    }
                     className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-4 py-2 text-xs font-bold text-[#FF6B2C] hover:bg-orange-100"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    <span>Thêm vào ngày này</span>
+                    <span>
+                      {addMode === 'propose'
+                        ? tr('Đề xuất thêm vào ngày này', 'Propose one for this day', '提议在这一天添加')
+                        : tr('Thêm vào ngày này', 'Add to this day', '添加到这一天')}
+                    </span>
                   </button>
                 </div>
               ) : (
@@ -690,6 +785,26 @@ export default function ClubScheduleSection({
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {tr('Địa chỉ trên bản đồ (không bắt buộc)', 'Map address (optional)', '地图地址（选填）')}
+                </label>
+                <input
+                  type="text"
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  placeholder={tr('VD: 153 Nguyễn Chí Thanh, Quận 5, TP.HCM', 'e.g. 153 Nguyen Chi Thanh, District 5, HCMC', '例：胡志明市5郡 阮志青路153号')}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {tr(
+                    'Có địa chỉ thì hoạt động sẽ hiện thành ghim trên Bản đồ thiện nguyện. Hoạt động online thì để trống.',
+                    'With an address the activity appears as a pin on the Charity Map. Leave it empty for online activities.',
+                    '填写地址后，该活动会显示在慈善地图上。线上活动请留空。'
+                  )}
+                </p>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   Nội dung chi tiết
                 </label>
                 <textarea
@@ -714,7 +829,13 @@ export default function ClubScheduleSection({
                   className="inline-flex items-center gap-2 rounded-full bg-[#FF6B2C] px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 hover:bg-[#e85a1d]"
                 >
                   <Save className="h-4 w-4" />
-                  <span>Lưu lên lịch</span>
+                  <span>
+                    {addMode === 'propose' && !editorModal.editingItem
+                      ? tr('Gửi đề xuất', 'Send proposal', '提交提案')
+                      : editExistingMode === 'propose' && editorModal.editingItem
+                        ? tr('Gửi đề xuất sửa', 'Send edit proposal', '提交修改提案')
+                        : tr('Lưu lên lịch', 'Save to the schedule', '保存到日程')}
+                  </span>
                 </button>
               </div>
             </form>

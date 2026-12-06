@@ -1,18 +1,25 @@
 import React from 'react';
-import { ArrowRight, Flame, HandHeart, Mail, ShieldCheck, Users } from 'lucide-react';
+import { ArrowRight, BookOpen, Camera, Dumbbell, Flame, HandHeart, Mail, Music2, ShieldCheck, Tent, Users } from 'lucide-react';
 import { FacebookIcon, InstagramIcon } from './SocialIcons';
 import { INTRO, RECRUIT_FORM_URL, RECRUIT_JD_URL } from '../data/introContent';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { safeHttpUrl } from '../lib/socialUtil';
+import { getVnYear } from '../lib/time';
 import { useTr } from '../lib/tr';
 
 const PILLAR_ICONS = [HandHeart, ShieldCheck, Users];
+const AREA_ICONS = [BookOpen, Dumbbell, Camera, Music2];
+const SCHOOL_FOUNDED_YEAR = 1996;
 
 /** Trang "Giới thiệu" của CLB. Nội dung nằm ở src/data/introContent.js. */
 export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpenDonate }) {
   const tr = useTr();
-  const L = (o) => (o ? tr(o.vi, o.en, o.zh) : '');
+  const year = getVnYear();
+  const vars = { year: String(year), years: String(year - SCHOOL_FOUNDED_YEAR), gen: String(clubConfig.generation || 'Gen 4.0') };
+  // Chữ có thể chứa {year}, {years}, {gen}: điền ở đây để số năm không bao giờ lỗi thời.
+  const fill = (text) => String(text || '').replace(/\{(year|years|gen)\}/g, (_, k) => vars[k]);
+  const L = (o) => (o ? fill(tr(o.vi, o.en, o.zh)) : '');
   const fb = safeHttpUrl(clubConfig.socials?.facebook) || 'https://www.facebook.com/ignisiaptnk';
   const email = String(clubConfig.socials?.email || 'ignisia@ptnk.edu.vn').trim();
   const recruit = safeHttpUrl(RECRUIT_FORM_URL);
@@ -40,6 +47,101 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
           <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">{L(INTRO.lead)}</p>
         </div>
       </section>
+
+      {INTRO.school && (
+        <section aria-labelledby="intro-school" data-testid="intro-school">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#FF6B2C]">{L(INTRO.school.eyebrow)}</p>
+          <h2 id="intro-school" className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            {L(INTRO.school.title)}
+          </h2>
+          <div className="mt-4 space-y-4 text-sm leading-relaxed text-slate-700 sm:text-base">
+            {INTRO.school.paragraphs.map((p, i) => (
+              <p key={i}>{L(p)}</p>
+            ))}
+          </div>
+          <dl className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {INTRO.school.facts.map((f, i) => (
+              <div key={i} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+                <dt className="text-2xl font-extrabold text-[#FF6B2C] sm:text-3xl">{fill(f.value)}</dt>
+                <dd className="mt-1 text-[11px] font-semibold leading-snug text-slate-600 sm:text-xs">{L(f.label)}</dd>
+              </div>
+            ))}
+          </dl>
+          {INTRO.school.images?.some((x) => x.image) && (
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {INTRO.school.images
+                .filter((x) => x.image)
+                .map((x, i) => (
+                  <img key={i} src={optimizeCloudinaryUrl(x.image, 'f_auto,q_auto,w_800')} alt={L(x.alt)} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-2xl border border-slate-200/80 object-cover" />
+                ))}
+            </div>
+          )}
+          <p className="mt-3 text-[11px] italic text-slate-400">{L(INTRO.school.source)}</p>
+        </section>
+      )}
+
+      {INTRO.clubs && (
+        <section aria-labelledby="intro-clubs" data-testid="intro-clubs">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#FF6B2C]">{L(INTRO.clubs.eyebrow)}</p>
+          <h2 id="intro-clubs" className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            {L(INTRO.clubs.title)}
+          </h2>
+          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-700 sm:text-base">{L(INTRO.clubs.lead)}</p>
+          {INTRO.clubs.image && (
+            <img src={optimizeCloudinaryUrl(INTRO.clubs.image, 'f_auto,q_auto,w_1200')} alt="" loading="lazy" decoding="async" className="mt-4 max-h-72 w-full rounded-3xl border border-slate-200/80 object-cover" />
+          )}
+          <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {INTRO.clubs.areas.map((a, i) => {
+              const Icon = AREA_ICONS[i % AREA_ICONS.length];
+              return (
+                <div key={i} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+                  <span className="inline-flex rounded-xl bg-orange-50 p-2 text-[#FF6B2C]">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <h3 className="mt-2 text-sm font-extrabold text-slate-900">{L(a.name)}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">{L(a.body)}</p>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                <Tent className="h-4 w-4 text-[#FF6B2C]" aria-hidden="true" />
+                {L(INTRO.clubs.youthUnion.title)}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">{L(INTRO.clubs.youthUnion.body)}</p>
+            </div>
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                <Flame className="h-4 w-4 text-[#FF6B2C]" aria-hidden="true" />
+                {L(INTRO.clubs.clubDay.title)}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">{L(INTRO.clubs.clubDay.body)}</p>
+            </div>
+          </div>
+          <p className="mt-3 text-xs italic text-slate-500">{L(INTRO.clubs.examples)}</p>
+        </section>
+      )}
+
+      {INTRO.bridge && (
+        <section className="rounded-3xl border border-orange-200 bg-orange-50/60 p-6 sm:p-8" data-testid="intro-bridge">
+          <h2 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-2xl">{L(INTRO.bridge.title)}</h2>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-700 sm:text-base">{L(INTRO.bridge.body)}</p>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <button type="button" onClick={() => onNavigatePage && onNavigatePage('campaigns', 'list')} className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B2C] px-5 py-2.5 text-xs font-extrabold text-white hover:bg-[#e85a1d]">
+              {tr('Xem các chiến dịch', 'See the campaigns', '查看项目')}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => onNavigatePage && onNavigatePage('statement')} className="inline-flex items-center gap-1.5 rounded-full border border-orange-300 bg-white px-5 py-2.5 text-xs font-bold text-[#C2410C] hover:bg-orange-50">
+              {tr('Xem sao kê công khai', 'See the public ledger', '查看公开账目')}
+            </button>
+            <button type="button" onClick={() => onNavigatePage && onNavigatePage('about')} className="inline-flex items-center gap-1.5 rounded-full border border-orange-300 bg-white px-5 py-2.5 text-xs font-bold text-[#C2410C] hover:bg-orange-50">
+              {tr('Gặp các thành viên', 'Meet the members', '认识成员')}
+            </button>
+          </div>
+        </section>
+      )}
 
       {INTRO.who && (
         <section aria-labelledby="intro-who">
