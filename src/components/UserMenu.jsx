@@ -56,10 +56,12 @@ export default function UserMenu({ currentUser, onNavigatePage, onLogout }) {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-2 pr-3.5 text-xs font-bold text-slate-800 hover:border-[#FF6B2C]"
+        title={currentUser.fullName}
+        aria-label={currentUser.fullName}
+        className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-2 pr-2.5 text-xs font-bold text-slate-800 hover:border-[#FF6B2C] lg:pr-3.5 xl:pr-2.5 2xl:pr-3.5"
       >
         <Avatar src={currentUser.avatarUrl} name={currentUser.fullName} size={24} />
-        <span className="max-w-[120px] truncate">{currentUser.fullName}</span>
+        <span className="hidden max-w-[120px] truncate lg:inline xl:hidden 2xl:inline">{currentUser.fullName}</span>
         <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
