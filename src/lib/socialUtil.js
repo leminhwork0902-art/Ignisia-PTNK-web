@@ -77,7 +77,19 @@ export function legacyKeyForUrl(url) {
   return norm ? `u${fnv1a(norm)}` : '';
 }
 
+/** Bài do quản trị viên viết thẳng trên web (không có link gốc bên Facebook / TikTok). */
+export const NATIVE_PLATFORM = 'native';
+
+/** Mục (tab) của trang Mạng xã hội mà một bài thuộc về. */
+export function socialTabForPlatform(platform) {
+  if (platform === NATIVE_PLATFORM) return 'club';
+  if (platform === 'facebook_video') return 'fb_videos';
+  if (platform === 'tiktok') return 'tiktok';
+  return 'fb_posts';
+}
+
 export function platformLabel(platform, tr) {
+  if (platform === NATIVE_PLATFORM) return tr('Bài viết của CLB', 'Club post', '社团帖子');
   if (platform === 'tiktok') return 'TikTok';
   if (platform === 'facebook_video') return tr('Video Facebook', 'Facebook video', 'Facebook 视频');
   return tr('Bài viết Facebook', 'Facebook post', 'Facebook 帖子');
