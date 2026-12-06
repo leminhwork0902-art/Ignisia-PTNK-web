@@ -19,6 +19,7 @@ import {
   Share2,
   ShieldCheck,
   Sparkles,
+  Trophy,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -327,7 +328,11 @@ export default function Navbar({
     {
       key: 'club',
       label: t('nav.clubIgnisia'),
-      isActive: activePage === 'social' || activePage === 'about' || activePage === 'intro',
+      isActive:
+        activePage === 'social' ||
+        activePage === 'about' ||
+        activePage === 'intro' ||
+        activePage === 'leaderboard',
       items: [
         {
           label: 'Giới thiệu',
@@ -351,6 +356,14 @@ export default function Navbar({
           href: '/ve-ignisia',
           icon: Users,
           page: 'about',
+          subTab: null,
+        },
+        {
+          label: 'Bảng xếp hạng',
+          desc: 'Điểm đóng góp của các chiến sĩ',
+          href: '/bang-xep-hang',
+          icon: Trophy,
+          page: 'leaderboard',
           subTab: null,
         },
       ],

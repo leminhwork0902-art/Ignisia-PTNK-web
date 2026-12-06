@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import Avatar from './Avatar';
 import { AccountSettings, MySupport, ProfileEditForm, useMyDonations } from './ProfileForms';
+import PointsPanel from './PointsPanel';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { requestLogin } from '../lib/engagement';
@@ -143,6 +144,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
 
   const tabs = [
     ['activity', tr('Hoạt động', 'Activity', '动态')],
+    ['points', tr('Điểm đóng góp', 'Contribution points', '贡献积分')],
     ['achievements', tr('Thành tựu', 'Achievements', '成就')],
     ['campaigns', tr('Chiến dịch đồng hành', 'Campaigns joined', '同行的项目')],
     ['donations', tr('Ủng hộ', 'Donations', '捐赠')],
@@ -309,6 +311,8 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
               </ul>
             )
           )}
+
+          {tab === 'points' && <PointsPanel isOwn={isOwn} userId={profile.user_id} onNavigatePage={onNavigatePage} />}
 
           {tab === 'achievements' && (
             <ul className="grid gap-3 sm:grid-cols-2">

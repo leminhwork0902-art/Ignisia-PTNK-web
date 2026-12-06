@@ -15,6 +15,7 @@ import { translateNow } from './lib/i18n';
 import { sortCampaignsByTime, sortScheduleItems } from './lib/sortByTime';
 import { OPEN_AUTH_EVENT, applySupportCount, setEngagementUser } from './lib/engagement';
 import { consumeOAuthWelcome } from './lib/loginWelcome';
+import { recordDailyLogin } from './lib/points';
 import { INITIAL_CAMPAIGNS } from './data/campaigns';
 import { INITIAL_ORG_MEMBERS } from './data/orgMembers';
 import { INITIAL_CLUB_SCHEDULE } from './data/clubSchedule';
@@ -41,6 +42,7 @@ const DonateModal = lazy(() => import('./components/DonateModal'));
 const AuthModal = lazy(() => import('./components/AuthModal'));
 const MfaGate = lazy(() => import('./components/MfaGate'));
 const WelcomeOverlay = lazy(() => import('./components/WelcomeOverlay'));
+const LeaderboardPage = lazy(() => import('./components/LeaderboardPage'));
 const CampaignEditorModal = lazy(() => import('./components/CampaignEditorModal'));
 const MemberEditorModal = lazy(() => import('./components/MemberEditorModal'));
 const ClubSettingsModal = lazy(() => import('./components/ClubSettingsModal'));
@@ -70,6 +72,7 @@ const PATH_TO_ROUTE = {
   '/chinh-sua-ho-so': { page: 'profileedit', subTab: 'list' },
   '/cai-dat-tai-khoan': { page: 'account', subTab: 'list' },
   '/ung-ho-cua-toi': { page: 'mysupport', subTab: 'list' },
+  '/bang-xep-hang': { page: 'leaderboard', subTab: 'list' },
 };
 
 const LEGACY_HASH_TO_PATH = {
@@ -94,6 +97,7 @@ const PAGE_TITLES = {
   profileedit: 'Chỉnh sửa thông tin cá nhân',
   account: 'Cài đặt tài khoản',
   mysupport: 'Ủng hộ của tôi',
+  leaderboard: 'Bảng xếp hạng',
 };
 
 const PAGE_SEO_META = {
@@ -173,6 +177,12 @@ const PAGE_SEO_META = {
     path: '/ung-ho-cua-toi',
     title: 'Ủng hộ của tôi | IGNISIA PTNK',
     description: 'Các khoản ủng hộ của bạn.',
+    noindex: true,
+  },
+  leaderboard: {
+    path: '/bang-xep-hang',
+    title: 'Bảng xếp hạng | IGNISIA PTNK',
+    description: 'Bảng xếp hạng điểm đóng góp của các chiến sĩ IGNISIA PTNK.',
     noindex: true,
   },
 };
@@ -545,6 +555,18 @@ export default function App() {
   useEffect(() => {
     setEngagementUser(currentUser);
   }, [currentUser]);
+
+  // Đợt 3: điểm danh đăng nhập (1 điểm mỗi ngày theo giờ Việt Nam). Máy chủ tự chặn cộng trùng.
+  useEffect(() => {
+    const uid = currentUser?.id;
+    if (!uid) return undefined;
+    recordDailyLogin(uid);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') recordDailyLogin(uid);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [currentUser?.id]);
 
   useEffect(() => {
     const onOpenAuth = (e) =>
@@ -1570,6 +1592,23 @@ export default function App() {
           </div>
         )}
 
+        {activePage === 'leaderboard' && (
+          <div>
+            <SubPageClubHeader
+              clubConfig={clubConfig}
+              sectionLabel="Bảng xếp hạng"
+              sectionSubtitle="Điểm đóng góp của các chiến sĩ IGNISIA PTNK"
+            />
+            <Suspense fallback={<PageSectionSkeleton />}>
+              <LeaderboardPage
+                currentUser={currentUser}
+                isAdmin={isAdmin}
+                onNavigatePage={navigateToPage}
+              />
+            </Suspense>
+          </div>
+        )}
+
         {['profile', 'profileedit', 'account', 'mysupport'].includes(activePage) && (
           <Suspense fallback={<PageSectionSkeleton />}>
             <ProfilePage
@@ -1621,6 +1660,7 @@ export default function App() {
         {donateState.open && (
           <DonateModal
             clubConfig={clubConfig}
+            currentUser={currentUser}
             isOpen={donateState.open}
             campaign={donateState.campaign}
             onClose={() => setDonateState({ open: false, campaign: null })}
