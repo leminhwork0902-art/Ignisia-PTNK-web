@@ -36,6 +36,8 @@
   --brand-tangerine: 255 168 102; /* #FFA866 */
   --brand-mandarin: 255 122 46; /* #FF7A2E */
   --brand-rust: 217 72 15; /* #D9480F */
+  --brand-ink: 194 65 12; /* #C2410C: chữ cam đậm trên nền sáng (5.2:1 trên trắng, 4.5:1 trên cam nhạt) */
+  --brand-ink-hover: 154 52 18; /* #9A3412 */
   --brand-on-dark: 255 107 44; /* chữ nhấn trên nền tối (chân trang): ngoài mùa lễ = cam thương hiệu */
   --glow-300: 252 211 77; /* amber-300 */
   --glow-400: 251 191 36; /* amber-400 */
@@ -71,6 +73,8 @@ html[data-season='xmas'] {
   --brand-tangerine: 245 155 178;
   --brand-mandarin: 216 70 122;
   --brand-rust: 168 31 77;
+  --brand-ink: 199 42 92; /* chữ hồng #C72A5C: 5.4:1 trên trắng */
+  --brand-ink-hover: 168 31 77;
   --brand-on-dark: 255 143 174; /* hồng sáng: đạt 7:1 trên nền slate-900 */
   --glow-300: 249 174 192;
   --glow-400: 236 125 152;
@@ -241,4 +245,9 @@ input::placeholder,
 textarea::placeholder {
   color: #64748b;
   opacity: 1;
+}
+
+/* Biểu tượng (svg) có class text-brand giữ màu thương hiệu TƯƠI; chỉ chữ mới dùng màu đậm đạt tương phản (xem tailwind.config.js, textColor). */
+svg.text-brand {
+  color: rgb(var(--brand));
 }

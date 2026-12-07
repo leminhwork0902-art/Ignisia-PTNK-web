@@ -11,6 +11,21 @@ export default {
       },
       // Bảng màu "cam thương hiệu" đọc từ biến CSS (xem :root trong src/index.css).
       // Ngoài mùa lễ giá trị y hệt màu cam cũ. Mùa Giáng sinh (html[data-season='xmas']) tự đổi sang hồng.
+      // Chữ màu thương hiệu trên nền sáng dùng cam ĐẬM (--brand-ink, đạt tương phản AA 4.5:1) thay vì cam tươi
+      // (cam tươi trên nền trắng chỉ đạt 2.84:1). Nền, nút, viền và đồ họa vẫn dùng cam tươi (bg-brand, border-brand...).
+      // Chữ trên nền TỐI dùng text-brand-on-dark. Biểu tượng có class text-brand vẫn giữ cam tươi (xem src/index.css).
+      textColor: {
+        brand: {
+          DEFAULT: themeColor('brand-ink'),
+          deep: themeColor('brand-ink'),
+          ember: themeColor('brand-ink'),
+          burn: themeColor('brand-ink'),
+          rust: themeColor('brand-ink'),
+          hover: themeColor('brand-ink-hover'),
+          soft: themeColor('brand-soft'),
+          'on-dark': themeColor('brand-on-dark'),
+        },
+      },
       colors: {
         orange: {
           50: themeColor('o-50'),

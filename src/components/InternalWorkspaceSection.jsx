@@ -1001,7 +1001,7 @@ export default function InternalWorkspaceSection({
                             className={`flex min-h-[180px] flex-col items-center justify-center px-6 py-8 text-center ${themeObj.className}`}
                           >
                             {post.title && (
-                              <h3 className="mb-2 text-base font-extrabold">{post.title}</h3>
+                              <h2 className="mb-2 text-base font-extrabold">{post.title}</h2>
                             )}
                             <p className="whitespace-pre-line text-base font-extrabold leading-relaxed sm:text-lg">
                               {post.content}
@@ -1010,9 +1010,9 @@ export default function InternalWorkspaceSection({
                         ) : (
                           <div className="px-4 pb-3 sm:px-5">
                             {post.title && (
-                              <h3 className="mb-1 text-sm font-extrabold text-slate-900">
+                              <h2 className="mb-1 text-sm font-extrabold text-slate-900">
                                 {post.title}
-                              </h3>
+                              </h2>
                             )}
                             {post.content && (
                               <p className="whitespace-pre-line text-xs leading-relaxed text-slate-700 sm:text-sm">
@@ -1168,9 +1168,9 @@ export default function InternalWorkspaceSection({
             {filteredTasks.length === 0 ? (
               <div className="mt-6 rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
                 <FolderKanban className="mx-auto h-10 w-10 text-slate-300" />
-                <h3 className="mt-3 text-base font-extrabold text-slate-800">
+                <h2 className="mt-3 text-base font-extrabold text-slate-800">
                   Chưa có đầu việc nào trong mục này
-                </h3>
+                </h2>
                 <p className="mt-1 text-xs text-slate-500">
                   {isManager
                     ? 'Bấm "Giao công việc mới" ở góc trên để tạo task cho các ban.'
@@ -1241,9 +1241,9 @@ export default function InternalWorkspaceSection({
                               </div>
                             )}
                           </div>
-                          <h3 className="mt-3 text-base font-extrabold text-slate-900">
+                          <h2 className="mt-3 text-base font-extrabold text-slate-900">
                             {task.title}
-                          </h3>
+                          </h2>
                           {task.description && (
                             <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                               {task.description}
@@ -1659,7 +1659,7 @@ export default function InternalWorkspaceSection({
             className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
           >
             <div className="relative flex items-center justify-center border-b border-slate-100 px-5 py-4">
-              <h3 className="text-base font-extrabold text-slate-900">Tạo bài viết</h3>
+              <h2 className="text-base font-extrabold text-slate-900">Tạo bài viết</h2>
               <button
                 type="button"
                 onClick={() => setPostModalOpen(false)}
@@ -2012,9 +2012,9 @@ export default function InternalWorkspaceSection({
           <div className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-slate-50 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
               <div>
-                <h3 className="text-lg font-extrabold text-slate-900">
+                <h2 className="text-lg font-extrabold text-slate-900">
                   {taskModal.task ? 'Cập nhật đầu việc' : 'Giao công việc mới cho Ban'}
-                </h3>
+                </h2>
                 <p className="text-xs text-slate-500">
                   Dùng thanh công cụ dấu <strong>+</strong> bên phải để thêm checklist, ảnh mẫu hoặc
                   link Google Sheet/Docs.
@@ -2489,9 +2489,9 @@ export default function InternalWorkspaceSection({
             >
               <X className="h-5 w-5" />
             </button>
-            <h3 className="text-lg font-extrabold text-slate-900">
+            <h2 className="text-lg font-extrabold text-slate-900">
               Quản lý quyền truy cập Nội bộ CLB
-            </h3>
+            </h2>
             <p className="mt-1 text-xs text-slate-500">
               Thêm email (Gmail) của thành viên từng ban. Khi đăng nhập đúng email này, thành viên sẽ
               mở khóa không gian Nội bộ CLB; chọn vai trò <strong>Head / Quản lý</strong> nếu muốn

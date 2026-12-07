@@ -6,6 +6,7 @@ import BotGate from './components/BotGate.jsx';
 import { LanguageProvider } from './lib/i18n.jsx';
 import { seasonLogo } from './lib/season';
 import OfflineBanner from './components/OfflineBanner.jsx';
+import DeferredSeasonFx from './components/DeferredSeasonFx.jsx';
 import { installA11yForms } from './lib/a11yForms';
 import './index.css';
 
@@ -41,6 +42,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <App />
         </BotGate>
         <OfflineBanner />
+        <DeferredSeasonFx />
       </LanguageProvider>
     </ErrorBoundary>
   </React.StrictMode>
