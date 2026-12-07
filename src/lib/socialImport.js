@@ -60,7 +60,8 @@ var id=/comment_id=([^&]+)/.exec((nl&&nl.href)||(tl&&tl.href)||'');
 var key=name+'|'+body+'|'+(id?id[1]:'');
 if((!body&&!name)||seen[key]){return;}
 seen[key]=1;k+=body.length;lastEl=a;
-out.push({n:name,x:body,t:tl?tx(tl):'',a:av});
+var ci=cid((nl&&nl.href)||'')||cid((tl&&tl.href)||'');
+out.push({n:name,x:body,t:tl?tx(tl):'',a:av,i:ci});
 });
 return {m:out,k:k,l:lastEl};
 }
@@ -96,13 +97,19 @@ if(!imgs.length){var og=meta('og:image');if(og){imgs.push(og);}}
 var c=cread();
 return {c:content,s:src,i:imgs.slice(0,${MAX_IMPORT_IMAGES}),m:c.m.slice(0,${MAX_IMPORT_COMMENTS}),k:c.k,l:c.l};
 }
+function cid(h){var m=/reply_comment_id=(\\d+)/.exec(h)||/comment_id=(\\d+)/.exec(h);return m?m[1]:'';}
+function ctm(){var o={};all(D,'script').forEach(function(s){var t=s.textContent||'',i=-1;while((i=t.indexOf('created_time',i+1))>=0){var m=/created_time\\W{1,6}(\\d{9,11})\\W{1,6}url\\W{1,6}([^"]{0,400})/.exec(t.slice(i,i+700));if(m){var c=cid(m[2]);if(c&&!o[c]){o[c]=+m[1];}}}});return o;}
+function pts(){var o={},a=[];all(D,'script').forEach(function(s){var t=s.textContent||'';if(t.indexOf('creation_time')<0){return;}var re=/creation_time\\W{1,6}(\\d{9,11})/g,m;while((m=re.exec(t))){o[m[1]]=(o[m[1]]||0)+1;}});for(var k in o){a.push([+k,o[k]]);}a.sort(function(x,y){return y[1]-x[1];});return a.slice(0,4);}
+function ptx(){var b=[];all(root,'a').forEach(function(l){var h=l.getAttribute('href')||'';if(b.length>5||!/\\/posts\\/|\\/videos\\/|\\/reel\\/|pfbid|permalink|story_fbid|fbid=/.test(h)||inCm(l)){return;}var t=l.getAttribute('aria-label')||tx(l);if(t&&t.length<=40&&/[0-9]|yesterday|h\\u00f4m qua|\\u6628/i.test(t)&&b.indexOf(t)<0){b.push(t);}});return b;}
 function done(r){
 var content=r.c,imgs=r.i;
 if(!content&&!imgs.length&&!r.m.length){
 alert('Khong doc duoc noi dung. Hay mo bai o trang rieng (bam vao gio/ngay dang cua bai de mo bai), cho bai hien du roi bam lai dau trang nay.');
 return;
 }
-var d={v:3,url:L.href,title:'',content:content,images:imgs,comments:r.m,host:host};
+var CT=ctm();
+var cs=r.m.map(function(c){return {n:c.n,x:c.x,t:c.t,a:c.a,e:CT[c.i]||0};});
+var d={v:3,url:L.href,title:'',content:content,images:imgs,comments:cs,host:host,pt:ptx(),pe:pts()};
 var s=JSON.stringify(d);
 var ok=function(){alert('Da lay '+content.length+' ky tu chu ('+r.s+'), '+imgs.length+' anh va '+r.m.length+' binh luan. Quay lai trang Ignisia, dan vao o du lieu roi bam Dien du lieu.');};
 var ask=function(){W.prompt('Bam Ctrl+C de sao chep doan nay, roi dan vao trang Ignisia:',s);};
@@ -190,6 +197,48 @@ function validMs(ms, now) {
   return ms;
 }
 
+/** Tách "3d", "2 tuần", "1年", "a year ago" thành { n, key } (key: s m h d w mo y). Không phải kiểu "cách đây" thì trả về null. */
+function relativeParts(raw) {
+  const low = String(raw || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const rel = low.replace(/\s*(ago|trước|前)$/, '').match(/^(?:about |khoảng |约|約)?(\d+|a|an|một)\s*([^\s\d]+)$/);
+  if (!rel) return null;
+  const key = unitKey(rel[2]);
+  if (!key) return null;
+  return { n: /^\d+$/.test(rel[1]) ? Number(rel[1]) : 1, key };
+}
+
+/** Ngày tháng đầy đủ (không phải "cách đây"): "December 3, 2025 at 8:30 PM", "3 tháng 12, 2025", "2025年12月3日", "Dec 3". Trả về mili giây hoặc 0. */
+function absoluteMs(value, now) {
+  const raw = String(value ?? '').replace(/\s+/g, ' ').trim();
+  if (!raw || raw.length > 60) return 0;
+  const low = raw.toLowerCase();
+  const nowYear = new Date(now).getFullYear();
+  const withYear = (y, mo, d) => {
+    let ms = new Date(y || nowYear, mo - 1, d, 12).getTime();
+    if (!y && ms > now + MS.d) ms = new Date(nowYear - 1, mo - 1, d, 12).getTime();
+    return validMs(ms, now);
+  };
+  let m = low.match(/(\d{1,2})\s*tháng\s*(\d{1,2})(?:\D+((?:19|20)\d{2}))?/);
+  if (m) return withYear(m[3] ? Number(m[3]) : 0, Number(m[2]), Number(m[1]));
+  m = raw.match(/(?:((?:19|20)\d{2})年)?\s*(\d{1,2})月\s*(\d{1,2})[日号號]/);
+  if (m) return withYear(m[1] ? Number(m[1]) : 0, Number(m[2]), Number(m[3]));
+  // Date.parse của trình duyệt bỏ qua chữ lạ ("abc 2026" thành ngày 1/1/2026), nên chỉ thử khi có tên tháng tiếng Anh.
+  if (!/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i.test(raw)) return 0;
+  const hasYear = /\b(19|20)\d{2}\b/.test(raw);
+  const hasClock = /\d{1,2}:\d{2}/.test(raw);
+  const text = raw.replace(/\s+(at|lúc)\s+/i, ' ');
+  let ms = Date.parse(hasYear ? text : `${text} ${nowYear}`);
+  if (!hasYear && Number.isFinite(ms) && ms > now + MS.d) ms = Date.parse(`${text} ${nowYear - 1}`);
+  if (Number.isFinite(ms) && !hasClock) ms += 12 * 3600000; // chỉ có ngày: lấy giữa trưa cho khỏi lệch ngày khi đổi múi giờ
+  return validMs(ms, now);
+}
+
+/** Ngày tháng đầy đủ -> thời điểm ISO, hoặc '' nếu không hiểu (không đoán kiểu "cách đây"). */
+export function parseAbsoluteTime(value, now = Date.now()) {
+  const ms = absoluteMs(value, now);
+  return ms ? new Date(ms).toISOString() : '';
+}
+
 /**
  * Đổi chữ thời gian trên Facebook ("1y", "3 days ago", "5 giờ", "2年", "Yesterday", "December 3, 2025"...) ra thời điểm ISO.
  * Chỉ là ước lượng khi chữ là kiểu "cách đây" (tuần/tháng/năm tính tròn 7/30/365 ngày). Không hiểu được thì trả về ''.
@@ -200,40 +249,61 @@ export function parseRelativeTime(value, now = Date.now()) {
   const low = raw.toLowerCase();
   if (/^(just now|now|vừa xong|vừa mới|刚刚|剛剛|刚才)$/.test(low)) return new Date(now).toISOString();
   if (/^(yesterday|hôm qua|昨天)/.test(low)) return new Date(now - MS.d).toISOString();
-  const rel = low.replace(/\s*(ago|trước|前)$/, '').match(/^(?:about |khoảng |约|約)?(\d+|a|an|một)\s*([^\s\d]+)$/);
+  const rel = relativeParts(raw);
   if (rel) {
-    const key = unitKey(rel[2]);
-    if (key) {
-      const n = /^\d+$/.test(rel[1]) ? Number(rel[1]) : 1;
-      const ms = validMs(now - n * MS[key], now);
-      return ms ? new Date(ms).toISOString() : '';
+    const ms = validMs(now - rel.n * MS[rel.key], now);
+    return ms ? new Date(ms).toISOString() : '';
+  }
+  return parseAbsoluteTime(raw, now);
+}
+
+/** Giây Unix (như Facebook nhúng trong trang) -> ISO nếu hợp lý (từ 2004 đến hôm nay), ngược lại ''. */
+function epochIso(sec, now) {
+  const n = Number(sec);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const ms = validMs(n * 1000, now);
+  return ms ? new Date(ms).toISOString() : '';
+}
+
+/**
+ * Ngày giờ đăng của bài từ dữ liệu bookmarklet: { texts: chữ thời gian trên bài (VD "23 December 2024", "1y"), epochs: [[giây Unix, số lần gặp], ...] }.
+ * Giờ Unix do Facebook nhúng trong trang là chính xác đến giây nhưng trang có thể chứa giờ của bài khác, nên luôn đối chiếu với chữ hiển thị trên bài:
+ *  - chữ là ngày đầy đủ: lấy giờ Unix lệch không quá 36 giờ (không có thì dùng chính ngày đó, giữa trưa);
+ *  - chữ là "1y", "3d"...: lấy giờ Unix nằm trong khoảng tuổi tương ứng (không có thì để trống, không đoán);
+ *  - không có chữ nào dùng được: chỉ nhận giờ Unix khi nó xuất hiện nhiều lần và nhiều hơn hẳn các giờ khác.
+ * Không chắc chắn thì trả về '' (ngày đăng quyết định thứ tự bài trong bảng tin nên không được điền sai).
+ */
+export function resolvePostedAt(src, now = Date.now()) {
+  const rawTexts = Array.isArray(src?.texts) ? src.texts : typeof src?.texts === 'string' ? [src.texts] : [];
+  const texts = rawTexts.map((t) => String(t ?? '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length <= 60).slice(0, 8);
+  const cands = (Array.isArray(src?.epochs) ? src.epochs : [])
+    .map((p) => (Array.isArray(p) ? { ms: Number(p[0]) * 1000, n: Number(p[1]) || 1 } : { ms: Number(p) * 1000, n: 1 }))
+    .filter((c) => validMs(c.ms, now))
+    .sort((x, y) => y.n - x.n)
+    .slice(0, 6);
+  let understood = false;
+  for (const t of texts) {
+    const abs = absoluteMs(t, now);
+    if (abs) {
+      understood = true;
+      const hit = cands.find((c) => Math.abs(c.ms - abs) <= 36 * 3600000);
+      return new Date(hit ? hit.ms : abs).toISOString();
+    }
+    const rel = relativeParts(t);
+    if (rel) {
+      understood = true;
+      const unit = MS[rel.key];
+      const hit = cands.find((c) => {
+        const age = now - c.ms;
+        return age >= rel.n * unit - unit * 0.1 && age <= (rel.n + 1) * unit + unit * 0.1;
+      });
+      if (hit) return new Date(hit.ms).toISOString();
     }
   }
-  // Ngày tháng đầy đủ: tiếng Anh (Date.parse), tiếng Việt "3 tháng 12, 2025", tiếng Trung "2025年12月3日".
-  const nowYear = new Date(now).getFullYear();
-  const withYear = (y, mo, d) => {
-    let ms = new Date(y || nowYear, mo - 1, d, 12).getTime();
-    if (!y && ms > now + MS.d) ms = new Date(nowYear - 1, mo - 1, d, 12).getTime();
-    return validMs(ms, now);
-  };
-  let m = low.match(/(\d{1,2})\s*tháng\s*(\d{1,2})(?:\D+((?:19|20)\d{2}))?/);
-  if (m) {
-    const ms = withYear(m[3] ? Number(m[3]) : 0, Number(m[2]), Number(m[1]));
-    return ms ? new Date(ms).toISOString() : '';
-  }
-  m = raw.match(/(?:((?:19|20)\d{2})年)?\s*(\d{1,2})月\s*(\d{1,2})[日号號]/);
-  if (m) {
-    const ms = withYear(m[1] ? Number(m[1]) : 0, Number(m[2]), Number(m[3]));
-    return ms ? new Date(ms).toISOString() : '';
-  }
-  // Date.parse của trình duyệt bỏ qua chữ lạ ("abc 2026" thành ngày 1/1/2026), nên chỉ thử khi có tên tháng tiếng Anh.
-  if (!/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i.test(raw)) return '';
-  const hasYear = /\b(19|20)\d{2}\b/.test(raw);
-  const text = raw.replace(/\s+(at|lúc)\s+.*$/i, '');
-  let ms = Date.parse(hasYear ? text : `${text} ${nowYear}`);
-  if (!hasYear && Number.isFinite(ms) && ms > now + MS.d) ms = Date.parse(`${text} ${nowYear - 1}`);
-  ms = validMs(ms, now);
-  return ms ? new Date(ms).toISOString() : '';
+  if (understood) return '';
+  if (cands.length === 1) return new Date(cands[0].ms).toISOString();
+  if (cands.length > 1 && cands[0].n >= 2 && cands[0].n > cands[1].n) return new Date(cands[0].ms).toISOString();
+  return '';
 }
 
 function validIso(value, now) {
@@ -243,10 +313,10 @@ function validIso(value, now) {
 }
 
 /**
- * Bình luận Facebook, làm sạch và giới hạn độ dài. Nhận cả dạng bookmarklet ({ n, x, t, a }) lẫn dạng đã lưu
+ * Bình luận Facebook, làm sạch và giới hạn độ dài. Nhận cả dạng bookmarklet ({ n, x, t, a, e: giây Unix }) lẫn dạng đã lưu
  * ({ name, text, time, avatar, at }). Trả về luôn đủ 5 khóa: { name, text, time, avatar, at }.
  *  - avatar: chỉ link https (ảnh đại diện, hiển thị tròn, KHÔNG gắn link sang Facebook của người đó).
- *  - at: thời điểm ISO (có sẵn thì giữ, chưa có thì suy ra từ chữ "3d", "5 giờ"...).
+ *  - at: thời điểm ISO (ưu tiên giờ chính xác `e` do Facebook nhúng trong trang, rồi `at` đã lưu, cuối cùng mới ước lượng từ chữ "3d", "5 giờ"...).
  */
 export function cleanComments(list, now = Date.now()) {
   const out = [];
@@ -260,7 +330,7 @@ export function cleanComments(list, now = Date.now()) {
     if (!name && !text) return;
     const rawAvatar = safeImageUrl(String(c.a ?? c.avatar ?? ''));
     const avatar = rawAvatar.length <= 1000 ? rawAvatar : '';
-    const at = validIso(c.at, now) || parseRelativeTime(time, now);
+    const at = epochIso(c.e, now) || validIso(c.at, now) || parseRelativeTime(time, now);
     const item = { name, text, time, avatar, at };
     const size = byteLength(JSON.stringify(item)) + 1;
     if (bytes + size > MAX_COMMENTS_BYTES) return;
@@ -313,7 +383,7 @@ export function parseImportPayload(raw) {
     const isPayload =
       data && typeof data === 'object' && !Array.isArray(data) && ('content' in data || 'images' in data || 'url' in data || 'comments' in data);
     if (isPayload) {
-      const postedAt = Number.isNaN(Date.parse(data.postedAt || '')) ? '' : String(data.postedAt);
+      const postedAt = Number.isNaN(Date.parse(data.postedAt || '')) ? resolvePostedAt({ texts: data.pt, epochs: data.pe }) : String(data.postedAt);
       return {
         ok: true,
         kind: 'json',

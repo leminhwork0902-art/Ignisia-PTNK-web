@@ -17,8 +17,10 @@ import {
   isTemporaryImageUrl,
   isVeryLongText,
   linkifySegments,
+  parseAbsoluteTime,
   parseImportPayload,
   parseRelativeTime,
+  resolvePostedAt,
   videoEmbedUrl,
 } from '../src/lib/socialImport';
 import { commentAgo } from '../src/lib/commentTime';
@@ -49,6 +51,8 @@ test('bookmarklet: có đủ các phần lấy chữ bài, ảnh, bình luận v
   assert.ok(code.includes('inCm('), 'chữ và ảnh nằm trong bình luận bị loại khỏi nội dung bài');
   assert.ok(code.includes('fbcdn'), 'lấy ảnh đại diện người bình luận (chỉ ảnh từ CDN của Facebook)');
   assert.ok(code.includes('a:av'), 'mỗi bình luận trả về thêm link ảnh đại diện');
+  assert.ok(code.includes('created_time') && code.includes('creation_time'), 'đọc giờ Unix Facebook nhúng trong trang (bình luận và bài)');
+  assert.ok(code.includes('pt:ptx()') && code.includes('pe:pts()'), 'trả về chữ thời gian trên bài và giờ Unix của bài');
   assert.ok(!code.includes('[role="dialog"] [role="article"]'), 'không lấy khung bài là khung article đầu tiên (có thể là một bình luận)');
 });
 
@@ -198,6 +202,81 @@ test('commentAgo: nhãn thời gian bình luận theo ngôn ngữ, không hiện
   assert.equal(commentAgo({ at: 'hỏng', time: '2 năm' }, (vi) => vi, NOW), '2 năm');
   assert.equal(commentAgo({}, (vi) => vi, NOW), '');
   assert.equal(commentAgo(null, (vi) => vi, NOW), '');
+});
+
+test('parseAbsoluteTime: chỉ nhận ngày tháng đầy đủ, không đoán kiểu "cách đây"; chỉ có ngày thì lấy giữa trưa', () => {
+  const NOW = Date.parse('2026-12-07T05:00:00Z');
+  const d = (v) => new Date(parseAbsoluteTime(v, NOW));
+  assert.equal(d('23 December 2024').getFullYear(), 2024);
+  assert.equal(d('23 December 2024').getHours(), 12, 'chỉ có ngày: 12:00 giờ máy');
+  assert.equal(d('23 December 2024').getDate(), 23);
+  const withClock = d('December 23, 2024 at 8:30 PM');
+  assert.deepEqual([withClock.getDate(), withClock.getHours(), withClock.getMinutes()], [23, 20, 30], 'có giờ thì giữ giờ');
+  assert.equal(d('23 tháng 12, 2024').getDate(), 23);
+  assert.equal(d('2024年12月23日').getMonth(), 11);
+  ['1y', '3 days ago', 'Yesterday', 'Just now', '', 'abc', '12345 days', '35 comments', '3 shares'].forEach((v) => assert.equal(parseAbsoluteTime(v, NOW), '', v));
+});
+
+test('resolvePostedAt: đối chiếu chữ trên bài với giờ Unix Facebook nhúng; không chắc thì để trống', () => {
+  const NOW = Date.parse('2026-12-07T05:00:00Z');
+  const EP = 1734960611; // 2024-12-23T13:30:11Z
+  const iso = (sec) => new Date(sec * 1000).toISOString();
+  // chữ là ngày đầy đủ + giờ Unix khớp: lấy giờ chính xác
+  assert.equal(resolvePostedAt({ texts: ['23 December 2024'], epochs: [[EP, 3]] }, NOW), iso(EP));
+  // giờ Unix của bài khác (lệch nhiều ngày) bị bỏ qua, dùng ngày hiển thị
+  const other = resolvePostedAt({ texts: ['23 December 2024'], epochs: [[EP + 40 * 86400, 5], [EP, 1]] }, NOW);
+  assert.equal(other, iso(EP), 'chọn giờ Unix khớp ngày, không chọn cái nhiều lần nhất nhưng sai ngày');
+  const textOnly = new Date(resolvePostedAt({ texts: ['23 December 2024'], epochs: [] }, NOW));
+  assert.equal(textOnly.getDate(), 23);
+  const wrong = new Date(resolvePostedAt({ texts: ['23 December 2024'], epochs: [[EP + 90 * 86400, 9]] }, NOW));
+  assert.equal(wrong.getDate(), 23, 'giờ Unix lệch quá xa thì không nhận');
+  assert.equal(wrong.getFullYear(), 2024);
+  // chữ kiểu "1y": chỉ nhận giờ Unix nằm trong khoảng tuổi tương ứng
+  assert.equal(resolvePostedAt({ texts: ['1y'], epochs: [[EP, 3]] }, NOW), iso(EP));
+  assert.equal(resolvePostedAt({ texts: ['3d'], epochs: [[EP, 3]] }, NOW), '', '"3d" mà giờ Unix cách 2 năm: không khớp, để trống');
+  assert.equal(resolvePostedAt({ texts: ['1y'], epochs: [] }, NOW), '', '"1y" không có giờ Unix: không đoán');
+  assert.equal(resolvePostedAt({ texts: ['3d'], epochs: [[Math.floor(NOW / 1000) - 3.5 * 86400, 1]] }, NOW), iso(Math.floor(NOW / 1000) - 3.5 * 86400));
+  // đoạn chữ không phải thời gian ("35 comments") đi trước bị bỏ qua
+  assert.equal(resolvePostedAt({ texts: ['35 comments', '23 December 2024'], epochs: [[EP, 3]] }, NOW), iso(EP));
+  // không có chữ dùng được: chỉ nhận khi chỉ có một giờ, hoặc một giờ trội hẳn
+  assert.equal(resolvePostedAt({ texts: [], epochs: [[EP, 1]] }, NOW), iso(EP));
+  assert.equal(resolvePostedAt({ texts: ['35 comments'], epochs: [[EP, 3], [EP - 86400, 1]] }, NOW), iso(EP));
+  assert.equal(resolvePostedAt({ texts: [], epochs: [[EP, 2], [EP - 86400, 2]] }, NOW), '', 'hai giờ ngang nhau: không chắc');
+  assert.equal(resolvePostedAt({ texts: [], epochs: [[EP, 1], [EP - 86400, 1]] }, NOW), '');
+  // giờ vô lý bị loại (trước 2004 hoặc ở tương lai)
+  assert.equal(resolvePostedAt({ texts: [], epochs: [[1000000000, 5]] }, NOW), '');
+  assert.equal(resolvePostedAt({ texts: [], epochs: [[Math.floor(NOW / 1000) + 30 * 86400, 5]] }, NOW), '');
+  assert.equal(resolvePostedAt({}, NOW), '');
+  assert.equal(resolvePostedAt(null, NOW), '');
+  assert.equal(resolvePostedAt({ texts: 'x'.repeat(500), epochs: 'hỏng' }, NOW), '');
+});
+
+test('cleanComments: giờ Unix chính xác "e" được ưu tiên hơn "at" đã lưu và hơn chữ "1y"', () => {
+  const NOW = Date.parse('2026-12-07T05:00:00Z');
+  const r = cleanComments([
+    { n: 'A', x: 'x', t: '1y', e: 1734961350 },
+    { n: 'B', x: 'x', t: '1y', e: 0 },
+    { n: 'C', x: 'x', t: '1y', e: 12 },
+    { n: 'D', x: 'x', t: '1y', e: 'hỏng' },
+    { n: 'E', x: 'x', t: '', at: '2026-01-02T03:04:05.000Z', e: 1734961350 },
+  ], NOW);
+  assert.equal(r[0].at, '2024-12-23T13:42:30.000Z');
+  assert.equal(r[1].at, new Date(NOW - 365 * 86400000).toISOString(), 'không có giờ Unix: ước lượng từ chữ');
+  assert.equal(r[2].at, new Date(NOW - 365 * 86400000).toISOString(), 'giờ Unix vô lý bị bỏ');
+  assert.equal(r[3].at, new Date(NOW - 365 * 86400000).toISOString());
+  assert.equal(r[4].at, '2024-12-23T13:42:30.000Z');
+});
+
+test('parseImportPayload: ngày đăng lấy từ chữ trên bài + giờ Unix; postedAt có sẵn thì ưu tiên; thiếu thì để trống', () => {
+  const base = { v: 3, url: 'https://www.facebook.com/ignisiaptnk/posts/pfbid1', content: 'Bài', images: [], comments: [] };
+  const a = parseImportPayload(JSON.stringify({ ...base, pt: ['23 December 2024'], pe: [[1734960611, 3]] }));
+  assert.equal(a.postedAt, '2024-12-23T13:30:11.000Z');
+  const b = parseImportPayload(JSON.stringify({ ...base, postedAt: '2026-12-05T10:00:00Z', pt: ['23 December 2024'], pe: [[1734960611, 3]] }));
+  assert.equal(b.postedAt, '2026-12-05T10:00:00Z');
+  assert.equal(parseImportPayload(JSON.stringify(base)).postedAt, '');
+  assert.equal(parseImportPayload(JSON.stringify({ ...base, pt: ['1y'], pe: [] })).postedAt, '');
+  assert.equal(parseImportPayload(JSON.stringify({ ...base, pt: 'rác', pe: 'rác' })).postedAt, '');
+  assert.equal(parseImportPayload('Chữ thường').postedAt, '');
 });
 
 test('commentsCsvRows: STT, người bình luận, thời gian, nội dung', () => {
