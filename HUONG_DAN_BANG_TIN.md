@@ -16,7 +16,7 @@ Facebook chặn máy chủ đọc nội dung bài, nên web **không thể đả
 
 ### Cách A. Bookmarklet (khuyên dùng)
 
-Chỉ cài một lần:
+Chỉ cài một lần (và **cài lại mỗi khi web được cập nhật bookmarklet**, vì dấu trang cũ giữ nguyên mã cũ):
 
 1. Bấm **Thêm từ link** để mở cửa sổ thêm bài. Mục **Lấy đủ chữ và ảnh từ Facebook (khuyên dùng): bookmarklet** đang mở sẵn.
 2. Bấm **Sao chép mã**. Trên trình duyệt, tạo một dấu trang mới (Ctrl+D), đặt tên là `Lấy bài Ignisia`, rồi dán mã vào ô địa chỉ (URL) của dấu trang đó.
@@ -24,8 +24,8 @@ Chỉ cài một lần:
 Mỗi lần dùng:
 
 1. Mở bài Facebook **trên trang riêng của bài** (bấm vào thời gian đăng của bài để mở trang riêng), đợi ảnh tải xong.
-2. Nếu bài dài, tự bấm **Xem thêm** cho hiện hết chữ. Bookmarklet cũng cố tự bấm giúp.
-3. Bấm dấu trang vừa tạo. Hộp thông báo cho biết đã lấy được bao nhiêu ký tự chữ và bao nhiêu ảnh. Nội dung được chép vào bộ nhớ tạm.
+2. Nếu bài dài, tự bấm **Xem thêm** cho hiện hết chữ. Bookmarklet cũng tự bấm giúp.
+3. Bấm dấu trang vừa tạo và **đợi 1 đến 5 giây**: bookmarklet bấm **Xem thêm**, chờ Facebook hiện đủ chữ và ảnh rồi mới đọc. Hộp thông báo cho biết đã lấy được bao nhiêu ký tự chữ và bao nhiêu ảnh. Nội dung được chép vào bộ nhớ tạm.
 4. Quay lại web, bấm vào ô **Dán dữ liệu từ bookmarklet vào đây** và dán (**Ctrl+V**). Chữ, ảnh và đường link tự điền (nếu không tự điền, bấm **Điền dữ liệu**).
 5. Kiểm tra lại, bấm **Lưu bài**.
 
@@ -33,6 +33,8 @@ Lưu ý:
 
 - Ảnh trên Facebook có đường dẫn hết hạn sau một thời gian. Web tự chép ảnh sang Cloudinary khi lưu (có thanh tiến trình). Ảnh nào chép không được sẽ có viền vàng, bạn nên tải ảnh đó về rồi dán lại bằng Ctrl+V.
 - Nếu hộp thông báo báo "Không đọc được nội dung", bạn đang ở trang danh sách chứ chưa ở trang riêng của bài, hoặc Facebook chưa tải xong. Mở lại trang riêng của bài rồi thử lại.
+- Nếu hộp thông báo chỉ báo vài trăm ký tự và 0 ảnh trong khi bài dài hơn, bạn đang dùng dấu trang cũ hoặc Facebook chưa hiện đủ bài. Bấm **Sao chép mã** lại, sửa dấu trang cũ (hoặc tạo dấu trang mới) rồi dán mã mới, cuộn bài cho ảnh hiện ra rồi bấm lại.
+- Khi bấm **Lưu bài** mà web báo không sửa được bài, dòng báo lỗi nói rõ nguyên nhân: hết phiên đăng nhập, chưa nhập mã xác thực 2 bước (TOTP), bài đã bị xóa hoặc tài khoản chưa có trong danh sách Quản trị viên trên máy chủ. Đây là lỗi quyền lưu, không phải lỗi của bookmarklet. Nội dung bạn đã dán vẫn còn nguyên trong cửa sổ.
 - Facebook đổi giao diện thường xuyên, nên đôi khi bookmarklet đọc thiếu. Khi đó dùng Cách B.
 
 ### Cách B. Dán tay (chắc chắn nhất)

@@ -23,16 +23,15 @@ export const MAX_IMPORT_TITLE = 140;
 const BOOKMARKLET_SOURCE = `
 (function(){
 var D=document,L=location,W=window;
-var MORE=/^(xem th\\u00eam|xem them|see more|\\u67e5\\u770b\\u66f4\\u591a|\\u66f4\\u591a)$/i;
+var MORE=/^(\\u2026|\\.\\.\\.)?\\s*(xem th\\u00eam|xem them|see more|\\u67e5\\u770b\\u66f4\\u591a|\\u66f4\\u591a)$/i;
 function tx(e){return String(e&&(e.innerText||e.textContent)||'').replace(/\\u00a0/g,' ').replace(/\\r/g,'').trim();}
 function all(r,s){return [].slice.call(r.querySelectorAll(s));}
 function meta(k){var m=D.querySelector('meta[property="'+k+'"],meta[name="'+k+'"]');return m&&m.content?m.content:'';}
 var root=D.querySelector('[role="dialog"] [role="article"]')||D.querySelector('[role="dialog"]')||D.querySelector('[role="article"]')||D.querySelector('[role="main"]')||D.body;
-var btns=all(root,'[role="button"],div[tabindex="0"],span[tabindex="0"]').filter(function(b){return MORE.test(tx(b));});
-btns.forEach(function(b){try{b.click();}catch(e){}});
-setTimeout(function(){
-var content='';
 var host=L.hostname;
+function more(){var n=0;all(root,'[role="button"],div[tabindex="0"],span[tabindex="0"]').forEach(function(b){if(MORE.test(tx(b))){n++;try{b.click();}catch(e){}}});return n;}
+function read(){
+var content='';
 var m=root.querySelector('[data-ad-rendering-role="story_message"],[data-ad-comet-preview="message"],[data-ad-preview="message"],[data-e2e="browse-video-desc"],[data-e2e="video-desc"]');
 if(m){content=tx(m);}
 if(!content){
@@ -49,7 +48,7 @@ var seen={},imgs=[];
 all(root.tagName==='BODY'?D.body:root,'img').forEach(function(i){
 var s=i.currentSrc||i.src||'';
 if(!/^https:/.test(s)){return;}
-var w=i.naturalWidth||i.width||0;
+var w=i.naturalWidth||i.width||i.clientWidth||0;
 if(w<200){return;}
 if(/emoji|rsrc\\.php|static\\.xx|sticker/.test(s)){return;}
 if(!/fbcdn|scontent|tiktokcdn|muscdn/.test(s)){return;}
@@ -61,7 +60,10 @@ seen[k]=1;
 imgs.push(s);
 });
 if(!imgs.length){var og=meta('og:image');if(og){imgs.push(og);}}
-imgs=imgs.slice(0,${MAX_IMPORT_IMAGES});
+return {c:content,i:imgs.slice(0,${MAX_IMPORT_IMAGES})};
+}
+function done(r){
+var content=r.c,imgs=r.i;
 if(!content&&!imgs.length){
 alert('Khong doc duoc noi dung. Hay mo bai o trang rieng (bam vao gio/ngay dang cua bai de mo bai), cho bai hien du roi bam lai dau trang nay.');
 return;
@@ -71,7 +73,19 @@ var s=JSON.stringify(d);
 var ok=function(){alert('Da lay '+content.length+' ky tu chu va '+imgs.length+' anh. Quay lai trang Ignisia, dan vao o du lieu roi bam Dien du lieu.');};
 var ask=function(){W.prompt('Bam Ctrl+C de sao chep doan nay, roi dan vao trang Ignisia:',s);};
 if(W.navigator.clipboard&&W.navigator.clipboard.writeText){W.navigator.clipboard.writeText(s).then(ok,ask);}else{ask();}
-},btns.length?700:0);
+}
+var step=0,last=-1,calm=0;
+function tick(){
+step++;
+var clicked=more();
+var r=read();
+var size=r.c.length+r.i.length*100000;
+if(size===last&&(!clicked||step>5)){calm++;}else{calm=0;}
+last=size;
+if(calm>=2||step>=14){done(r);return;}
+setTimeout(tick,350);
+}
+tick();
 })();
 `;
 

@@ -4,6 +4,7 @@ import { isCloudinaryConfigured, optimizeCloudinaryUrl, uploadErrorMessage } fro
 import { confirmDialog } from '../lib/dialog';
 import { isMissingSchemaError } from '../lib/profileApi';
 import { supabase } from '../lib/supabaseClient';
+import { diagnoseDeniedWrite } from '../lib/writeDenied';
 import { imageFromPasteEvent, POST_IMAGE_OPTS, rehostImages, uploadManyImages } from '../lib/socialUpload';
 import {
   BOOKMARKLET_CODE,
@@ -61,6 +62,45 @@ function toLocalInput(iso) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+/** Câu báo khi lệnh sửa trả về 0 dòng, theo nguyên nhân do diagnoseDeniedWrite đoán được. */
+export function deniedWriteText(why, tr) {
+  const kind = why && why.kind;
+  const email = why && why.email ? why.email : '';
+  if (kind === 'no_session') {
+    return tr(
+      'Phiên đăng nhập đã hết hạn. Hãy mở web ở thẻ mới, đăng nhập lại rồi quay lại bấm Lưu bài (đừng tải lại thẻ này để khỏi mất nội dung đang sửa).',
+      'Your sign-in has expired. Open the site in a new tab, sign in again, then come back and press Save (do not reload this tab, or you will lose what you typed).',
+      '登录已过期。请在新标签页打开网站并重新登录，然后回到这里点击保存（不要刷新此页，以免丢失已输入的内容）。'
+    );
+  }
+  if (kind === 'needs_aal2') {
+    return tr(
+      'Phiên đăng nhập này chưa nhập mã xác thực 2 bước (TOTP) nên máy chủ chưa cho sửa. Hãy mở web ở thẻ mới, đăng xuất, đăng nhập lại và nhập mã, rồi quay lại bấm Lưu bài.',
+      'This session has not entered the two-step (TOTP) code, so the server will not allow edits. Open the site in a new tab, sign out, sign in again and enter the code, then come back and press Save.',
+      '此登录会话尚未输入两步验证（TOTP）代码，服务器暂不允许编辑。请在新标签页退出并重新登录、输入验证码，然后回到这里点击保存。'
+    );
+  }
+  if (kind === 'row_missing') {
+    return tr(
+      'Bài này không còn trên máy chủ (có thể đã bị xóa ở nơi khác). Hãy tải lại trang để xem danh sách mới nhất.',
+      'This post is no longer on the server (it may have been deleted elsewhere). Reload the page to see the latest list.',
+      '此帖子已不在服务器上（可能已在别处被删除）。请刷新页面查看最新列表。'
+    );
+  }
+  if (kind === 'not_admin') {
+    return tr(
+      `Máy chủ không cho tài khoản ${email || 'này'} sửa bài này: tài khoản chưa có trong danh sách Quản trị viên trên máy chủ (hoặc máy chủ đang yêu cầu xác thực 2 bước TOTP). Hãy đăng nhập đúng tài khoản Quản trị viên.`,
+      `The server does not let ${email || 'this account'} edit this post: the account is not on the server's administrator list (or the server requires two-step TOTP sign-in). Sign in with an administrator account.`,
+      `服务器不允许${email ? ` ${email} ` : '此账号'}编辑此帖子：该账号不在服务器的管理员名单中（或服务器要求两步 TOTP 验证）。请使用管理员账号登录。`
+    );
+  }
+  return tr(
+    'Không sửa được bài này: bài đã bị xóa hoặc tài khoản không có quyền. Hãy tải lại trang rồi thử lại.',
+    'Could not edit this post: it was deleted or your account has no permission. Reload the page and try again.',
+    '无法编辑此帖子：已被删除或账号无权限。请刷新页面后重试。'
+  );
+}
+
 function saveErrorText(dbError, tr) {
   if (dbError?.code === '23514') {
     return tr('Bài chưa hợp lệ (quá dài hoặc quá nhiều ảnh), hoặc chưa chạy supabase/dot-5.sql.', 'The post is not valid (too long or too many images), or supabase/dot-5.sql has not been run.', '帖子无效（过长或图片过多），或尚未运行 supabase/dot-5.sql。');
@@ -102,6 +142,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
   const [showCode, setShowCode] = useState(false);
   const fileRef = useRef(null);
   const aliveRef = useRef(true);
+  const fillSnap = useRef(null); // chữ và số ảnh ngay sau lần "Điền dữ liệu" gần nhất, để xóa thông báo cũ khi người dùng tự sửa
 
   useEffect(() => {
     aliveRef.current = true;
@@ -109,6 +150,15 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
       aliveRef.current = false;
     };
   }, []);
+
+  // Thông báo "Đã điền N ký tự chữ và M ảnh" chỉ đúng ngay lúc điền; người dùng tự dán thêm chữ hoặc ảnh thì bỏ thông báo cũ cho khỏi gây hiểu nhầm.
+  useEffect(() => {
+    const s = fillSnap.current;
+    if (s && (content !== s.content || images.length !== s.images)) {
+      fillSnap.current = null;
+      setMsg('');
+    }
+  }, [content, images]);
 
   const dirty =
     url !== startUrl ||
@@ -338,6 +388,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
     if (!aliveRef.current) return;
     setImages(r.urls);
     tellRehostResult(r);
+    fillSnap.current = { content: p.content || content, images: r.urls.length };
     setBusy('');
   };
 
@@ -399,9 +450,11 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
       const res = await supabase.from('social_posts').update(row).eq('id', initial.dbId).select('id');
       dbError = res.error;
       if (!dbError && (!res.data || res.data.length === 0)) {
+        // 0 dòng: đoán nguyên nhân (hết phiên, chưa nhập mã TOTP, bài đã xóa, hay không phải Quản trị viên) để báo đúng việc cần làm.
+        const why = await diagnoseDeniedWrite(supabase, { table: 'social_posts', id: initial.dbId });
         if (aliveRef.current) {
           setBusy('');
-          setError(tr('Không sửa được bài này: bài đã bị xóa hoặc tài khoản không có quyền. Hãy tải lại trang rồi thử lại.', 'Could not edit this post: it was deleted or your account has no permission. Reload the page and try again.', '无法编辑此帖子：已被删除或账号无权限。请刷新页面后重试。'));
+          setError(deniedWriteText(why, tr));
         }
         return;
       }
