@@ -379,7 +379,7 @@ export default function Navbar({
                 <BrandWordmark size="nav" />
                 <ShieldCheck className="hidden h-4 w-4 shrink-0 text-emerald-500 xl:block" aria-hidden="true" />
               </div>
-              <p className="hidden text-[11px] font-medium text-slate-500 sm:max-[1023px]:block min-[1366px]:block">
+              <p className="hidden text-[11px] font-medium text-slate-500 sm:block min-[1024px]:max-[1279px]:text-[10px]" data-testid="nav-tagline">
                 {t('nav.tagline')}
               </p>
             </div>
