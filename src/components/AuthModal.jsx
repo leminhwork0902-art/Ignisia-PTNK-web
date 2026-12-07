@@ -26,7 +26,7 @@ import { clearOAuthWelcome, markOAuthWelcome } from '../lib/loginWelcome';
 import { goToPath } from '../lib/profileApi';
 import { seasonLogo } from '../lib/season';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
-import { isCaptchaError } from '../lib/turnstile';
+import { isCaptchaError, isTurnstileEnabled } from '../lib/turnstile';
 import { useTr } from '../lib/tr';
 import BrandWordmark from '../lib/brand';
 
@@ -142,6 +142,7 @@ export default function AuthModal({
   const tr = useTr();
   const gap = tr.lang === 'zh' ? '' : ' '; // tiếng Trung không cách chữ
   const captchaRef = useRef(null);
+  const [captchaHost, setCaptchaHost] = useState(null); // chỗ đặt ô xác minh: ngay trên nút gửi của biểu mẫu đang mở
   const getCaptchaToken = () => (captchaRef.current ? captchaRef.current.getToken() : Promise.resolve(null));
   const [mode, setMode] = useState(initialMode);
   const [loading, setLoading] = useState(false);
@@ -625,6 +626,7 @@ export default function AuthModal({
                     Quên mật khẩu
                   </button>
                 </div>
+                {isTurnstileEnabled() && <div ref={setCaptchaHost} />}
                 <button
                   type="submit"
                   disabled={loading}
@@ -795,6 +797,7 @@ export default function AuthModal({
                     />
                   </div>
                 </div>
+                {isTurnstileEnabled() && <div ref={setCaptchaHost} />}
                 <button
                   type="submit"
                   disabled={loading}
@@ -838,6 +841,7 @@ export default function AuthModal({
                     />
                   </div>
                 </div>
+                {isTurnstileEnabled() && <div ref={setCaptchaHost} />}
                 <button
                   type="submit"
                   disabled={loading}
@@ -861,8 +865,8 @@ export default function AuthModal({
               </form>
             )}
 
-            {/* Kiểm tra robot (Cloudflare Turnstile): luôn hiện ô xác minh; Cloudflare tự quyết người thật tự qua hay phải tích. */}
-            <CaptchaSlot ref={captchaRef} action="auth" />
+            {/* Kiểm tra robot (Cloudflare Turnstile): luôn hiện ô xác minh, đặt ngay trên nút gửi của biểu mẫu (captchaHost); các bước khác (nhập mã OTP...) thì hiện tại chỗ này. Cloudflare tự quyết người thật tự qua hay phải tích. */}
+            <CaptchaSlot ref={captchaRef} action="auth" host={captchaHost} />
 
             {/* Hộp thoại Pháp lý & quyền dữ liệu (hiện bằng portal, nằm trên cùng) */}
             {legalTab && (

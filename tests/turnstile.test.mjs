@@ -32,7 +32,9 @@ test('Hộp thoại đăng nhập hiện ô xác minh, cổng mở web giữ d�
   assert.doesNotMatch(gate, /appearance/);
   // Hộp thoại đăng nhập dùng CaptchaSlot mặc định (không tắt visible).
   const auth = read('src/components/AuthModal.jsx');
-  assert.match(auth, /<CaptchaSlot ref=\{captchaRef\} action="auth" \/>/);
+  assert.match(auth, /<CaptchaSlot ref=\{captchaRef\} action="auth" host=\{captchaHost\} \/>/);
+  // Ô xác minh được đặt ngay trên nút gửi của cả ba biểu mẫu (đăng nhập, đăng ký, quên mật khẩu).
+  assert.equal((auth.match(/ref=\{setCaptchaHost\}/g) || []).length, 3);
 });
 
 test('Chữ mới của ô xác minh có đủ ba ngôn ngữ vi, en, zh', () => {

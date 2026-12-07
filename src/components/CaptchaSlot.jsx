@@ -1,4 +1,5 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { isTurnstileEnabled, mountTurnstile } from '../lib/turnstile';
 import { useTr } from '../lib/tr';
 
@@ -8,8 +9,10 @@ import { useTr } from '../lib/tr';
  *   nghi ngờ thì yêu cầu tích. Tắt `visible` thì quay về dạng vô hình (chỉ hiện khi Cloudflare cần bạn tích).
  * - Cha lấy mã bằng ref: await ref.current.getToken(). Mỗi mã chỉ dùng 1 lần nên sau mỗi lần lấy, ô tự xác minh lại.
  * - Cần widget ở chế độ Managed trên Cloudflare; chế độ Invisible không thể hiện ô.
+ * - `host` (phần tử DOM, tuỳ chọn): đặt ô vào chỗ đó (qua portal), ví dụ ngay trên nút gửi của biểu mẫu để người dùng thấy ô
+ *   trước khi bấm. Không có `host` thì hiện tại chỗ đặt của component.
  */
-const CaptchaSlot = forwardRef(function CaptchaSlot({ action = 'auth', visible = true }, ref) {
+const CaptchaSlot = forwardRef(function CaptchaSlot({ action = 'auth', visible = true, host = null }, ref) {
   const tr = useTr();
   const root = useRef(null);
   const holder = useRef(null);
@@ -44,25 +47,34 @@ const CaptchaSlot = forwardRef(function CaptchaSlot({ action = 'auth', visible =
 
   useEffect(() => {
     if (!isTurnstileEnabled() || !holder.current) return undefined;
-    const c = mountTurnstile(holder.current, {
-      action,
-      language: lang,
-      appearance: visible ? 'always' : 'interaction-only',
-      onState: setStatus,
-    });
-    controller.current = c;
+    let c = null;
+    setStatus('loading');
+    // Chờ một nhịp để `host` kịp ổn định (khi mở hộp thoại hoặc đổi biểu mẫu), tránh dựng ô xác minh hai lần.
+    const timer = setTimeout(() => {
+      if (!holder.current) return;
+      c = mountTurnstile(holder.current, {
+        action,
+        language: lang,
+        appearance: visible ? 'always' : 'interaction-only',
+        onState: setStatus,
+      });
+      controller.current = c;
+    }, 0);
     return () => {
-      c.destroy();
-      if (controller.current === c) controller.current = null;
+      clearTimeout(timer);
+      if (c) {
+        c.destroy();
+        if (controller.current === c) controller.current = null;
+      }
     };
-  }, [action, lang, visible]);
+  }, [action, lang, visible, host]);
 
   if (!isTurnstileEnabled()) return null;
 
   const showBox = visible || status === 'interactive' || status === 'failed';
 
-  return (
-    <div ref={root} className={showBox ? 'mt-4' : ''} data-captcha-slot={visible ? 'visible' : 'hidden'}>
+  const node = (
+    <div ref={root} className={showBox && !host ? 'mt-4' : ''} data-captcha-slot={visible ? 'visible' : 'hidden'}>
       {visible && status !== 'failed' && (
         <p className="mb-2 text-center text-xs font-semibold text-slate-500">
           {tr('Xác minh bạn là người thật', 'Verify that you are human', '验证您是真人')}
@@ -98,6 +110,8 @@ const CaptchaSlot = forwardRef(function CaptchaSlot({ action = 'auth', visible =
       )}
     </div>
   );
+
+  return host ? createPortal(node, host) : node;
 });
 
 export default CaptchaSlot;
