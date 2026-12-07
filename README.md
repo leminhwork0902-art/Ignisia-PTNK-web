@@ -98,5 +98,6 @@ Muốn có logo và ảnh chia sẻ riêng cho Tết: đặt ảnh trong `public
 ## Tài liệu kèm theo
 
 - `CLAUDE.md`: quy ước làm việc với code của dự án (màu sắc, ba ngôn ngữ, phân quyền, ảnh, cache PWA, mùa lễ, kiểm thử).
+- `HUONG_DAN_BANG_TIN.md`: cách đăng bài bảng tin CLB, lấy đủ chữ và ảnh từ Facebook (bookmarklet), nhập chiến dịch và workshop ấn phẩm.
 - `ADMIN_TODO.md`: việc chủ dự án phải tự làm (đổi khóa, chạy SQL, kiểm tra).
 - `AUDIT.md`: những gì đã sửa, đã kiểm tra bằng cách nào và chưa kiểm tra được gì.

@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -38,6 +40,7 @@ import { confirmDialog } from '../lib/dialog';
 import { isMissingSchemaError } from '../lib/profileApi';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import { readPostKeyFromSearch } from '../lib/socialShare';
+import { isVeryLongText, linkifySegments, videoEmbedUrl } from '../lib/socialImport';
 import {
   NATIVE_PLATFORM,
   legacyKeyForUrl,
@@ -117,97 +120,188 @@ function Lightbox({ images, start, onClose }) {
   );
 }
 
-function ImageGrid({ images, onOpen }) {
+/* ------------------------------------------------------------------ ảnh trong thẻ bài */
+function PostImage({ src, width, className, onBroken }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <span className="flex h-full min-h-[8rem] w-full flex-col items-center justify-center gap-1 bg-slate-100 p-3 text-center text-[11px] font-semibold text-slate-400">
+        <ImageIcon className="h-5 w-5" aria-hidden="true" />
+        <span>Ảnh không còn tải được</span>
+      </span>
+    );
+  }
+  return (
+    <img
+      src={optimizeCloudinaryUrl(src, `f_auto,q_auto,w_${width}`)}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => {
+        setFailed(true);
+        if (onBroken) onBroken(src);
+      }}
+      className={className}
+    />
+  );
+}
+
+/* Cách xếp ảnh giống Facebook: 1 ảnh lớn, 2 ảnh vuông, 3 ảnh (1 dọc + 2 vuông), 4 ảnh (lưới 2x2), 5 ảnh trở lên (2 trên + 3 dưới, "+N" ở ô cuối). */
+function ImageGrid({ images, onOpen, onBroken }) {
   const list = images.filter(Boolean);
   const n = list.length;
   if (n === 0) return null;
-  const img = (src, idx, cls) => (
+  const cell = (src, idx, cls, width, extra = 0) => (
     <button
       key={`${src}-${idx}`}
       type="button"
-      aria-label="Xem ảnh"
+      aria-label={`Xem ảnh ${idx + 1}/${n}`}
       onClick={() => onOpen(idx)}
       className={`relative block overflow-hidden bg-slate-100 ${cls}`}
     >
-      <img
-        src={optimizeCloudinaryUrl(src, 'f_auto,q_auto,w_700')}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        className="h-full w-full object-cover transition duration-300 hover:scale-[1.02]"
-      />
+      <PostImage src={src} width={width} onBroken={onBroken} className="h-full w-full object-cover transition duration-300 hover:scale-[1.02]" />
+      {extra > 0 && (
+        <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-2xl font-extrabold text-white">+{extra}</span>
+      )}
     </button>
   );
   if (n === 1) {
     return (
       <button type="button" aria-label="Xem ảnh" onClick={() => onOpen(0)} className="block w-full overflow-hidden bg-slate-100">
-        <img
-          src={optimizeCloudinaryUrl(list[0], 'f_auto,q_auto,w_1000')}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="max-h-[32rem] w-full object-cover"
-        />
+        <PostImage src={list[0]} width={1000} onBroken={onBroken} className="max-h-[32rem] w-full object-cover" />
       </button>
     );
   }
-  if (n === 2) {
-    return <div className="grid grid-cols-2 gap-0.5">{list.map((s, i) => img(s, i, 'aspect-square'))}</div>;
-  }
+  if (n === 2) return <div className="grid grid-cols-2 gap-0.5">{list.map((s, i) => cell(s, i, 'aspect-square', 700))}</div>;
   if (n === 3) {
     return (
       <div className="grid grid-cols-2 grid-rows-2 gap-0.5">
-        {img(list[0], 0, 'row-span-2 h-full min-h-[16rem]')}
-        {img(list[1], 1, 'aspect-square')}
-        {img(list[2], 2, 'aspect-square')}
+        {cell(list[0], 0, 'row-span-2 h-full min-h-[16rem]', 700)}
+        {cell(list[1], 1, 'aspect-square', 600)}
+        {cell(list[2], 2, 'aspect-square', 600)}
       </div>
     );
   }
-  const extra = n - 4;
+  if (n === 4) return <div className="grid grid-cols-2 gap-0.5">{list.map((s, i) => cell(s, i, 'aspect-square', 600))}</div>;
+  const extra = n - 5;
   return (
-    <div className="grid grid-cols-2 gap-0.5">
-      {list.slice(0, 4).map((s, i) => (
-        <button
-          key={`${s}-${i}`}
-          type="button"
-          onClick={() => onOpen(i)}
-          className="relative block aspect-square overflow-hidden bg-slate-100"
-        >
-          <img
-            src={optimizeCloudinaryUrl(s, 'f_auto,q_auto,w_600')}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover transition duration-300 hover:scale-[1.02]"
-          />
-          {i === 3 && extra > 0 && (
-            <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-2xl font-extrabold text-white">
-              +{extra}
-            </span>
-          )}
-        </button>
-      ))}
+    <div className="grid gap-0.5">
+      <div className="grid grid-cols-2 gap-0.5">{list.slice(0, 2).map((s, i) => cell(s, i, 'aspect-[4/3]', 700))}</div>
+      <div className="grid grid-cols-3 gap-0.5">
+        {list.slice(2, 5).map((s, i) => cell(s, i + 2, 'aspect-square', 500, i === 2 ? extra : 0))}
+      </div>
     </div>
   );
 }
 
+/* ------------------------------------------------------------------ chữ trong bài: link bấm được, hiện đủ */
+function RichText({ text }) {
+  const parts = useMemo(() => linkifySegments(text), [text]);
+  return parts.map((s, i) => {
+    if (s.type === 'link') {
+      return (
+        <a key={i} href={s.href} target="_blank" rel="noopener noreferrer nofollow ugc" className="break-all font-semibold text-blue-600 hover:underline">
+          {s.value}
+        </a>
+      );
+    }
+    if (s.type === 'tag') {
+      return (
+        <span key={i} className="font-semibold text-brand">
+          {s.value}
+        </span>
+      );
+    }
+    return <React.Fragment key={i}>{s.value}</React.Fragment>;
+  });
+}
+
+/* ------------------------------------------------------------------ video phát ngay trong thẻ (tải khi bấm, để trang không nặng) */
+function VideoBlock({ post, thumb, url, tr }) {
+  const [playing, setPlaying] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const embed = videoEmbedUrl(post.platform, post.url);
+  const isTikTok = post.platform === 'tiktok';
+  const frameCls = isTikTok ? 'mx-auto aspect-[9/16] w-full max-w-sm' : 'aspect-video w-full';
+  if (playing && embed) {
+    return (
+      <div className={`relative overflow-hidden bg-black ${frameCls}`}>
+        <iframe
+          src={embed}
+          title={tr('Video bài đăng', 'Post video', '帖子视频')}
+          className="absolute inset-0 h-full w-full border-0"
+          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen"
+          allowFullScreen
+          loading="lazy"
+          referrerPolicy="origin-when-cross-origin"
+        />
+      </div>
+    );
+  }
+  const poster = thumb && !broken ? (
+    <img
+      src={optimizeCloudinaryUrl(thumb, 'f_auto,q_auto,w_800')}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setBroken(true)}
+      className="h-full w-full object-cover opacity-90"
+    />
+  ) : (
+    <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-950 text-xs font-bold text-white/70">
+      {isTikTok ? 'TikTok' : 'Facebook video'}
+    </span>
+  );
+  const playBadge = (
+    <span className="absolute inset-0 flex items-center justify-center">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-brand shadow-lg">
+        <Play className="ml-0.5 h-6 w-6 fill-brand" />
+      </span>
+    </span>
+  );
+  if (embed) {
+    return (
+      <button
+        type="button"
+        onClick={() => setPlaying(true)}
+        aria-label={tr('Phát video', 'Play video', '播放视频')}
+        className={`relative block overflow-hidden bg-black ${frameCls}`}
+      >
+        {poster}
+        {playBadge}
+      </button>
+    );
+  }
+  return (
+    <a href={url || '#'} target="_blank" rel="noopener noreferrer" aria-label={tr('Xem video', 'Watch video', '观看视频')} className={`relative block overflow-hidden bg-black ${frameCls}`}>
+      {poster}
+      {playBadge}
+    </a>
+  );
+}
+
 /* ------------------------------------------------------------------ thẻ bài đăng */
-function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onDelete, onImport, importing, onApprove, onHide, highlight = false }) {
+const PostCard = memo(function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onDelete, onImport, importing, onApprove, onHide, highlight = false }) {
   const tr = useTr();
   const status = post.status || 'published';
   const [showComments, setShowComments] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [lightbox, setLightbox] = useState(null);
+  const [brokenCount, setBrokenCount] = useState(0);
   const { count: hearts } = useHeart('social_post', post.key);
   const isNative = post.platform === NATIVE_PLATFORM;
   const isVideo = post.platform === 'facebook_video' || post.platform === 'tiktok';
   const text = post.content || '';
-  const long = text.length > 280 || text.split('\n').length > 5;
-  const images = (post.images || []).map(safeImageUrl).filter(Boolean);
+  // Chữ luôn hiện đủ; chỉ bài dài bất thường (hơn ~1500 ký tự) mới thu gọn kèm nút “Xem thêm”.
+  const long = isVeryLongText(text);
+  const images = useMemo(() => (post.images || []).map(safeImageUrl).filter(Boolean), [post.images]);
   const thumb = safeImageUrl(post.thumbnail) || images[0] || '';
   const url = safeHttpUrl(post.url);
   const when = post.postedAt || post.createdAt;
   const empty = !isNative && !text && images.length === 0 && !thumb;
+  const onBroken = useCallback(() => setBrokenCount((c) => c + 1), []);
 
   return (
     <article
@@ -293,6 +387,7 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
               onClick={() => onDelete(post)}
               className="rounded-full bg-red-50 p-1.5 text-red-700 hover:bg-red-100"
               title={tr('Rút bài đang chờ duyệt', 'Withdraw this pending post', '撤回待审核的帖子')}
+              aria-label={tr('Rút bài đang chờ duyệt', 'Withdraw this pending post', '撤回待审核的帖子')}
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -304,6 +399,7 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
                 onClick={() => onEdit(post)}
                 className="rounded-full bg-slate-100 p-1.5 text-slate-600 hover:bg-slate-200"
                 title={tr('Sửa bài', 'Edit', '编辑')}
+                aria-label={tr('Sửa bài', 'Edit', '编辑')}
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -312,6 +408,7 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
                 onClick={() => onDelete(post)}
                 className="rounded-full bg-red-50 p-1.5 text-red-700 hover:bg-red-100"
                 title={tr('Xóa bài', 'Delete', '删除')}
+                aria-label={tr('Xóa bài', 'Delete', '删除')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -335,18 +432,20 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
         <div className="px-4 pb-3">
           {post.title && <h3 className="mb-1 text-sm font-extrabold text-slate-900">{post.title}</h3>}
           {text && (
-            <p
-              className={`whitespace-pre-line break-words text-sm leading-relaxed text-slate-700 ${
-                !expanded && long ? 'line-clamp-5' : ''
-              }`}
-            >
-              {text}
-            </p>
+            <div className={`relative ${!expanded && long ? 'max-h-[30rem] overflow-hidden' : ''}`}>
+              <p className="whitespace-pre-line break-words text-sm leading-relaxed text-slate-700">
+                <RichText text={text} />
+              </p>
+              {!expanded && long && (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent" />
+              )}
+            </div>
           )}
           {long && (
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
               className="mt-1 text-xs font-bold text-slate-500 hover:text-brand"
             >
               {expanded ? tr('Thu gọn', 'See less', '收起') : tr('Xem thêm', 'See more', '展开')}
@@ -355,32 +454,18 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
         </div>
       )}
 
-      {isVideo && thumb ? (
-        <a
-          href={url || '#'}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Xem video"
-          className={`relative block overflow-hidden bg-black ${post.platform === 'tiktok' ? 'mx-auto aspect-[9/14] w-full max-w-sm' : 'aspect-video w-full'}`}
-        >
-          <img
-            src={optimizeCloudinaryUrl(thumb, 'f_auto,q_auto,w_800')}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover opacity-90"
-          />
-          <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-brand shadow-lg">
-              <Play className="ml-0.5 h-6 w-6 fill-brand" />
-            </span>
-          </span>
-        </a>
+      {isVideo ? (
+        <>
+          <VideoBlock post={post} thumb={thumb} url={url} tr={tr} />
+          {images.length > 1 && (
+            <ImageGrid images={images} onOpen={(i) => setLightbox(i)} onBroken={onBroken} />
+          )}
+        </>
       ) : (
-        <ImageGrid images={images.length ? images : thumb ? [thumb] : []} onOpen={(i) => setLightbox(i)} />
+        <ImageGrid images={images.length ? images : thumb ? [thumb] : []} onOpen={(i) => setLightbox(i)} onBroken={onBroken} />
       )}
 
-      {empty && (
+      {empty && !isVideo && (
         <div className="mx-4 mb-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-500">
           <p>
             {tr(
@@ -388,6 +473,30 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
               'The full post lives on the original platform. Tap “View original” to open it.',
               '完整内容在原平台，点击“查看原帖”打开。'
             )}
+          </p>
+          {isAdmin && post.dbId && (
+            <p className="mt-2 font-semibold text-slate-700">
+              {tr('Bài này chưa có chữ và ảnh. ', 'This post has no text or images yet. ', '此帖子还没有文字和图片。')}
+              <button type="button" onClick={() => onEdit(post)} className="font-bold text-brand underline">
+                {tr('Sửa và dán nội dung', 'Edit and paste the content', '编辑并粘贴内容')}
+              </button>
+            </p>
+          )}
+        </div>
+      )}
+
+      {isAdmin && post.dbId && brokenCount > 0 && (
+        <div className="mx-4 mb-3 flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[11px] font-semibold text-amber-900">
+          <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <p>
+            {tr(
+              `${brokenCount} ảnh không còn tải được (link Facebook đã hết hạn). `,
+              `${brokenCount} image(s) no longer load (the Facebook link expired). `,
+              `${brokenCount} 张图片无法加载（Facebook 链接已过期）。`
+            )}
+            <button type="button" onClick={() => onEdit(post)} className="font-bold text-brand underline">
+              {tr('Sửa và thêm lại ảnh', 'Edit and add the images again', '编辑并重新添加图片')}
+            </button>
           </p>
         </div>
       )}
@@ -426,7 +535,7 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
       )}
     </article>
   );
-}
+});
 
 /* ------------------------------------------------------------------ trang chính */
 export default function SocialFeedV2({
@@ -458,19 +567,25 @@ export default function SocialFeedV2({
   const [importingKey, setImportingKey] = useState('');
   const [bulk, setBulk] = useState({ running: false, done: 0, total: 0 });
   const [notice, setNotice] = useState('');
+  // Thông báo ngắn sau khi lưu / xóa / duyệt bài (hiện cho mọi người có quyền, không chỉ quản trị viên).
+  const [banner, setBanner] = useState(null);
   const stopBulk = useRef(false);
+  const loadSeq = useRef(0);
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
       setLoading(false);
       return;
     }
+    loadSeq.current += 1;
+    const seq = loadSeq.current;
     const { data, error } = await supabase
       .from('social_posts')
       .select('*')
       .order('posted_at', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: false })
       .limit(400);
+    if (seq !== loadSeq.current) return; // có lần tải mới hơn đang chạy, bỏ kết quả cũ
     if (error) {
       setDbReady(!isMissingSchemaError(error));
       setRows([]);
@@ -569,6 +684,12 @@ export default function SocialFeedV2({
   }, [focusKey, loading, all, activeTab, visible]);
 
   useEffect(() => {
+    if (!banner || banner.tone === 'error') return undefined;
+    const t = setTimeout(() => setBanner(null), 9000);
+    return () => clearTimeout(t);
+  }, [banner]);
+
+  useEffect(() => {
     if (!flashKey) return undefined;
     const t = setTimeout(() => setFlashKey(''), 3000);
     return () => clearTimeout(t);
@@ -600,16 +721,19 @@ export default function SocialFeedV2({
     []
   );
 
-  const importOne = async (item) => {
-    setImportingKey(item.key);
-    setNotice('');
-    const ok = await insertFromLegacy(item);
-    setImportingKey('');
-    if (!ok) {
-      setNotice(tr('Chưa nhập được bài này. Hãy kiểm tra đã chạy social-v2.sql chưa.', 'Could not import this post. Check that social-v2.sql has been run.', '无法导入此帖子，请确认已运行 social-v2.sql。'));
-    }
-    load();
-  };
+  const importOne = useCallback(
+    async (item) => {
+      setImportingKey(item.key);
+      setNotice('');
+      const ok = await insertFromLegacy(item);
+      setImportingKey('');
+      if (!ok) {
+        setNotice(tr('Chưa nhập được bài này. Hãy kiểm tra đã chạy social-v2.sql chưa.', 'Could not import this post. Check that social-v2.sql has been run.', '无法导入此帖子，请确认已运行 social-v2.sql。'));
+      }
+      load();
+    },
+    [insertFromLegacy, load, tr]
+  );
 
   const importAll = async () => {
     const todo = legacyPosts.slice();
@@ -634,25 +758,81 @@ export default function SocialFeedV2({
     load();
   };
 
-  const remove = async (post) => {
-    const ok = await confirmDialog({
-      title: tr('Xóa bài này?', 'Delete this post?', '删除这篇帖子？'),
-      message: tr('Xóa bài này khỏi web? Bài gốc trên mạng xã hội không bị ảnh hưởng.', 'Remove this post from the site? The original post is not affected.', '从网站删除此帖子？原平台上的帖子不受影响。'),
-      confirmLabel: tr('Xóa', 'Delete', '删除'),
-      tone: 'danger',
-    });
-    if (!ok) return;
-    await supabase.from('social_posts').delete().eq('id', post.dbId);
-    load();
-  };
+  const showBanner = useCallback((tone, text) => setBanner({ tone, text, at: Date.now() }), []);
 
-  const setStatus = async (post, status) => {
-    const { error } = await supabase.from('social_posts').update({ status, updated_at: new Date().toISOString() }).eq('id', post.dbId);
-    if (error) setNotice(tr('Chưa đổi được trạng thái bài. Bạn thử lại nhé.', 'Could not change the post status. Please try again.', '暂时无法更改帖子状态，请重试。'));
-    load();
-  };
-  const approve = (post) => setStatus(post, 'published');
-  const decline = (post) => setStatus(post, 'hidden');
+  const remove = useCallback(
+    async (post) => {
+      const ok = await confirmDialog({
+        title: tr('Xóa bài này?', 'Delete this post?', '删除这篇帖子？'),
+        message: tr('Xóa bài này khỏi web? Bài gốc trên mạng xã hội không bị ảnh hưởng.', 'Remove this post from the site? The original post is not affected.', '从网站删除此帖子？原平台上的帖子不受影响。'),
+        confirmLabel: tr('Xóa', 'Delete', '删除'),
+        tone: 'danger',
+      });
+      if (!ok) return;
+      const { data, error } = await supabase.from('social_posts').delete().eq('id', post.dbId).select('id');
+      if (error || !data || data.length === 0) {
+        showBanner('error', tr('Chưa xóa được bài (bài đã bị xóa trước đó hoặc tài khoản không có quyền). Đã tải lại danh sách.', 'Could not delete the post (it was already deleted or your account has no permission). The list was reloaded.', '无法删除帖子（已被删除或账号无权限）。列表已刷新。'));
+      } else {
+        showBanner('ok', tr('Đã xóa bài.', 'Post deleted.', '帖子已删除。'));
+      }
+      load();
+    },
+    [tr, load, showBanner]
+  );
+
+  const setStatus = useCallback(
+    async (post, status) => {
+      const { data, error } = await supabase
+        .from('social_posts')
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq('id', post.dbId)
+        .select('id');
+      if (error || !data || data.length === 0) {
+        showBanner('error', tr('Chưa đổi được trạng thái bài. Bạn thử lại nhé.', 'Could not change the post status. Please try again.', '暂时无法更改帖子状态，请重试。'));
+      } else {
+        showBanner('ok', status === 'published' ? tr('Đã duyệt, bài đã hiện trên web.', 'Approved, the post is now visible.', '已通过，帖子已在网站显示。') : tr('Đã ẩn bài khỏi web.', 'The post is now hidden.', '帖子已隐藏。'));
+      }
+      load();
+    },
+    [tr, load, showBanner]
+  );
+  const approve = useCallback((post) => setStatus(post, 'published'), [setStatus]);
+  const decline = useCallback((post) => setStatus(post, 'hidden'), [setStatus]);
+  const openEditor = useCallback((p) => setEditor({ open: true, post: p }), []);
+
+  // Sau khi lưu / đăng bài: tải lại danh sách, rồi chuyển đúng mục, cuộn tới và làm nổi bật bài vừa lưu.
+  const handleSaved = useCallback(
+    async (r = {}) => {
+      setEditor({ open: false, post: null });
+      await load();
+      if (r.key) setFocusKey(r.key);
+      if (r.existing) {
+        showBanner('ok', tr('Bài này đã có trên web, đã mở tới bài đó.', 'This post is already on the site, jumped to it.', '该帖子已在网站上，已跳转。'));
+        return;
+      }
+      if (r.pending) {
+        showBanner('ok', tr('Đã gửi bài. Ban điều hành sẽ duyệt trước khi bài hiện công khai. Lúc này chỉ bạn và Ban điều hành thấy bài.', 'Post sent. The Executive Board will review it before it goes public. For now only you and the Board can see it.', '帖子已提交，经执行委员会审核后才会公开。目前只有你和执行委员会可见。'));
+        return;
+      }
+      if (r.empty) {
+        showBanner('warn', tr('Đã lưu, nhưng bài chưa có chữ và ảnh nên chỉ hiện dạng liên kết. Bấm Sửa trên bài để dán thêm nội dung.', 'Saved, but the post has no text or images so it shows as a plain link. Click Edit on it to paste the content.', '已保存，但帖子没有文字和图片，仅显示为链接。点击帖子上的“编辑”补充内容。'));
+        return;
+      }
+      if (r.temporaryImages) {
+        showBanner('warn', tr(`Đã lưu. ${r.temporaryImages} ảnh vẫn là link Facebook nên có thể hết hạn sau vài ngày, hãy mở Sửa và tải ảnh lên lại.`, `Saved. ${r.temporaryImages} image(s) are still Facebook links and may expire in a few days; open Edit and upload them again.`, `已保存。${r.temporaryImages} 张图片仍是 Facebook 链接，几天后可能失效，请打开“编辑”重新上传。`));
+        return;
+      }
+      showBanner(
+        'ok',
+        r.edited
+          ? tr('Đã lưu thay đổi.', 'Changes saved.', '修改已保存。')
+          : r.platform === NATIVE_PLATFORM
+            ? tr('Đã đăng bài.', 'Post published.', '帖子已发布。')
+            : tr('Đã lưu bài mới, bài hiện ở mục tương ứng bên dưới.', 'The new post was saved and is shown in its section below.', '新帖子已保存，显示在下方对应栏目。')
+      );
+    },
+    [load, showBanner, tr]
+  );
 
   const tabBtn = (id, icon, label, count) => (
     <button
@@ -736,6 +916,27 @@ export default function SocialFeedV2({
         </div>
       </div>
 
+      {banner && (
+        <div
+          role={banner.tone === 'error' ? 'alert' : 'status'}
+          className={`mt-4 flex items-start justify-between gap-3 rounded-2xl border p-3.5 text-xs font-semibold ${
+            banner.tone === 'error'
+              ? 'border-red-200 bg-red-50 text-red-800'
+              : banner.tone === 'warn'
+                ? 'border-amber-200 bg-amber-50 text-amber-900'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+          }`}
+        >
+          <span className="flex items-start gap-2">
+            {banner.tone === 'ok' ? <CheckCircle2 className="mt-px h-4 w-4 shrink-0" aria-hidden="true" /> : <AlertTriangle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />}
+            <span>{banner.text}</span>
+          </span>
+          <button type="button" onClick={() => setBanner(null)} aria-label={tr('Đóng thông báo', 'Dismiss', '关闭提示')} className="shrink-0 rounded-full p-0.5 hover:bg-black/5">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       {isAdmin && (legacyPosts.length > 0 || !dbReady || notice || bulk.running) && (
         <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
           {!dbReady && (
@@ -791,7 +992,7 @@ export default function SocialFeedV2({
 
       {(postMode === 'direct' || postMode === 'propose') && activeTab === 'club' && (
         <div className="mt-6">
-          <SocialComposer clubConfig={clubConfig} onPosted={load} focusSignal={composeTick} pendingMode={postMode === 'propose'} />
+          <SocialComposer clubConfig={clubConfig} onPosted={handleSaved} focusSignal={composeTick} pendingMode={postMode === 'propose'} />
         </div>
       )}
 
@@ -809,7 +1010,7 @@ export default function SocialFeedV2({
               clubConfig={clubConfig}
               isAdmin={isAdmin}
               canDeleteOwn={Boolean(post.authorId && me?.id && post.authorId === me.id)}
-              onEdit={(p) => setEditor({ open: true, post: p })}
+              onEdit={openEditor}
               onDelete={remove}
               onApprove={approve}
               onHide={decline}
@@ -858,10 +1059,7 @@ export default function SocialFeedV2({
           initial={editor.post}
           tr={tr}
           onClose={() => setEditor({ open: false, post: null })}
-          onSaved={() => {
-            setEditor({ open: false, post: null });
-            load();
-          }}
+          onSaved={handleSaved}
         />
       )}
     </section>

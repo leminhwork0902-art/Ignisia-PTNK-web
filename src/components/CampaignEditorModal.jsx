@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowDown,
@@ -26,9 +26,12 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { CLUB_CONFIG } from '../data/clubConfig';
-import { optimizeCloudinaryUrl, uploadImageToCloudinary } from '../lib/cloudinary';
+import { optimizeCloudinaryUrl, uploadErrorMessage, uploadImageToCloudinary } from '../lib/cloudinary';
+import { confirmDialog } from '../lib/dialog';
+import { formatMoneyInput, moneyHint, parseMoneyInput } from '../lib/moneyInput';
+import { POST_IMAGE_OPTS } from '../lib/socialUpload';
 import { getDaysLeftFromEndDate, isValidIsoDate } from '../lib/time';
+import { EMPTY_FORM, EMPTY_POST_REPORT, buildCampaignPayload, buildFormFromCampaign, isObj, validateCampaignForm } from '../lib/campaignForm';
 import { useEscapeKey } from '../lib/useEscapeKey';
 import { useTr } from '../lib/tr';
 
@@ -71,46 +74,34 @@ function createEmptyBlock(type) {
   }
 }
 
-const EMPTY_POST_REPORT = {
-  isVerified: false,
-  completedDate: '',
-  summary: '',
-  thankYouLetterUrl: '',
-  thankYouLetterCaption: '',
-  impactStats: [],
-  gallery: [],
-};
-
-const EMPTY_FORM = {
-  itemType: 'project',
-  isCompleted: false,
-  title: '',
-  code: '',
-  category: 'Trẻ em & Giáo dục',
-  location: '',
-  eventAddress: '',
-  eventTime: '',
-  recipientAddress: '',
-  recipientOrg: `Quỹ Thiện nguyện ${CLUB_CONFIG.name}`,
-  registrationUrl: '',
-  goal: '',
-  raised: '0',
-  supporters: '0',
-  daysLeft: '30',
-  endDate: '',
-  eventDate: '',
-  image: CLUB_CONFIG.banner,
-  summary: '',
-  storyTitle: '',
-  storyContent: '',
-  contentBlocks: [],
-  activities: [],
-  expenseBreakdown: [],
-  postReport: EMPTY_POST_REPORT,
-};
+/* Bản nháp trên máy: đóng nhầm cửa sổ / mất mạng / lỗi lưu thì nội dung vẫn còn, lần sau mở lại có thể khôi phục. */
+const DRAFT_PREFIX = 'ignisia:campaign-draft:v1:';
+function readCampaignDraft(key) {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_PREFIX + key);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    return isObj(d?.form) ? d : null;
+  } catch {
+    return null;
+  }
+}
+function writeCampaignDraft(key, form) {
+  try {
+    window.localStorage.setItem(DRAFT_PREFIX + key, JSON.stringify({ form, savedAt: Date.now() }));
+  } catch {
+    /* bộ nhớ đầy hoặc bị chặn: bỏ qua */
+  }
+}
+function clearCampaignDraft(key) {
+  try {
+    window.localStorage.removeItem(DRAFT_PREFIX + key);
+  } catch {
+    /* bỏ qua */
+  }
+}
 
 export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMode = false, onClose, onSave }) {
-  useEscapeKey(onClose);
   const tr = useTr();
   const [form, setForm] = useState(EMPTY_FORM);
   const [editorTab, setEditorTab] = useState('basic'); // 'basic' | 'story' | 'plan' | 'report'
@@ -118,6 +109,21 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
   const [uploadingBlockId, setUploadingBlockId] = useState('');
   const [uploadingReportTarget, setUploadingReportTarget] = useState(''); // 'letter' | 'gallery'
   const [uploadError, setUploadError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [draftOffer, setDraftOffer] = useState(null);
+  const snapshotRef = useRef('');
+  const newIdRef = useRef('');
+  const aliveRef = useRef(true);
+  const draftKey = initialCampaign?.id ? `edit:${initialCampaign.id}` : 'new';
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     setEditorTab('basic');
@@ -125,63 +131,60 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
     setUploadingImage(false);
     setUploadingBlockId('');
     setUploadingReportTarget('');
+    setFieldErrors({});
+    setSubmitError('');
+    setSaving(false);
 
-    if (initialCampaign) {
-      const isMW =
-        initialCampaign.itemType === 'merch_workshop' ||
-        ['Ấn phẩm gây quỹ', 'Workshop', 'Merch & Workshop', 'Ấn phẩm'].includes(
-          initialCampaign.category
-        );
-      const ended = (Number(initialCampaign.daysLeft) || 0) <= 0;
-      const rawReport = initialCampaign.postReport || {};
-      const resolvedStats = Array.isArray(rawReport.impactStats)
-        ? rawReport.impactStats
-        : Array.isArray(rawReport.impactMetrics)
-          ? rawReport.impactMetrics
-          : [];
-      const resolvedGallery = Array.isArray(rawReport.gallery)
-        ? rawReport.gallery
-        : Array.isArray(rawReport.acceptancePhotos)
-          ? rawReport.acceptancePhotos
-          : [];
-
-      setForm({
-        ...EMPTY_FORM,
-        ...initialCampaign,
-        itemType: isMW ? 'merch_workshop' : 'project',
-        isCompleted: ended,
-        recipientOrg:
-          initialCampaign.recipientOrg || `Quỹ Thiện nguyện ${CLUB_CONFIG.name}`,
-        registrationUrl: initialCampaign.registrationUrl || '',
-        goal: String(initialCampaign.goal || ''),
-        raised: String(initialCampaign.raised || '0'),
-        supporters: String(initialCampaign.supporters || '0'),
-        daysLeft: ended ? '0' : String(initialCampaign.daysLeft || '30'),
-        endDate: ended ? '' : initialCampaign.endDate || '',
-        eventDate: isValidIsoDate(initialCampaign.eventDate) ? initialCampaign.eventDate : '',
-        contentBlocks: Array.isArray(initialCampaign.contentBlocks)
-          ? initialCampaign.contentBlocks
-          : [],
-        activities: Array.isArray(initialCampaign.activities)
-          ? initialCampaign.activities
-          : [],
-        expenseBreakdown: Array.isArray(initialCampaign.expenseBreakdown)
-          ? initialCampaign.expenseBreakdown
-          : [],
-        postReport: {
-          ...EMPTY_POST_REPORT,
-          ...rawReport,
-          isVerified: Boolean(rawReport.isVerified ?? rawReport.enabled),
-          thankYouLetterCaption:
-            rawReport.thankYouLetterCaption || rawReport.thankYouNote || '',
-          impactStats: resolvedStats,
-          gallery: resolvedGallery,
-        },
-      });
-    } else {
-      setForm(EMPTY_FORM);
-    }
+    const next = initialCampaign ? buildFormFromCampaign(initialCampaign) : EMPTY_FORM;
+    newIdRef.current = initialCampaign?.id || `camp-${Date.now()}`;
+    snapshotRef.current = JSON.stringify(next);
+    setForm(next);
+    // Có bản nháp chưa lưu từ lần trước và khác với nội dung hiện tại thì hỏi có khôi phục không (không tự ghi đè).
+    const draft = isOpen ? readCampaignDraft(initialCampaign?.id ? `edit:${initialCampaign.id}` : 'new') : null;
+    setDraftOffer(draft && JSON.stringify(draft.form) !== snapshotRef.current ? draft : null);
   }, [initialCampaign, isOpen]);
+
+  // Tự lưu bản nháp sau khi ngừng sửa ~1 giây (chỉ khi có thay đổi so với lúc mở, và không đang chờ người dùng chọn khôi phục).
+  useEffect(() => {
+    if (!isOpen || saving || draftOffer) return undefined;
+    const t = setTimeout(() => {
+      try {
+        if (JSON.stringify(form) !== snapshotRef.current) writeCampaignDraft(draftKey, form);
+      } catch {
+        /* bỏ qua */
+      }
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [form, isOpen, saving, draftOffer, draftKey]);
+
+  const isDirty = () => {
+    try {
+      return JSON.stringify(form) !== snapshotRef.current;
+    } catch {
+      return false;
+    }
+  };
+
+  // Đóng cửa sổ: nếu đang sửa dở thì hỏi lại. Nội dung vẫn được giữ thành bản nháp trên máy này.
+  const requestClose = async () => {
+    if (saving) return;
+    if (isDirty()) {
+      writeCampaignDraft(draftKey, form);
+      const ok = await confirmDialog({
+        title: tr('Đóng mà chưa lưu?', 'Close without saving?', '不保存就关闭？'),
+        message: tr(
+          'Nội dung chưa lưu sẽ được giữ thành bản nháp trên máy này. Lần sau mở lại, bạn có thể khôi phục.',
+          'Unsaved content is kept as a draft on this device. You can restore it next time.',
+          '未保存的内容会作为草稿保留在此设备上，下次打开时可以恢复。'
+        ),
+        confirmLabel: tr('Đóng', 'Close', '关闭'),
+        cancelLabel: tr('Quay lại sửa', 'Keep editing', '继续编辑'),
+      });
+      if (!ok) return;
+    }
+    onClose();
+  };
+  useEscapeKey(requestClose, isOpen);
 
   if (!isOpen) return null;
 
@@ -194,10 +197,10 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
     setUploadError('');
     setUploadingImage(true);
     try {
-      const secureUrl = await uploadImageToCloudinary(file);
+      const secureUrl = await uploadImageToCloudinary(file, POST_IMAGE_OPTS);
       setForm((prev) => ({ ...prev, image: secureUrl }));
     } catch (err) {
-      setUploadError(err.message || 'Không thể tải ảnh lên Cloudinary.');
+      setUploadError(uploadErrorMessage(err, tr));
     } finally {
       setUploadingImage(false);
       e.target.value = '';
@@ -210,10 +213,10 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
     setUploadError('');
     setUploadingBlockId(blockId);
     try {
-      const secureUrl = await uploadImageToCloudinary(file);
+      const secureUrl = await uploadImageToCloudinary(file, POST_IMAGE_OPTS);
       updateBlock(blockId, { url: secureUrl });
     } catch (err) {
-      setUploadError(err.message || 'Không thể tải ảnh minh họa lên Cloudinary.');
+      setUploadError(uploadErrorMessage(err, tr));
     } finally {
       setUploadingBlockId('');
       e.target.value = '';
@@ -354,10 +357,10 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
     setUploadError('');
     setUploadingReportTarget('letter');
     try {
-      const secureUrl = await uploadImageToCloudinary(file);
+      const secureUrl = await uploadImageToCloudinary(file, POST_IMAGE_OPTS);
       updatePostReport({ thankYouLetterUrl: secureUrl, isVerified: true });
     } catch (err) {
-      setUploadError(err.message || 'Không thể tải ảnh Thư cảm ơn lên Cloudinary.');
+      setUploadError(uploadErrorMessage(err, tr));
     } finally {
       setUploadingReportTarget('');
       e.target.value = '';
@@ -369,26 +372,42 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
     if (files.length === 0) return;
     setUploadError('');
     setUploadingReportTarget('gallery');
-    try {
-      const uploadedItems = [];
-      for (const file of files) {
-        const secureUrl = await uploadImageToCloudinary(file);
+    // Ảnh nào lên được thì giữ lại; ảnh lỗi chỉ báo, không làm mất cả lô.
+    const uploadedItems = [];
+    let firstError = null;
+    let failed = 0;
+    for (const file of files) {
+      try {
+        const secureUrl = await uploadImageToCloudinary(file, POST_IMAGE_OPTS);
         uploadedItems.push({
           id: `gal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           url: secureUrl,
           caption: '',
         });
+      } catch (err) {
+        failed += 1;
+        if (!firstError) firstError = err;
       }
-      updatePostReport({
-        gallery: [...(form.postReport.gallery || []), ...uploadedItems],
-        isVerified: true,
-      });
-    } catch (err) {
-      setUploadError(err.message || 'Lỗi tải ảnh nghiệm thu lên Cloudinary.');
-    } finally {
-      setUploadingReportTarget('');
-      e.target.value = '';
     }
+    if (aliveRef.current) {
+      if (uploadedItems.length) {
+        setForm((prev) => ({
+          ...prev,
+          postReport: {
+            ...prev.postReport,
+            gallery: [...(prev.postReport?.gallery || []), ...uploadedItems],
+            isVerified: true,
+          },
+        }));
+      }
+      if (failed) {
+        setUploadError(
+          `${uploadErrorMessage(firstError, tr)} ${tr(`(${failed}/${files.length} ảnh bị lỗi, các ảnh còn lại đã thêm.)`, `(${failed}/${files.length} image(s) failed, the rest were added.)`, `（${failed}/${files.length} 张失败，其余已添加。）`)}`
+        );
+      }
+      setUploadingReportTarget('');
+    }
+    e.target.value = '';
   };
 
   const addManualGalleryUrl = () => {
@@ -416,108 +435,58 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
     updatePostReport({ gallery: next });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.title.trim() || isBusyUploading) return;
-
-    const cleanCode = (form.code || 'IGNISIA')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-zA-Z0-9]/g, '')
-      .toUpperCase();
-
-    const cleanedActivities = form.activities
-      .filter((a) => a.title.trim() || a.desc.trim())
-      .map((a) => ({
-        date: a.date.trim(),
-        title: a.title.trim(),
-        desc: a.desc.trim(),
-      }));
-
-    const cleanedExpenses = form.expenseBreakdown
-      .filter((ex) => ex.label.trim() && Number(ex.amount) > 0)
-      .map((ex) => ({
-        label: ex.label.trim(),
-        amount: Math.max(0, Number(ex.amount) || 0),
-      }));
-
-    const rawRep = form.postReport || EMPTY_POST_REPORT;
-    const cleanedStats = (rawRep.impactStats || [])
-      .filter((st) => st.value.trim() || st.label.trim())
-      .map((st) => ({
-        id: st.id || `stat-${Date.now()}`,
-        value: st.value.trim(),
-        label: st.label.trim(),
-      }));
-
-    const cleanedGallery = (rawRep.gallery || [])
-      .filter((g) => g.url && g.url.trim())
-      .map((g) => ({
-        id: g.id || `gal-${Date.now()}`,
-        url: g.url.trim(),
-        caption: (g.caption || '').trim(),
-      }));
-
-    const hasReportContent =
-      Boolean(rawRep.isVerified) ||
-      Boolean(rawRep.summary?.trim()) ||
-      Boolean(rawRep.thankYouLetterUrl?.trim()) ||
-      cleanedStats.length > 0 ||
-      cleanedGallery.length > 0;
-
-    const cleanedPostReport = hasReportContent
-      ? {
-          enabled: true,
-          isVerified: true,
-          completedDate: (rawRep.completedDate || '').trim(),
-          summary: (rawRep.summary || '').trim(),
-          thankYouLetterUrl: (rawRep.thankYouLetterUrl || '').trim(),
-          thankYouLetterCaption: (rawRep.thankYouLetterCaption || '').trim(),
-          thankYouNote: (rawRep.thankYouLetterCaption || '').trim(),
-          impactStats: cleanedStats,
-          impactMetrics: cleanedStats,
-          gallery: cleanedGallery,
-          acceptancePhotos: cleanedGallery,
-        }
-      : null;
-
-    // Có ngày kết thúc thì số ngày còn lại tính theo giờ Việt Nam. Chiến dịch đã đánh dấu "đã diễn ra" thì bỏ ngày kết thúc.
-    const finalEndDate = !form.isCompleted && isValidIsoDate(form.endDate) ? form.endDate : '';
-    const finalDaysLeft = form.isCompleted
-      ? 0
-      : finalEndDate
-        ? getDaysLeftFromEndDate(finalEndDate)
-        : Math.max(1, Number(form.daysLeft) || 15);
-
-    onSave({
-      id: initialCampaign?.id || `camp-${Date.now()}`,
-      itemType: form.itemType,
-      title: form.title.trim(),
-      code: cleanCode || 'IGNISIA',
-      category: form.category.trim() || 'Cộng đồng',
-      location: form.location.trim() || 'TP. Hồ Chí Minh',
-      eventAddress: form.eventAddress.trim(),
-      eventTime: /^\d{2}:\d{2}$/.test(form.eventTime) ? form.eventTime : '',
-      recipientAddress: form.recipientAddress.trim(),
-      recipientOrg: form.recipientOrg.trim() || `Quỹ Thiện nguyện ${CLUB_CONFIG.name}`,
-      registrationUrl: form.registrationUrl.trim(),
-      goal: Math.max(0, Number(form.goal) || 0),
-      raised: Math.max(0, Number(form.raised) || 0),
-      supporters: Math.max(0, Number(form.supporters) || 0),
-      daysLeft: finalDaysLeft,
-      endDate: finalEndDate,
-      eventDate: form.itemType === 'merch_workshop' && isValidIsoDate(form.eventDate) ? form.eventDate : '',
-      image: form.image.trim() || CLUB_CONFIG.banner,
-      summary: form.summary.trim(),
-      storyTitle: form.storyTitle.trim(),
-      storyContent: form.storyContent.trim(),
-      contentBlocks: form.contentBlocks,
-      activities: cleanedActivities,
-      expenseBreakdown: cleanedExpenses,
-      postReport: cleanedPostReport,
-    });
+    if (saving || isBusyUploading) return;
+    setSubmitError('');
+    const { errors, firstTab } = validateCampaignForm(form);
+    setFieldErrors(errors);
+    if (firstTab) {
+      // Chuyển sang tab có lỗi và nói rõ lỗi gì, thay vì im lặng như trước.
+      setEditorTab(firstTab);
+      const first = Object.values(errors)[0];
+      setSubmitError(tr(first.vi, first.en, first.zh));
+      return;
+    }
+    const payload = buildCampaignPayload(form, { id: newIdRef.current || `camp-${Date.now()}` });
+    setSaving(true);
+    let ok = true;
+    try {
+      ok = await onSave(payload);
+    } catch {
+      ok = false;
+    }
+    if (!aliveRef.current) return;
+    setSaving(false);
+    if (ok === false) {
+      // Không đóng cửa sổ: nội dung còn nguyên để bấm Lưu lại.
+      writeCampaignDraft(draftKey, form);
+      setSubmitError(
+        tr(
+          'Chưa lưu được. Nội dung của bạn vẫn còn trong cửa sổ này (và được giữ thành bản nháp), hãy bấm Lưu lại sau khi kiểm tra mạng.',
+          'Could not save. Your content is still in this window (and kept as a draft); press Save again after checking your connection.',
+          '未能保存。你的内容仍保留在此窗口中（并保存为草稿），检查网络后请再次点击保存。'
+        )
+      );
+      return;
+    }
+    clearCampaignDraft(draftKey);
     onClose();
   };
+
+  const errCls = (key) => (fieldErrors[key] ? 'border-red-400 focus:border-red-500' : 'border-slate-200 focus:border-brand');
+  const fieldError = (key) =>
+    fieldErrors[key] ? (
+      <p role="alert" className="mt-1 text-[11px] font-semibold text-red-600">
+        {tr(fieldErrors[key].vi, fieldErrors[key].en, fieldErrors[key].zh)}
+      </p>
+    ) : null;
+  // Gõ xong ô tiền thì tự định dạng 1.500.000; không hiểu thì giữ nguyên để người dùng sửa.
+  const reformatMoney = (key) =>
+    setForm((prev) => {
+      const n = parseMoneyInput(prev[key]);
+      return n === null ? prev : { ...prev, [key]: formatMoneyInput(n) };
+    });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
@@ -528,9 +497,10 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
         className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-7"
       >
         <button
-          onClick={onClose}
+          type="button"
+          onClick={requestClose}
           className="absolute right-4 top-4 rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-          aria-label="Đóng"
+          aria-label={tr('Đóng', 'Close', '关闭')}
         >
           <X className="h-5 w-5" />
         </button>
@@ -618,7 +588,46 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4 text-sm">
+        <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4 text-sm">
+          {draftOffer && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+              <span>
+                {tr(
+                  'Có bản nháp chưa lưu từ lần sửa trước trên máy này. Khôi phục lại?',
+                  'There is an unsaved draft from your last edit on this device. Restore it?',
+                  '此设备上有上次编辑未保存的草稿。要恢复吗？'
+                )}
+              </span>
+              <span className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm({ ...EMPTY_FORM, ...draftOffer.form, postReport: { ...EMPTY_POST_REPORT, ...(draftOffer.form.postReport || {}) } });
+                    setDraftOffer(null);
+                  }}
+                  className="rounded-full bg-amber-600 px-3 py-1 font-bold text-white hover:bg-amber-700"
+                >
+                  {tr('Khôi phục', 'Restore', '恢复')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearCampaignDraft(draftKey);
+                    setDraftOffer(null);
+                  }}
+                  className="rounded-full border border-amber-400 px-3 py-1 font-bold hover:bg-amber-100"
+                >
+                  {tr('Bỏ nháp', 'Discard', '丢弃')}
+                </button>
+              </span>
+            </div>
+          )}
+          {submitError && (
+            <div role="alert" className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+              <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
+              <p>{submitError}</p>
+            </div>
+          )}
           {/* TAB 1: THÔNG TIN CƠ BẢN */}
           {editorTab === 'basic' && (
             <div className="space-y-4">
@@ -676,20 +685,20 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
                 </label>
                 <input
                   type="text"
-                  required
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   placeholder="VD: Xuân Yêu Thương 2026 / Workshop Làm Nến Thơm..."
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-brand"
+                  aria-invalid={Boolean(fieldErrors.title)}
+                  className={`mt-1 w-full rounded-xl border px-3.5 py-2.5 outline-none ${errCls('title')}`}
                 />
+                {fieldError('title')}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600">Mã cú pháp CK *</label>
+                  <label className="block text-xs font-bold text-slate-600">{tr('Mã cú pháp CK (tự tạo nếu bỏ trống)', 'Transfer code (auto if empty)', '转账备注码（留空则自动生成）')}</label>
                   <input
                     type="text"
-                    required
                     value={form.code}
                     onChange={(e) => setForm({ ...form, code: e.target.value })}
                     placeholder="VD: XUANYT2026"
@@ -774,48 +783,58 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
                   <div className="relative mt-1">
                     <Link2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
                     <input
-                      type="url"
+                      type="text"
+                      inputMode="url"
                       value={form.registrationUrl}
                       onChange={(e) => setForm({ ...form, registrationUrl: e.target.value })}
                       placeholder="https://forms.gle/..."
-                      className="w-full rounded-xl border border-slate-200 py-2 pl-8 pr-3 text-xs outline-none focus:border-brand"
+                      aria-invalid={Boolean(fieldErrors.registrationUrl)}
+                      className={`w-full rounded-xl border py-2 pl-8 pr-3 text-xs outline-none ${errCls('registrationUrl')}`}
                     />
                   </div>
+                  {fieldError('registrationUrl')}
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600">Mục tiêu (VNĐ) *</label>
+                  <label className="block text-xs font-bold text-slate-600">{tr('Mục tiêu (VNĐ)', 'Goal (VND)', '目标（越南盾）')}</label>
                   <input
-                    type="number"
-                    required
-                    min="0"
+                    type="text"
+                    inputMode="numeric"
                     value={form.goal}
                     onChange={(e) => setForm({ ...form, goal: e.target.value })}
-                    placeholder="20000000"
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-brand"
+                    onBlur={() => reformatMoney('goal')}
+                    placeholder="20.000.000"
+                    aria-invalid={Boolean(fieldErrors.goal)}
+                    className={`mt-1 w-full rounded-xl border px-3.5 py-2 outline-none ${errCls('goal')}`}
                   />
+                  {fieldError('goal') || (moneyHint(form.goal) && <p className="mt-1 text-[11px] text-slate-500">= {moneyHint(form.goal)}</p>)}
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-600">Đã nhận (VNĐ)</label>
+                  <label className="block text-xs font-bold text-slate-600">{tr('Đã nhận (VNĐ)', 'Raised (VND)', '已收（越南盾）')}</label>
                   <input
-                    type="number"
-                    min="0"
+                    type="text"
+                    inputMode="numeric"
                     value={form.raised}
                     onChange={(e) => setForm({ ...form, raised: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-brand"
+                    onBlur={() => reformatMoney('raised')}
+                    aria-invalid={Boolean(fieldErrors.raised)}
+                    className={`mt-1 w-full rounded-xl border px-3.5 py-2 outline-none ${errCls('raised')}`}
                   />
+                  {fieldError('raised') || (moneyHint(form.raised) && <p className="mt-1 text-[11px] text-slate-500">= {moneyHint(form.raised)}</p>)}
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-600">Lượt ủng hộ</label>
+                  <label className="block text-xs font-bold text-slate-600">{tr('Lượt ủng hộ', 'Supporters', '支持人数')}</label>
                   <input
-                    type="number"
-                    min="0"
+                    type="text"
+                    inputMode="numeric"
                     value={form.supporters}
                     onChange={(e) => setForm({ ...form, supporters: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-brand"
+                    aria-invalid={Boolean(fieldErrors.supporters)}
+                    className={`mt-1 w-full rounded-xl border px-3.5 py-2 outline-none ${errCls('supporters')}`}
                   />
+                  {fieldError('supporters')}
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600">Số ngày còn lại</label>
@@ -1427,11 +1446,15 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
                           className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-brand sm:col-span-7"
                         />
                         <input
-                          type="number"
-                          min="0"
+                          type="text"
+                          inputMode="numeric"
                           value={item.amount}
                           onChange={(e) => updateExpenseItem(idx, 'amount', e.target.value)}
-                          placeholder="Số tiền (VNĐ)"
+                          onBlur={() => {
+                            const n = parseMoneyInput(item.amount);
+                            if (n !== null) updateExpenseItem(idx, 'amount', formatMoneyInput(n));
+                          }}
+                          placeholder={tr('Số tiền (VNĐ), VD 1.500.000', 'Amount (VND), e.g. 1,500,000', '金额（越南盾），如 1.500.000')}
                           className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold outline-none focus:border-brand sm:col-span-4"
                         />
                         <button
@@ -1748,23 +1771,26 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
             <button
               type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              onClick={requestClose}
+              disabled={saving}
+              className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
-              Hủy
+              {tr('Hủy', 'Cancel', '取消')}
             </button>
             <button
               type="submit"
-              disabled={isBusyUploading}
+              disabled={isBusyUploading || saving}
               className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-brand-hover disabled:opacity-50"
             >
-              <Save className="h-4 w-4" />
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               <span>
-                {isBusyUploading
-                  ? 'Đang chờ tải ảnh...'
-                  : proposeMode
-                    ? tr('Gửi đề xuất', 'Send proposal', '提交提案')
-                    : 'Lưu chiến dịch'}
+                {saving
+                  ? tr('Đang lưu...', 'Saving...', '保存中...')
+                  : isBusyUploading
+                    ? tr('Đang chờ tải ảnh...', 'Waiting for the image upload...', '等待图片上传...')
+                    : proposeMode
+                      ? tr('Gửi đề xuất', 'Send proposal', '提交提案')
+                      : tr('Lưu chiến dịch', 'Save campaign', '保存项目')}
               </span>
             </button>
           </div>

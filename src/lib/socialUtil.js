@@ -94,3 +94,16 @@ export function platformLabel(platform, tr) {
   if (platform === 'facebook_video') return tr('Video Facebook', 'Facebook video', 'Facebook 视频');
   return tr('Bài viết Facebook', 'Facebook post', 'Facebook 帖子');
 }
+
+/** Mã UUID v4 tạo ngay trên trình duyệt, để biết trước khóa bài sau khi lưu (không cần đọc lại từ máy chủ). */
+export function newUuid() {
+  const c = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c && typeof c.getRandomValues === 'function') c.getRandomValues(b);
+  else for (let i = 0; i < 16; i += 1) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0'));
+  return `${h.slice(0, 4).join('')}-${h.slice(4, 6).join('')}-${h.slice(6, 8).join('')}-${h.slice(8, 10).join('')}-${h.slice(10).join('')}`;
+}

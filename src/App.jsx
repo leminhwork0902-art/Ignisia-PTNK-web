@@ -905,15 +905,15 @@ export default function App() {
           setRawCampaigns(
             data.map((row) => ({
               id: row.id,
-              title: row.title,
-              code: row.code,
-              category: row.category,
-              location: row.location,
+              title: String(row.title ?? ''),
+              code: String(row.code ?? ''),
+              category: String(row.category ?? ''),
+              location: String(row.location ?? ''),
               goal: Number(row.goal) || 0,
               raised: Number(row.raised) || 0,
               supporters: Number(row.supporters) || 0,
               daysLeft: Number.isFinite(Number(row.days_left)) ? Number(row.days_left) : 15,
-              image: row.image,
+              image: row.image || '',
               summary: row.summary || '',
               createdAt: row.created_at || '',
             }))
@@ -1143,6 +1143,18 @@ export default function App() {
         ? proposalErrorMessage(err, tr)
         : kind === 'internal'
           ? internalApi.internalErrorMessage(err, tr)
+          : kind === 'keep'
+            ? msg.includes('row-level security') || err?.code === '42501'
+              ? tr(
+                  'Máy chủ từ chối lưu vì tài khoản này chưa có quyền chỉnh sửa. Hãy đăng nhập lại bằng tài khoản quản trị. Nội dung trong cửa sổ vẫn còn nguyên.',
+                  'The server refused to save because this account is not allowed to edit. Sign in with an admin account. What you typed is still in the window.',
+                  '服务器拒绝保存，因为该账号没有编辑权限。请用管理员账号重新登录。窗口中的内容仍然保留。'
+                )
+              : tr(
+                  'Chưa lưu được lên máy chủ, chưa có gì bị thay đổi. Bạn kiểm tra mạng rồi bấm Lưu lại, nội dung trong cửa sổ vẫn còn nguyên.',
+                  'Could not save to the server, nothing was changed. Check your connection and press Save again; what you typed is still in the window.',
+                  '未能保存到服务器，没有任何更改。请检查网络后再次点击保存，窗口中的内容仍然保留。'
+                )
           : msg.includes('row-level security') || err?.code === '42501'
             ? tr(
                 'Máy chủ từ chối lưu vì tài khoản này chưa có quyền chỉnh sửa. Thay đổi chỉ hiện tạm trên máy bạn, tải lại trang sẽ mất.',
@@ -1164,15 +1176,18 @@ export default function App() {
 
   // Lưu theo cấp quyền: Ban điều hành + Dev lưu thẳng, Trưởng/Phó ban (và thành viên với vài loại) gửi đề xuất,
   // người còn lại bị khóa. Quyền thật nằm ở RLS trên máy chủ; đây chỉ là lớp giao diện cho khớp.
-  const runEdit = async (kind, { target = '', summary = '', payload = {}, apply }) => {
+  // Trả về true khi đã lưu / gửi đề xuất xong, false khi lỗi hoặc bị khóa quyền (cửa sổ nhập dựa vào đây để giữ lại nội dung).
+  // failKind = 'keep': dùng cho nơi chỉ cập nhật giao diện SAU khi máy chủ đã nhận (không có thay đổi tạm trên máy).
+  const runEdit = async (kind, { target = '', summary = '', payload = {}, apply, failKind = 'save' }) => {
     const m = editMode(kind);
     if (m === 'direct') {
       try {
         await apply();
+        return true;
       } catch (err) {
-        await failNotice(err);
+        await failNotice(err, failKind);
+        return false;
       }
-      return;
     }
     if (m === 'propose') {
       try {
@@ -1183,12 +1198,14 @@ export default function App() {
           tone: 'success',
         });
         refreshProposalFeed();
+        return true;
       } catch (err) {
         await failNotice(err, 'proposal');
+        return false;
       }
-      return;
     }
     guardEdit(kind);
+    return false;
   };
 
   // Xóa: hỏi xác nhận trước, rồi mới lưu / gửi đề xuất.
@@ -1527,42 +1544,48 @@ export default function App() {
   };
 
   /* ------------------------------------------------ Chiến dịch */
+  // Lưu chiến dịch: máy chủ nhận xong rồi mới cập nhật giao diện, nên lỗi thì không có gì thay đổi nửa vời trên máy.
+  // Thứ tự: (1) phần chi tiết trong club_settings, (2) dòng chính trong bảng campaigns. Lỗi ở bước 1 thì chưa ghi gì;
+  // lỗi ở bước 2 thì phần chi tiết thừa vô hại, bấm Lưu lại sẽ ghi đè cùng một mã nên không bị trùng.
   const applySaveCampaign = async (savedItem) => {
-    setRawCampaigns((prev) => {
-      const exists = prev.some((c) => c.id === savedItem.id);
-      if (exists) {
-        // Giữ nguyên ngày tạo cũ để mục không nhảy vị trí khi chỉnh sửa.
-        return prev.map((c) =>
-          c.id === savedItem.id ? { ...savedItem, createdAt: c.createdAt || savedItem.createdAt } : c
-        );
-      }
-      return [{ ...savedItem, createdAt: savedItem.createdAt || new Date().toISOString() }, ...prev];
-    });
-    const nextDetailsMap = {
-      ...(clubConfig.campaignDetailsById || {}),
-      [savedItem.id]: {
-        itemType: savedItem.itemType || 'project',
-        endDate: savedItem.endDate || '',
-        eventDate: savedItem.eventDate || '',
-        eventTime: savedItem.eventTime || '',
-        eventAddress: savedItem.eventAddress || '',
-        registrationUrl: savedItem.registrationUrl || '',
-        recipientOrg: savedItem.recipientOrg || '',
-        recipientAddress: savedItem.recipientAddress || '',
-        storyTitle: savedItem.storyTitle || '',
-        storyContent: savedItem.storyContent || '',
-        contentBlocks: Array.isArray(savedItem.contentBlocks) ? savedItem.contentBlocks : [],
-        activities: savedItem.activities || [],
-        expenseBreakdown: savedItem.expenseBreakdown || [],
-        postReport: savedItem.postReport || null,
-      },
+    const details = {
+      itemType: savedItem.itemType || 'project',
+      endDate: savedItem.endDate || '',
+      eventDate: savedItem.eventDate || '',
+      eventTime: savedItem.eventTime || '',
+      eventAddress: savedItem.eventAddress || '',
+      registrationUrl: savedItem.registrationUrl || '',
+      recipientOrg: savedItem.recipientOrg || '',
+      recipientAddress: savedItem.recipientAddress || '',
+      storyTitle: savedItem.storyTitle || '',
+      storyContent: savedItem.storyContent || '',
+      contentBlocks: Array.isArray(savedItem.contentBlocks) ? savedItem.contentBlocks : [],
+      activities: Array.isArray(savedItem.activities) ? savedItem.activities : [],
+      expenseBreakdown: Array.isArray(savedItem.expenseBreakdown) ? savedItem.expenseBreakdown : [],
+      postReport: savedItem.postReport || null,
     };
-    const nextConfig = {
-      ...clubConfig,
-      campaignDetailsById: nextDetailsMap,
-    };
-    setClubConfig(nextConfig);
     if (isSupabaseConfigured && supabase) {
+      // Đọc cấu hình mới nhất trên máy chủ rồi chỉ thay phần của chiến dịch này, để không đè lên thay đổi
+      // (thông báo, liên kết mạng xã hội...) mà người khác vừa lưu sau khi trang này được tải.
+      const { data: row, error: readError } = await supabase
+        .from('club_settings')
+        .select('config')
+        .eq('id', 'default')
+        .maybeSingle();
+      if (readError) throw readError;
+      const serverConfig = row?.config && typeof row.config === 'object' && !Array.isArray(row.config) ? row.config : null;
+      const base = serverConfig || extractPublicClubConfig(clubConfig);
+      const serverNext = {
+        ...base,
+        campaignDetailsById: { ...(base.campaignDetailsById || {}), [savedItem.id]: details },
+      };
+      await dbOk(
+        supabase.from('club_settings').upsert({
+          id: 'default',
+          config: serverNext,
+          updated_at: new Date().toISOString(),
+        })
+      );
       await dbOk(
         supabase.from('campaigns').upsert({
           id: savedItem.id,
@@ -1578,14 +1601,21 @@ export default function App() {
           summary: savedItem.summary,
         })
       );
-      await dbOk(
-        supabase.from('club_settings').upsert({
-          id: 'default',
-          config: extractPublicClubConfig(nextConfig),
-          updated_at: new Date().toISOString(),
-        })
-      );
     }
+    setRawCampaigns((prev) => {
+      const exists = prev.some((c) => c.id === savedItem.id);
+      if (exists) {
+        // Giữ nguyên ngày tạo cũ để mục không nhảy vị trí khi chỉnh sửa.
+        return prev.map((c) =>
+          c.id === savedItem.id ? { ...savedItem, createdAt: c.createdAt || savedItem.createdAt } : c
+        );
+      }
+      return [{ ...savedItem, createdAt: savedItem.createdAt || new Date().toISOString() }, ...prev];
+    });
+    setClubConfig((prev) => ({
+      ...prev,
+      campaignDetailsById: { ...(prev.campaignDetailsById || {}), [savedItem.id]: details },
+    }));
   };
 
   const applyDeleteCampaign = async (id) => {
@@ -1605,6 +1635,7 @@ export default function App() {
       summary: summarizeCampaignChange(prev, savedItem, tr),
       payload: { campaign: savedItem },
       apply: () => applySaveCampaign(savedItem),
+      failKind: 'keep',
     });
   };
 

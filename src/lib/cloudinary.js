@@ -175,6 +175,50 @@ export async function uploadImageToCloudinary(file, opts = {}) {
   return data.secure_url;
 }
 
+/** Ảnh đã nằm trên Cloudinary của mình thì không cần tải lại. */
+export function isCloudinaryHosted(url) {
+  return /^https:\/\/res\.cloudinary\.com\//i.test(String(url || ''));
+}
+
+/**
+ * Nhờ Cloudinary tự tải một ảnh từ đường link công khai (ví dụ ảnh Facebook, vốn hết hạn sau vài ngày)
+ * rồi giữ lại bản lưu vĩnh viễn. Dùng cùng upload preset Unsigned như khi chọn tệp, không cần máy chủ riêng.
+ * Ném lỗi có `.code` giống uploadImageToCloudinary (thêm `bad_url`).
+ */
+export async function uploadRemoteImageToCloudinary(imageUrl, opts = {}) {
+  const href = String(imageUrl || '').trim();
+  if (!/^https:\/\//i.test(href)) {
+    throw uploadError('Link ảnh không hợp lệ (cần bắt đầu bằng https://).', 'bad_url');
+  }
+  if (!isCloudinaryConfigured) {
+    throw uploadError('Chưa cấu hình VITE_CLOUDINARY_CLOUD_NAME và VITE_CLOUDINARY_UPLOAD_PRESET.', 'not_configured');
+  }
+  const formData = new FormData();
+  formData.append('file', href);
+  formData.append('upload_preset', UPLOAD_PRESET);
+  formData.append('folder', 'ignisia-ptnk/social');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), opts.timeoutMs || 30000);
+  let response;
+  try {
+    response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUD_NAME)}/image/upload`, {
+      method: 'POST',
+      body: formData,
+      signal: controller.signal,
+    });
+  } catch (e) {
+    const aborted = e?.name === 'AbortError';
+    throw uploadError('Tải ảnh lên Cloudinary thất bại.', aborted ? 'timeout' : 'network', e?.message);
+  } finally {
+    clearTimeout(timer);
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.secure_url) {
+    throw uploadError(data.error?.message || 'Cloudinary không lấy được ảnh từ link này.', 'cloudinary', data.error?.message || `HTTP ${response.status}`);
+  }
+  return data.secure_url;
+}
+
 /**
  * Câu báo lỗi tải ảnh theo đúng nguyên nhân, đủ 3 ngôn ngữ.
  * `tr` là hàm của useTr(): tr(vi, en, zh).

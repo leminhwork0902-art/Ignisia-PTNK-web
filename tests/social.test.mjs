@@ -1,0 +1,444 @@
+// Bảng tin mạng xã hội (đọc dữ liệu bookmarklet, link, ảnh, video), ô nhập tiền và form chiến dịch / workshop.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  BOOKMARKLET_CODE,
+  LONG_TEXT_CHARS,
+  MAX_IMPORT_IMAGES,
+  MAX_IMPORT_TEXT,
+  MAX_IMPORT_TITLE,
+  describeImport,
+  extractImageUrls,
+  isTemporaryImageUrl,
+  isVeryLongText,
+  linkifySegments,
+  parseImportPayload,
+  videoEmbedUrl,
+} from '../src/lib/socialImport';
+import { detectPlatform, newUuid, normalizeSourceUrl, socialPostKey, socialTabForPlatform } from '../src/lib/socialUtil';
+import { rehostImages } from '../src/lib/socialUpload';
+import { MAX_MONEY, formatMoneyInput, moneyHint, parseMoneyInput } from '../src/lib/moneyInput';
+import { EMPTY_FORM, buildCampaignPayload, buildFormFromCampaign, validateCampaignForm } from '../src/lib/campaignForm';
+
+/* ------------------------------------------------------------------ bookmarklet */
+test('bookmarklet: đúng dạng dấu trang (một dòng, ASCII, không %, không //, không backtick) và đúng cú pháp JavaScript', () => {
+  const code = BOOKMARKLET_CODE;
+  assert.ok(code.startsWith('javascript:'));
+  assert.ok(!code.includes('\n'), 'không xuống dòng');
+  assert.ok(!code.includes('%'), 'ký tự % bị trình duyệt giải mã trong địa chỉ javascript:');
+  assert.ok(!code.includes('//'), 'chú thích // sẽ cắt cụt mã khi nằm trên một dòng');
+  assert.ok(!code.includes('`'), 'không dùng template literal');
+  assert.ok(/^[\x20-\x7e]+$/.test(code), 'chỉ ký tự ASCII in được, tránh lỗi mã hóa khi dán');
+  assert.doesNotThrow(() => new Function(code.slice('javascript:'.length)), 'mã phải biên dịch được');
+  assert.ok(code.length < 4000, `mã dài ${code.length} ký tự, dấu trang một số trình duyệt giới hạn ~ 2000-8000`);
+  assert.ok(code.includes(`slice(0,${MAX_IMPORT_IMAGES})`));
+});
+
+/* ------------------------------------------------------------------ đọc dữ liệu bookmarklet */
+test('parseImportPayload: JSON hợp lệ giữ link đầy đủ, cắt độ dài, bỏ ảnh http / trùng / quá 20', () => {
+  const many = Array.from({ length: 30 }, (_, i) => `https://scontent.xx.fbcdn.net/v/t39/${i}.jpg?oh=a&oe=b`);
+  const raw = JSON.stringify({
+    v: 2,
+    url: 'https://www.facebook.com/permalink.php?story_fbid=10&id=20',
+    title: 'T'.repeat(300),
+    content: 'N'.repeat(9000),
+    images: ['http://insecure.example/a.jpg', 'javascript:alert(1)', many[0], many[0], ...many],
+    postedAt: '2026-12-05T10:00:00Z',
+  });
+  const r = parseImportPayload(`  \n${raw}\n `);
+  assert.equal(r.ok, true);
+  assert.equal(r.kind, 'json');
+  assert.equal(r.url, 'https://www.facebook.com/permalink.php?story_fbid=10&id=20', 'giữ nguyên ?story_fbid=...&id=...');
+  assert.equal(r.title.length, MAX_IMPORT_TITLE);
+  assert.equal(r.content.length, MAX_IMPORT_TEXT);
+  assert.equal(r.images.length, MAX_IMPORT_IMAGES);
+  assert.ok(r.images.every((u) => u.startsWith('https://')));
+  assert.equal(new Set(r.images).size, r.images.length, 'không trùng');
+  assert.equal(r.postedAt, '2026-12-05T10:00:00Z');
+});
+
+test('parseImportPayload: dữ liệu bị cắt dở / không phải JSON / chữ thường', () => {
+  assert.deepEqual(parseImportPayload(''), { ok: false, error: 'empty' });
+  assert.deepEqual(parseImportPayload('   \n '), { ok: false, error: 'empty' });
+  assert.equal(parseImportPayload('{"url":"https://facebook.com/x"').error, 'bad_json');
+  assert.equal(parseImportPayload('{hỏng').error, 'bad_json');
+  assert.equal(parseImportPayload('[1,2,3]').error, 'bad_json');
+  assert.equal(parseImportPayload('{"a":1} thêm chữ lạ phía sau').error, 'bad_json');
+  const embedded = parseImportPayload('Dữ liệu của bạn: {"v":2,"content":"Nội dung","images":["https://a.example/1.jpg"]} (hết)');
+  assert.equal(embedded.kind, 'json', 'JSON lẫn trong chữ thừa vẫn đọc được');
+  assert.equal(embedded.content, 'Nội dung');
+  assert.deepEqual(embedded.images, ['https://a.example/1.jpg']);
+  assert.equal(parseImportPayload('Mẫu {x} không phải dữ liệu').kind, 'text', 'ngoặc nhọn trong chữ thường vẫn là chữ');
+  const t = parseImportPayload('Xin chào\r\n\r\n\r\n\r\nCác bạn  ');
+  assert.equal(t.ok, true);
+  assert.equal(t.kind, 'text');
+  assert.equal(t.content, 'Xin chào\n\nCác bạn', 'gộp dòng trống, đổi CRLF');
+  assert.deepEqual(t.images, []);
+  assert.equal(t.url, '');
+});
+
+test('parseImportPayload: trường thiếu hoặc sai kiểu không gây lỗi', () => {
+  const r = parseImportPayload('{"url":123,"content":null,"images":"x","postedAt":"không phải ngày"}');
+  assert.equal(r.ok, true);
+  assert.equal(r.url, '');
+  assert.equal(r.content, '');
+  assert.deepEqual(r.images, []);
+  assert.equal(r.postedAt, '');
+});
+
+test('describeImport: báo đúng còn thiếu chữ hay ảnh', () => {
+  assert.equal(describeImport({ content: '', images: [] }).key, 'none');
+  assert.equal(describeImport({ content: 'a', images: [] }).key, 'no_images');
+  assert.equal(describeImport({ content: '', images: ['https://a/b.jpg'] }).key, 'no_text');
+  const full = describeImport({ content: 'abc', images: ['https://a/b.jpg', 'https://a/c.jpg'] });
+  assert.equal(full.key, 'full');
+  assert.equal(full.chars, 3);
+  assert.equal(full.images, 2);
+});
+
+test('extractImageUrls: lấy link https từ chữ dán, bỏ dấu câu cuối, bỏ link trùng và link http', () => {
+  const out = extractImageUrls('https://a.example/1.jpg, rồi (https://a.example/2.png)\nhttp://khong.an.toan/3.jpg\nhttps://a.example/1.jpg');
+  assert.deepEqual(out, ['https://a.example/1.jpg', 'https://a.example/2.png']);
+  assert.deepEqual(extractImageUrls(''), []);
+  assert.deepEqual(extractImageUrls(null), []);
+});
+
+test('isTemporaryImageUrl: link Facebook / TikTok sẽ hết hạn thì cần lưu lại, Cloudinary thì không', () => {
+  assert.equal(isTemporaryImageUrl('https://scontent.fsgn2-4.fna.fbcdn.net/v/t39/a.jpg?oh=1&oe=2'), true);
+  assert.equal(isTemporaryImageUrl('https://external-sin6-1.xx.fbcdn.net/x.jpg'), true);
+  assert.equal(isTemporaryImageUrl('https://p16-sign-va.tiktokcdn.com/x.jpeg'), true);
+  assert.equal(isTemporaryImageUrl('https://example.com/a.jpg?oe=1&oh=2'), true, 'có chữ ký hết hạn oe + oh');
+  assert.equal(isTemporaryImageUrl('https://example.com/a.jpg'), false);
+  assert.equal(isTemporaryImageUrl('https://res.cloudinary.com/demo/image/upload/a.jpg'), false);
+  assert.equal(isTemporaryImageUrl('http://scontent.fbcdn.net/a.jpg'), false, 'http không dùng được (CSP chỉ cho https)');
+  assert.equal(isTemporaryImageUrl(''), false);
+});
+
+/* ------------------------------------------------------------------ chữ trong bài */
+test('linkifySegments: nối lại đúng chữ gốc, link bấm được, bỏ dấu câu cuối, hashtag tiếng Việt', () => {
+  const text = 'Xem tại https://example.com/a?b=1, nhé (http://x.vn/p). #GópLửa #Ignisia2027\nDòng hai';
+  const segs = linkifySegments(text);
+  assert.equal(segs.map((s) => s.value).join(''), text, 'không mất, không thừa ký tự');
+  const links = segs.filter((s) => s.type === 'link');
+  assert.deepEqual(links.map((l) => l.value), ['https://example.com/a?b=1', 'http://x.vn/p']);
+  assert.deepEqual(links.map((l) => l.href), ['https://example.com/a?b=1', 'http://x.vn/p']);
+  assert.deepEqual(segs.filter((s) => s.type === 'tag').map((s) => s.value), ['#GópLửa', '#Ignisia2027']);
+  assert.deepEqual(linkifySegments(''), []);
+  assert.deepEqual(linkifySegments(null), []);
+});
+
+test('linkifySegments: chữ javascript: / data: không bao giờ thành link', () => {
+  const segs = linkifySegments('javascript:alert(1) data:text/html,x <a href="javascript:x">');
+  assert.ok(segs.every((s) => s.type !== 'link'));
+});
+
+test('isVeryLongText: bài thường hiện đủ, chỉ bài rất dài mới thu gọn', () => {
+  assert.equal(isVeryLongText('a'.repeat(LONG_TEXT_CHARS)), false);
+  assert.equal(isVeryLongText('a'.repeat(LONG_TEXT_CHARS + 1)), true);
+  assert.equal(isVeryLongText(Array.from({ length: 28 }, () => 'x').join('\n')), false);
+  assert.equal(isVeryLongText(Array.from({ length: 29 }, () => 'x').join('\n')), true);
+  assert.equal(isVeryLongText(''), false);
+  assert.equal(isVeryLongText(undefined), false);
+});
+
+/* ------------------------------------------------------------------ video */
+test('videoEmbedUrl: chỉ Facebook / TikTok đã cho phép trong CSP, các trường hợp khác trả rỗng', () => {
+  assert.equal(
+    videoEmbedUrl('tiktok', 'https://www.tiktok.com/@ignisia.ptnk_/video/7301234567890123456'),
+    'https://www.tiktok.com/embed/v2/7301234567890123456'
+  );
+  assert.equal(videoEmbedUrl('tiktok', 'https://vm.tiktok.com/ZMabc/'), '');
+  const fb = 'https://www.facebook.com/watch/?v=123456';
+  assert.equal(videoEmbedUrl('facebook_video', fb), `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(fb)}&show_text=false&t=0`);
+  assert.equal(videoEmbedUrl('facebook_video', 'https://fb.watch/abc/').startsWith('https://www.facebook.com/plugins/video.php?href='), true);
+  assert.equal(videoEmbedUrl('facebook_video', 'https://evil.example/watch/?v=1'), '');
+  assert.equal(videoEmbedUrl('facebook_post', fb), '');
+  assert.equal(videoEmbedUrl('tiktok', 'không phải link'), '');
+  assert.equal(videoEmbedUrl('tiktok', ''), '');
+});
+
+/* ------------------------------------------------------------------ link bài và khóa bài */
+test('normalizeSourceUrl: bỏ rác theo dõi nhưng giữ tham số định danh bài (lỗi cũ: cắt mất ?story_fbid=...)', () => {
+  assert.equal(normalizeSourceUrl('https://www.facebook.com/ignisiaptnk/posts/123?fbclid=abc&utm_source=x'), 'https://facebook.com/ignisiaptnk/posts/123');
+  assert.equal(normalizeSourceUrl('https://m.facebook.com/ignisiaptnk/posts/123/'), 'https://facebook.com/ignisiaptnk/posts/123');
+  assert.equal(normalizeSourceUrl('https://m.facebook.com/story.php?story_fbid=1&id=2&ref=x'), 'https://facebook.com/story.php?story_fbid=1&id=2');
+  assert.equal(normalizeSourceUrl('https://www.facebook.com/watch/?v=999&t=5'), 'https://facebook.com/watch?v=999');
+  assert.equal(normalizeSourceUrl('không phải link'), '');
+});
+
+test('socialPostKey: hai bài permalink.php khác story_fbid ra hai khóa khác nhau, cùng bài khác kiểu link ra cùng khóa', () => {
+  const a = socialPostKey({ source_url: 'https://www.facebook.com/permalink.php?story_fbid=1&id=2' });
+  const b = socialPostKey({ source_url: 'https://www.facebook.com/permalink.php?story_fbid=3&id=2' });
+  const a2 = socialPostKey({ source_url: 'https://m.facebook.com/permalink.php?id=2&story_fbid=1&fbclid=zz' });
+  assert.notEqual(a, b);
+  assert.equal(a, a2);
+  assert.match(a, /^u[0-9a-z]+$/);
+  assert.equal(socialPostKey({ id: 'abc-123' }), 'abc-123');
+  assert.equal(socialPostKey({ source_url: null, id: 'xyz' }), 'xyz', 'bài tự đăng dùng mã dòng');
+});
+
+test('detectPlatform và socialTabForPlatform: bài vừa lưu nhảy đúng mục', () => {
+  assert.equal(detectPlatform('https://www.facebook.com/ignisiaptnk/posts/1'), 'facebook_post');
+  assert.equal(detectPlatform('https://www.facebook.com/watch/?v=1'), 'facebook_video');
+  assert.equal(detectPlatform('https://fb.watch/abc'), 'facebook_video');
+  assert.equal(detectPlatform('https://www.tiktok.com/@a/video/123'), 'tiktok');
+  assert.equal(detectPlatform('https://example.com/x'), null);
+  assert.equal(socialTabForPlatform('native'), 'club');
+  assert.equal(socialTabForPlatform('facebook_video'), 'fb_videos');
+  assert.equal(socialTabForPlatform('tiktok'), 'tiktok');
+  assert.equal(socialTabForPlatform('facebook_post'), 'fb_posts');
+});
+
+test('newUuid: đúng dạng UUID v4 và không trùng', () => {
+  const seen = new Set();
+  for (let i = 0; i < 200; i += 1) {
+    const id = newUuid();
+    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    seen.add(id);
+  }
+  assert.equal(seen.size, 200);
+});
+
+/* ------------------------------------------------------------------ lưu lại ảnh Facebook lên Cloudinary */
+test('rehostImages: chỉ lưu lại ảnh chưa ở Cloudinary, ảnh lỗi giữ link cũ và được đếm, tối đa N ảnh cùng lúc', async () => {
+  const input = [
+    'https://scontent.fbcdn.net/a.jpg?oh=1&oe=2',
+    'https://res.cloudinary.com/demo/image/upload/keep.jpg',
+    'https://scontent.fbcdn.net/b.jpg?oh=1&oe=2',
+    'https://scontent.fbcdn.net/c.jpg?oh=1&oe=2',
+    'https://scontent.fbcdn.net/d.jpg?oh=1&oe=2',
+  ];
+  let running = 0;
+  let peak = 0;
+  const calls = [];
+  const progress = [];
+  const upload = async (u) => {
+    running += 1;
+    peak = Math.max(peak, running);
+    calls.push(u);
+    await new Promise((r) => setTimeout(r, 5));
+    running -= 1;
+    if (u.includes('/c.jpg')) throw Object.assign(new Error('x'), { code: 'cloudinary' });
+    return u.replace('https://scontent.fbcdn.net/', 'https://res.cloudinary.com/demo/image/upload/').replace(/\?.*/, '');
+  };
+  const r = await rehostImages(input, { concurrency: 2, upload, onProgress: (done, total) => progress.push([done, total]) });
+  assert.equal(r.total, 4);
+  assert.equal(r.failed, 1);
+  assert.equal(r.rehosted, 3);
+  assert.equal(r.firstError.code, 'cloudinary');
+  assert.equal(r.urls.length, 5);
+  assert.equal(r.urls[1], input[1], 'ảnh Cloudinary giữ nguyên');
+  assert.equal(r.urls[3], input[3], 'ảnh lỗi giữ link cũ');
+  assert.equal(r.urls[0], 'https://res.cloudinary.com/demo/image/upload/a.jpg');
+  assert.ok(!calls.includes(input[1]), 'không tải lại ảnh đã ở Cloudinary');
+  assert.ok(peak <= 2, `đồng thời tối đa 2, thực tế ${peak}`);
+  assert.deepEqual(progress.map((p) => p[0]).sort(), [1, 2, 3, 4]);
+  assert.deepEqual(await rehostImages([], { upload }), { urls: [], failed: 0, rehosted: 0, total: 0, firstError: null });
+  assert.deepEqual((await rehostImages(null, { upload })).urls, []);
+});
+
+/* ------------------------------------------------------------------ ô nhập tiền */
+test('parseMoneyInput: nhận các kiểu gõ tiền Việt Nam', () => {
+  const ok = (v, n) => assert.equal(parseMoneyInput(v), n, `"${v}"`);
+  ok('1500000', 1500000);
+  ok('1.500.000', 1500000);
+  ok('1,500,000', 1500000);
+  ok('1 500 000', 1500000);
+  ok('1500000đ', 1500000);
+  ok('1.500.000 VNĐ', 1500000);
+  ok('1.500.000 vnd', 1500000);
+  ok('₫1.500.000', 1500000);
+  ok('1.500', 1500);
+  ok('12.500', 12500);
+  ok('500k', 500000);
+  ok('2tr', 2000000);
+  ok('1,5tr', 1500000);
+  ok('1.5tr', 1500000);
+  ok('2 triệu', 2000000);
+  ok('1 tỷ', 1000000000);
+  ok('2.500.000,50', 2500001);
+  ok('0', 0);
+  ok(1500000, 1500000);
+  ok(1234.6, 1235);
+  ok('99999999999999999999', MAX_MONEY);
+});
+
+test('parseMoneyInput: rỗng / không hiểu / âm thì trả null', () => {
+  [null, undefined, '', '   ', 'abc', '-5', '--', '1.2.x', NaN, -1, Infinity, '12ab34'].forEach((v) => {
+    assert.equal(parseMoneyInput(v), null, String(v));
+  });
+});
+
+test('formatMoneyInput / moneyHint: định dạng 1.500.000 kiểu Việt Nam', () => {
+  assert.equal(formatMoneyInput(1500000), '1.500.000');
+  assert.equal(formatMoneyInput(0), '0');
+  assert.equal(formatMoneyInput(999), '999');
+  assert.equal(formatMoneyInput(1234), '1.234');
+  assert.equal(formatMoneyInput(''), '');
+  assert.equal(formatMoneyInput(null), '');
+  assert.equal(formatMoneyInput('abc'), '');
+  assert.equal(moneyHint('1,5tr'), '1.500.000 đ');
+  assert.equal(moneyHint(''), '');
+  assert.equal(moneyHint('abc'), '');
+  assert.equal(parseMoneyInput(formatMoneyInput(123456789)), 123456789, 'định dạng rồi đọc lại ra đúng số');
+});
+
+/* ------------------------------------------------------------------ form chiến dịch / workshop */
+test('buildFormFromCampaign: dữ liệu null / sai kiểu từ cơ sở dữ liệu không làm form lỗi', () => {
+  const f = buildFormFromCampaign({
+    id: 'c1',
+    title: null,
+    code: null,
+    category: null,
+    location: null,
+    image: null,
+    summary: null,
+    goal: null,
+    raised: undefined,
+    supporters: '12',
+    contentBlocks: null,
+    activities: [null, { title: 5 }],
+    expenseBreakdown: [{ label: null, amount: 250000 }],
+    postReport: { impactStats: [{ value: 120, label: null }], gallery: ['https://x.example/y.jpg', null] },
+  });
+  assert.equal(f.title, '');
+  assert.equal(f.location, '');
+  assert.equal(f.category, EMPTY_FORM.category);
+  assert.equal(f.image, EMPTY_FORM.image, 'ảnh null dùng ảnh bìa mặc định');
+  assert.equal(f.goal, '');
+  assert.equal(f.raised, '0');
+  assert.equal(f.supporters, '12');
+  assert.deepEqual(f.contentBlocks, []);
+  assert.deepEqual(f.activities, [{ date: '', title: '5', desc: '' }]);
+  assert.deepEqual(f.expenseBreakdown, [{ label: '', amount: '250.000' }]);
+  assert.deepEqual(f.postReport.impactStats.map((s) => [s.value, s.label]), [['120', '']]);
+  assert.equal(f.postReport.gallery.length, 1);
+  assert.equal(f.postReport.gallery[0].url, 'https://x.example/y.jpg');
+  assert.doesNotThrow(() => buildFormFromCampaign(null));
+  assert.doesNotThrow(() => buildFormFromCampaign(undefined));
+  assert.doesNotThrow(() => buildFormFromCampaign('lạ'));
+});
+
+test('buildFormFromCampaign: nhận diện workshop, đã diễn ra, định dạng tiền', () => {
+  const w = buildFormFromCampaign({ id: 'w', title: 'Workshop nến', category: 'Workshop', daysLeft: 5, goal: 20000000, raised: 1500000 });
+  assert.equal(w.itemType, 'merch_workshop');
+  assert.equal(w.isCompleted, false);
+  assert.equal(w.goal, '20.000.000');
+  assert.equal(w.raised, '1.500.000');
+  assert.equal(w.daysLeft, '5');
+  const ended = buildFormFromCampaign({ id: 'p', title: 'Dự án', daysLeft: 0, endDate: '2026-01-01' });
+  assert.equal(ended.isCompleted, true);
+  assert.equal(ended.endDate, '', 'dự án đã diễn ra thì bỏ ngày kết thúc');
+});
+
+test('validateCampaignForm: thiếu tên báo rõ và chỉ về đúng tab; số tiền, link, cơ cấu chi sai bị báo', () => {
+  const base = { ...EMPTY_FORM, title: 'Xuân yêu thương' };
+  assert.deepEqual(validateCampaignForm(base), { errors: {}, firstTab: '' });
+
+  const noTitle = validateCampaignForm({ ...base, title: '   ' });
+  assert.ok(noTitle.errors.title);
+  assert.equal(noTitle.firstTab, 'basic');
+  assert.ok(noTitle.errors.title.vi && noTitle.errors.title.en && noTitle.errors.title.zh, 'đủ 3 ngôn ngữ');
+
+  assert.ok(validateCampaignForm({ ...base, goal: 'abc' }).errors.goal);
+  assert.ok(validateCampaignForm({ ...base, raised: '12x' }).errors.raised);
+  assert.ok(validateCampaignForm({ ...base, supporters: '-3' }).errors.supporters);
+  assert.deepEqual(validateCampaignForm({ ...base, goal: '', raised: '', supporters: '' }).errors, {}, 'để trống là hợp lệ (= 0)');
+  assert.deepEqual(validateCampaignForm({ ...base, goal: '1,5tr', raised: '1.500.000đ', supporters: '20' }).errors, {});
+
+  assert.ok(validateCampaignForm({ ...base, registrationUrl: 'forms.gle/abc' }).errors.registrationUrl);
+  assert.deepEqual(validateCampaignForm({ ...base, registrationUrl: 'https://forms.gle/abc' }).errors, {});
+  assert.deepEqual(validateCampaignForm({ ...base, registrationUrl: '' }).errors, {});
+
+  const exp = validateCampaignForm({ ...base, expenseBreakdown: [{ label: 'A', amount: '1.000' }, { label: '', amount: '5' }] });
+  assert.equal(exp.errors.expense.tab, 'plan');
+  assert.equal(exp.firstTab, 'plan');
+  assert.ok(exp.errors.expense.vi.includes('dòng 2'));
+  assert.ok(validateCampaignForm({ ...base, expenseBreakdown: [{ label: 'A', amount: 'zzz' }] }).errors.expense);
+  assert.deepEqual(validateCampaignForm({ ...base, expenseBreakdown: [{ label: '', amount: '' }] }).errors, {}, 'dòng trống hoàn toàn bị bỏ qua');
+
+  const both = validateCampaignForm({ ...base, title: '', expenseBreakdown: [{ label: '', amount: '5' }] });
+  assert.equal(both.firstTab, 'basic', 'tab đầu tiên có lỗi được mở trước');
+});
+
+test('buildCampaignPayload: số tiền, mã chuyển khoản, ngày, báo cáo nghiệm thu', () => {
+  const form = {
+    ...EMPTY_FORM,
+    title: '  Xuân Yêu Thương  ',
+    code: 'Xuân Yêu 2027!',
+    goal: '20.000.000',
+    raised: '1,5tr',
+    supporters: '45',
+    daysLeft: '30',
+    eventTime: '09:30',
+    expenseBreakdown: [
+      { label: ' Quà ', amount: '1.500.000' },
+      { label: '', amount: '' },
+      { label: 'Không tiền', amount: '0' },
+    ],
+    activities: [{ date: ' 1/1 ', title: ' Họp ', desc: '' }, { date: '', title: '', desc: '' }],
+  };
+  const p = buildCampaignPayload(form, { id: 'camp-1' });
+  assert.equal(p.id, 'camp-1');
+  assert.equal(p.title, 'Xuân Yêu Thương');
+  assert.equal(p.code, 'XUANYEU2027');
+  assert.equal(p.goal, 20000000);
+  assert.equal(p.raised, 1500000);
+  assert.equal(p.supporters, 45);
+  assert.equal(p.daysLeft, 30);
+  assert.equal(p.eventTime, '09:30');
+  assert.deepEqual(p.expenseBreakdown, [{ label: 'Quà', amount: 1500000 }]);
+  assert.deepEqual(p.activities, [{ date: '1/1', title: 'Họp', desc: '' }]);
+  assert.equal(p.postReport, null, 'không có nội dung nghiệm thu thì không lưu');
+  assert.equal(p.itemType, 'project');
+  assert.equal(p.eventDate, '', 'dự án không có ngày diễn ra');
+  assert.equal(buildCampaignPayload({ ...EMPTY_FORM, title: 'x', code: '' }, { id: 'a' }).code, 'IGNISIA', 'bỏ trống mã thì tự tạo');
+  assert.equal(buildCampaignPayload({ ...EMPTY_FORM, title: 'x', goal: '' }, { id: 'a' }).goal, 0);
+  assert.equal(buildCampaignPayload({ ...EMPTY_FORM, title: 'x', eventTime: 'abc' }, { id: 'a' }).eventTime, '');
+  assert.equal(buildCampaignPayload({ ...EMPTY_FORM, title: 'x', image: '   ' }, { id: 'a' }).image, EMPTY_FORM.image);
+});
+
+test('buildCampaignPayload: workshop có ngày diễn ra, đã diễn ra thì khóa số ngày, báo cáo nghiệm thu được làm sạch', () => {
+  const w = buildCampaignPayload({ ...EMPTY_FORM, title: 'W', itemType: 'merch_workshop', eventDate: '2026-12-20', endDate: '2099-01-01' }, { id: 'w' });
+  assert.equal(w.itemType, 'merch_workshop');
+  assert.equal(w.eventDate, '2026-12-20');
+  assert.equal(w.endDate, '2099-01-01');
+  assert.ok(w.daysLeft > 0);
+
+  const done = buildCampaignPayload({ ...EMPTY_FORM, title: 'D', isCompleted: true, endDate: '2099-01-01', daysLeft: '50' }, { id: 'd' });
+  assert.equal(done.daysLeft, 0);
+  assert.equal(done.endDate, '');
+
+  const withReport = buildCampaignPayload(
+    {
+      ...EMPTY_FORM,
+      title: 'R',
+      postReport: {
+        ...EMPTY_FORM.postReport,
+        summary: '  Đã trao 100 phần quà  ',
+        impactStats: [{ id: '', value: ' 100 ', label: ' phần quà ' }, { id: 's2', value: '', label: '' }],
+        gallery: [{ id: 'g1', url: ' https://a.example/1.jpg ', caption: ' ảnh ' }, { id: 'g2', url: '  ', caption: 'bỏ' }],
+      },
+    },
+    { id: 'r', now: 7 }
+  );
+  assert.equal(withReport.postReport.enabled, true);
+  assert.equal(withReport.postReport.summary, 'Đã trao 100 phần quà');
+  assert.deepEqual(withReport.postReport.impactStats, [{ id: 'stat-7-0', value: '100', label: 'phần quà' }]);
+  assert.deepEqual(withReport.postReport.gallery, [{ id: 'g1', url: 'https://a.example/1.jpg', caption: 'ảnh' }]);
+  assert.deepEqual(withReport.postReport.acceptancePhotos, withReport.postReport.gallery, 'giữ cả khóa cũ acceptancePhotos cho trang chi tiết');
+  assert.deepEqual(withReport.postReport.impactMetrics, withReport.postReport.impactStats);
+});
+
+test('vòng đi vòng lại: mở chiến dịch đã lưu rồi lưu lại không làm đổi số liệu', () => {
+  const saved = {
+    id: 'c9', itemType: 'merch_workshop', title: 'Workshop', code: 'WS2027', category: 'Workshop', location: 'TP. Hồ Chí Minh',
+    goal: 12345000, raised: 2000000, supporters: 17, daysLeft: 9, endDate: '2099-03-01', eventDate: '2026-12-20', eventTime: '08:00',
+    image: 'https://res.cloudinary.com/demo/image/upload/a.jpg', summary: 'Tóm tắt', storyTitle: 'T', storyContent: 'N',
+    expenseBreakdown: [{ label: 'Nến', amount: 750000 }], activities: [{ date: '1/12', title: 'Họp', desc: 'x' }],
+  };
+  const again = buildCampaignPayload(buildFormFromCampaign(saved), { id: saved.id });
+  ['goal', 'raised', 'supporters', 'endDate', 'eventDate', 'eventTime', 'itemType', 'title', 'code', 'image', 'summary', 'expenseBreakdown', 'activities'].forEach((k) => {
+    assert.deepEqual(again[k], saved[k], k);
+  });
+});

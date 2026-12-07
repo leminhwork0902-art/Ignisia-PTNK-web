@@ -1,15 +1,27 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, Plus, X } from 'lucide-react';
-import { optimizeCloudinaryUrl } from '../lib/cloudinary';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Loader2, Plus, X } from 'lucide-react';
+import { isCloudinaryConfigured, optimizeCloudinaryUrl, uploadErrorMessage } from '../lib/cloudinary';
+import { confirmDialog } from '../lib/dialog';
 import { isMissingSchemaError } from '../lib/profileApi';
 import { supabase } from '../lib/supabaseClient';
-import { imageFromPasteEvent, uploadManyImages } from '../lib/socialUpload';
+import { imageFromPasteEvent, POST_IMAGE_OPTS, rehostImages, uploadManyImages } from '../lib/socialUpload';
+import {
+  BOOKMARKLET_CODE,
+  MAX_IMPORT_IMAGES,
+  MAX_IMPORT_TEXT,
+  MAX_IMPORT_TITLE,
+  describeImport,
+  extractImageUrls,
+  isTemporaryImageUrl,
+  parseImportPayload,
+} from '../lib/socialImport';
 import {
   NATIVE_PLATFORM,
   detectPlatform,
+  newUuid,
   normalizeSourceUrl,
   safeHttpUrl,
-  safeImageUrl,
+  socialPostKey,
 } from '../lib/socialUtil';
 
 /* ------------------------------------------------------------------ gọi API đọc bài */
@@ -41,10 +53,6 @@ function extractErrorText(err, tr) {
   return tr('Chưa đọc được bài này tự động.', 'Could not read this post automatically.', '暂时无法自动读取此帖子。');
 }
 
-/* ------------------------------------------------------------------ cửa sổ thêm / sửa bài (quản trị viên) */
-const BOOKMARKLET_CODE =
-  "javascript:(function(){var t=function(s){var m=document.querySelector('meta[property=\"'+s+'\"]');return m?m.content:''};var im=[].slice.call(document.querySelectorAll('meta[property=\"og:image\"]')).map(function(m){return m.content});var d={url:location.href.split('?')[0],title:'',content:t('og:description'),images:im};try{navigator.clipboard.writeText(JSON.stringify(d));alert('Da sao chep. Quay lai trang Ignisia va dan vao o Dan du lieu.')}catch(e){prompt('Sao chep doan nay:',JSON.stringify(d))}})();";
-
 /** Đổi thời điểm ISO sang giá trị cho ô datetime-local (giờ trên máy người dùng, không phải giờ UTC). */
 function toLocalInput(iso) {
   const d = new Date(iso);
@@ -53,53 +61,171 @@ function toLocalInput(iso) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+function saveErrorText(dbError, tr) {
+  if (dbError?.code === '23514') {
+    return tr('Bài chưa hợp lệ (quá dài hoặc quá nhiều ảnh), hoặc chưa chạy supabase/dot-5.sql.', 'The post is not valid (too long or too many images), or supabase/dot-5.sql has not been run.', '帖子无效（过长或图片过多），或尚未运行 supabase/dot-5.sql。');
+  }
+  if (isMissingSchemaError(dbError)) {
+    return tr('Chưa chạy supabase/social-v2.sql nên chưa lưu được bài.', 'Run supabase/social-v2.sql first to save posts.', '请先运行 supabase/social-v2.sql 才能保存。');
+  }
+  if (dbError?.code === '42501' || /row-level security|permission denied/i.test(String(dbError?.message || ''))) {
+    return tr('Tài khoản của bạn chưa có quyền lưu bài này (cần là quản trị viên). Hãy đăng nhập lại.', 'Your account is not allowed to save this post (admin only). Please sign in again.', '你的账号无权保存此帖子（需要管理员）。请重新登录。');
+  }
+  return tr('Chưa lưu được bài, bạn thử lại nhé.', 'Could not save the post, please try again.', '保存失败，请重试。');
+}
+
+/* ------------------------------------------------------------------ cửa sổ thêm / sửa bài (quản trị viên) */
 export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
   // Bài do quản trị viên viết thẳng trên web: không có link gốc, không lấy tự động.
   const isNative = initial?.platform === NATIVE_PLATFORM;
-  const [url, setUrl] = useState(initial?.url || '');
-  const [platform, setPlatform] = useState(initial?.platform || 'facebook_post');
-  const [title, setTitle] = useState(initial?.title || '');
-  const [content, setContent] = useState(initial?.content || '');
-  const [images, setImages] = useState(initial?.images || []);
-  const [postedAt, setPostedAt] = useState(initial?.postedAt ? toLocalInput(initial.postedAt) : '');
+  const startUrl = initial?.url || '';
+  const startPlatform = initial?.platform || 'facebook_post';
+  const startTitle = initial?.title || '';
+  const startContent = initial?.content || '';
+  const startImages = useMemo(() => (Array.isArray(initial?.images) ? initial.images.filter(Boolean) : []), [initial]);
+  const startPostedAt = initial?.postedAt ? toLocalInput(initial.postedAt) : '';
+
+  const [url, setUrl] = useState(startUrl);
+  const [platform, setPlatform] = useState(startPlatform);
+  const [title, setTitle] = useState(startTitle);
+  const [content, setContent] = useState(startContent);
+  const [images, setImages] = useState(startImages);
+  const [postedAt, setPostedAt] = useState(startPostedAt);
   const [busy, setBusy] = useState('');
+  const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [msg, setMsg] = useState('');
+  const [warn, setWarn] = useState('');
   const [error, setError] = useState('');
+  const [duplicateKey, setDuplicateKey] = useState('');
   const [bookmarkText, setBookmarkText] = useState('');
-  const [addUrl, setAddUrl] = useState('');
+  const [linkText, setLinkText] = useState('');
+  const [showCode, setShowCode] = useState(false);
   const fileRef = useRef(null);
+  const aliveRef = useRef(true);
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
+
+  const dirty =
+    url !== startUrl ||
+    title !== startTitle ||
+    content !== startContent ||
+    postedAt !== startPostedAt ||
+    images.length !== startImages.length ||
+    images.some((x, i) => x !== startImages[i]);
+
+  const working = busy !== '';
+
+  // Đóng cửa sổ: nếu đã gõ / dán dở thì hỏi lại, tránh bấm nhầm ra ngoài là mất hết.
+  const requestClose = useCallback(async () => {
+    if (working) return;
+    if (dirty) {
+      const ok = await confirmDialog({
+        title: tr('Đóng mà chưa lưu?', 'Close without saving?', '不保存就关闭？'),
+        message: tr('Nội dung bạn vừa nhập sẽ mất.', 'What you just entered will be lost.', '刚输入的内容将丢失。'),
+        confirmLabel: tr('Đóng', 'Close', '关闭'),
+        cancelLabel: tr('Quay lại', 'Go back', '返回'),
+        tone: 'danger',
+      });
+      if (!ok) return;
+    }
+    onClose();
+  }, [working, dirty, onClose, tr]);
+
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && requestClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [requestClose]);
+
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warnLeave = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnLeave);
+    return () => window.removeEventListener('beforeunload', warnLeave);
+  }, [dirty]);
 
   const onUrlChange = (v) => {
     setUrl(v);
+    setDuplicateKey('');
     const p = detectPlatform(v);
     if (p) setPlatform(p);
   };
 
-  const addFiles = useCallback(
-    async (files) => {
-      if (!files.length) return;
-      setBusy('upload');
-      setError('');
-      const { urls, failed } = await uploadManyImages(files);
-      setImages((prev) => [...prev, ...urls]);
-      if (failed) {
-        setError(
+  /** Lưu lại các ảnh có link tạm (Facebook / TikTok) lên Cloudinary để không bị hết hạn. Trả về danh sách mới + số ảnh chưa lưu được. */
+  const rehost = useCallback(
+    async (list) => {
+      const todo = list.filter(isTemporaryImageUrl);
+      if (!todo.length) return { urls: list, failed: 0, total: 0, firstError: null };
+      if (!isCloudinaryConfigured) {
+        return { urls: list, failed: todo.length, total: todo.length, firstError: { code: 'not_configured' } };
+      }
+      setBusy('rehost');
+      setProgress({ done: 0, total: todo.length });
+      const r = await rehostImages(list, {
+        onProgress: (done, total) => aliveRef.current && setProgress({ done, total }),
+      });
+      if (aliveRef.current) setProgress({ done: 0, total: 0 });
+      return r;
+    },
+    []
+  );
+
+  const tellRehostResult = useCallback(
+    (r) => {
+      if (!r.total) return;
+      if (r.failed) {
+        setWarn(
           tr(
-            `${failed} ảnh chưa tải lên được (kiểm tra cấu hình Cloudinary hoặc dung lượng).`,
-            `${failed} image(s) could not be uploaded (check Cloudinary settings or file size).`,
-            `${failed} 张图片上传失败（请检查 Cloudinary 设置或文件大小）。`
+            `${r.failed}/${r.total} ảnh Facebook chưa lưu lại được nên có thể hết hạn sau vài ngày. Bạn tải ảnh về máy rồi chọn tệp (hoặc Ctrl+V) để giữ lâu.`,
+            `${r.failed}/${r.total} Facebook image(s) could not be saved, so they may stop loading in a few days. Download them and add the files (or Ctrl+V) to keep them.`,
+            `${r.failed}/${r.total} 张 Facebook 图片未能保存，几天后可能失效。请下载图片后添加文件（或 Ctrl+V）长期保存。`
           )
         );
       }
-      setBusy('');
     },
     [tr]
+  );
+
+  const addFiles = useCallback(
+    async (files) => {
+      if (!files.length) return;
+      const room = MAX_IMPORT_IMAGES - images.length;
+      if (room <= 0) {
+        setError(tr(`Tối đa ${MAX_IMPORT_IMAGES} ảnh cho một bài.`, `At most ${MAX_IMPORT_IMAGES} images per post.`, `每篇帖子最多 ${MAX_IMPORT_IMAGES} 张图片。`));
+        return;
+      }
+      setBusy('upload');
+      setError('');
+      setProgress({ done: 0, total: Math.min(files.length, room) });
+      const { urls, failed, firstError } = await uploadManyImages(
+        files.slice(0, room),
+        (done, total) => aliveRef.current && setProgress({ done, total }),
+        POST_IMAGE_OPTS
+      );
+      if (!aliveRef.current) return;
+      setImages((prev) => [...prev, ...urls].slice(0, MAX_IMPORT_IMAGES));
+      if (failed) {
+        setError(
+          firstError
+            ? uploadErrorMessage(firstError, tr)
+            : tr(`${failed} ảnh chưa tải lên được.`, `${failed} image(s) could not be uploaded.`, `${failed} 张图片上传失败。`)
+        );
+      }
+      if (files.length > room) {
+        setWarn(tr(`Chỉ nhận thêm ${room} ảnh (tối đa ${MAX_IMPORT_IMAGES}).`, `Only ${room} more image(s) were accepted (max ${MAX_IMPORT_IMAGES}).`, `只接收了 ${room} 张（最多 ${MAX_IMPORT_IMAGES} 张）。`));
+      }
+      setProgress({ done: 0, total: 0 });
+      setBusy('');
+    },
+    [images.length, tr]
   );
 
   const onPaste = (e) => {
@@ -110,9 +236,24 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
     }
   };
 
+  /** Thêm ảnh theo link, rồi tự lưu lên Cloudinary nếu là link Facebook / TikTok. */
+  const addImageLinks = async (list) => {
+    if (!list.length) return;
+    setError('');
+    setWarn('');
+    const merged = [...new Set([...images, ...list])].slice(0, MAX_IMPORT_IMAGES);
+    setImages(merged);
+    const r = await rehost(merged);
+    if (!aliveRef.current) return;
+    setImages(r.urls);
+    tellRehostResult(r);
+    setBusy('');
+  };
+
   const autoFill = async () => {
     setError('');
     setMsg('');
+    setWarn('');
     if (!safeHttpUrl(url)) {
       setError(tr('Dán link bài Facebook hoặc TikTok trước đã.', 'Paste a Facebook or TikTok link first.', '请先粘贴 Facebook 或 TikTok 链接。'));
       return;
@@ -121,28 +262,26 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
     try {
       const r = await callExtract(url);
       if (r.platform) setPlatform(r.platform);
-      if (r.content && !content) setContent(r.content);
-      if (r.title && !title) setTitle(r.title);
-      if (r.postedAt && !postedAt) {
-        setPostedAt(toLocalInput(r.postedAt));
-      }
+      if (r.content && !content) setContent(String(r.content).slice(0, MAX_IMPORT_TEXT));
+      if (r.title && !title) setTitle(String(r.title).slice(0, MAX_IMPORT_TITLE));
+      if (r.postedAt && !postedAt) setPostedAt(toLocalInput(r.postedAt));
       if (Array.isArray(r.images) && r.images.length) {
-        setImages((prev) => [...new Set([...prev, ...r.images])]);
+        setImages((prev) => [...new Set([...prev, ...r.images])].slice(0, MAX_IMPORT_IMAGES));
       }
       if (r.partial) {
-        setError(
+        setWarn(
           tr(
-            'Facebook không cho đọc tự động bài này. Bạn dán nội dung vào ô bên dưới và dán ảnh bằng Ctrl+V (hoặc dùng bookmarklet).',
-            'Facebook blocked automatic reading of this post. Paste the text below and images with Ctrl+V (or use the bookmarklet).',
-            'Facebook 阻止了自动读取。请在下方粘贴文字，并用 Ctrl+V 粘贴图片（或使用书签脚本）。'
+            'Facebook không cho máy chủ đọc bài này (chỉ lấy được một phần). Hãy dùng bookmarklet ở bên dưới: mở bài trên Facebook, bấm dấu trang, rồi dán vào đây để lấy đủ chữ và ảnh.',
+            'Facebook did not let the server read this post (only part was found). Use the bookmarklet below: open the post on Facebook, click the bookmark and paste here to get the full text and images.',
+            'Facebook 不允许服务器读取此帖子（仅获取到一部分）。请使用下方书签脚本：在 Facebook 打开帖子，点击书签，然后粘贴到这里即可获得完整文字和图片。'
           )
         );
       } else {
         setMsg(
           tr(
-            r.reuploaded ? 'Đã lấy nội dung và lưu ảnh lên Cloudinary.' : 'Đã lấy nội dung (ảnh chưa lưu lên Cloudinary, hãy kiểm tra cấu hình).',
-            r.reuploaded ? 'Content fetched and images saved to Cloudinary.' : 'Content fetched (images were not saved to Cloudinary, check settings).',
-            r.reuploaded ? '已获取内容，图片已保存到 Cloudinary。' : '已获取内容（图片未保存到 Cloudinary，请检查设置）。'
+            r.reuploaded ? 'Đã lấy nội dung và lưu ảnh lên Cloudinary.' : 'Đã lấy nội dung (ảnh chưa lưu lên Cloudinary).',
+            r.reuploaded ? 'Content fetched and images saved to Cloudinary.' : 'Content fetched (images not yet saved to Cloudinary).',
+            r.reuploaded ? '已获取内容，图片已保存到 Cloudinary。' : '已获取内容（图片尚未保存到 Cloudinary）。'
           )
         );
       }
@@ -153,26 +292,70 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
     }
   };
 
-  const applyBookmarklet = () => {
+  /** Điền dữ liệu từ bookmarklet (hoặc từ chữ người dùng tự sao chép), rồi tự lưu ảnh lên Cloudinary. */
+  const applyBookmarklet = async (rawText) => {
     setError('');
-    try {
-      const d = JSON.parse(bookmarkText);
-      if (d.url) onUrlChange(String(d.url));
-      if (d.content) setContent(String(d.content));
-      if (d.title) setTitle(String(d.title));
-      if (Array.isArray(d.images)) {
-        setImages((prev) => [...new Set([...prev, ...d.images.map(safeImageUrl).filter(Boolean)])]);
+    setMsg('');
+    setWarn('');
+    const p = parseImportPayload(rawText ?? bookmarkText);
+    if (!p.ok) {
+      setError(
+        p.error === 'bad_json'
+          ? tr('Dữ liệu dán vào bị thiếu hoặc bị cắt giữa chừng. Hãy bấm lại dấu trang trên Facebook rồi dán lại toàn bộ.', 'The pasted data is incomplete. Click the bookmark on Facebook again and paste the whole thing.', '粘贴的数据不完整。请在 Facebook 上重新点击书签并粘贴全部内容。')
+          : tr('Chưa có dữ liệu để điền.', 'There is nothing to fill in yet.', '还没有可填入的数据。')
+      );
+      return;
+    }
+    if (p.url) {
+      const plat = detectPlatform(p.url);
+      if (plat) {
+        setUrl(p.url);
+        setPlatform(plat);
+        setDuplicateKey('');
+      } else {
+        setWarn(tr('Link trong dữ liệu không phải Facebook hoặc TikTok nên không được dùng.', 'The link in the data is not Facebook or TikTok, so it was ignored.', '数据中的链接不是 Facebook 或 TikTok，已忽略。'));
       }
-      setBookmarkText('');
-      setMsg(tr('Đã điền từ bookmarklet. Ảnh Facebook hết hạn sớm, nên tải lại ảnh bằng Ctrl+V nếu cần giữ lâu.', 'Filled from the bookmarklet. Facebook image links expire, re-add images with Ctrl+V to keep them.', '已从书签脚本填入。Facebook 图片链接会过期，如需长期保存请用 Ctrl+V 重新添加。'));
+    }
+    if (p.title && !title) setTitle(p.title);
+    if (p.content) setContent(p.content);
+    if (p.postedAt && !postedAt) setPostedAt(toLocalInput(p.postedAt));
+    setBookmarkText('');
+    const merged = [...new Set([...images, ...p.images])].slice(0, MAX_IMPORT_IMAGES);
+    setImages(merged);
+    const info = describeImport(p);
+    if (info.key === 'none') {
+      setWarn(tr('Dữ liệu không có chữ hay ảnh nào. Mở bài ở trang riêng rồi bấm lại dấu trang.', 'The data has no text or images. Open the post on its own page and click the bookmark again.', '数据中没有文字或图片。请在帖子单独页面打开后重新点击书签。'));
+      return;
+    }
+    setMsg(
+      tr(
+        `Đã điền ${info.chars} ký tự chữ và ${info.images} ảnh.${info.key === 'no_text' ? ' Chưa thấy chữ, bạn tự dán thêm vào ô Nội dung.' : ''}${info.key === 'no_images' ? ' Chưa thấy ảnh, bạn thêm bằng Ctrl+V hoặc chọn tệp.' : ''}`,
+        `Filled ${info.chars} characters and ${info.images} image(s).${info.key === 'no_text' ? ' No text found; paste it into the Post text box.' : ''}${info.key === 'no_images' ? ' No images found; add them with Ctrl+V or choose files.' : ''}`,
+        `已填入 ${info.chars} 个字符和 ${info.images} 张图片。${info.key === 'no_text' ? '未找到文字，请粘贴到“帖子内容”框。' : ''}${info.key === 'no_images' ? '未找到图片，请用 Ctrl+V 或选择文件添加。' : ''}`
+      )
+    );
+    const r = await rehost(merged);
+    if (!aliveRef.current) return;
+    setImages(r.urls);
+    tellRehostResult(r);
+    setBusy('');
+  };
+
+  const copyBookmarklet = async () => {
+    try {
+      await navigator.clipboard.writeText(BOOKMARKLET_CODE);
+      setMsg(tr('Đã sao chép mã bookmarklet.', 'Bookmarklet code copied.', '已复制书签代码。'));
     } catch {
-      setError(tr('Dữ liệu dán vào chưa đúng định dạng.', 'The pasted data is not in the right format.', '粘贴的数据格式不正确。'));
+      setShowCode(true);
+      setWarn(tr('Trình duyệt không cho sao chép tự động. Bấm vào ô mã bên dưới, Ctrl+A rồi Ctrl+C.', 'The browser blocked copying. Click the code box below, press Ctrl+A then Ctrl+C.', '浏览器阻止了自动复制。请点击下方代码框，按 Ctrl+A 再 Ctrl+C。'));
     }
   };
 
   const save = async (e) => {
     e.preventDefault();
+    if (working) return;
     setError('');
+    setDuplicateKey('');
     const source = isNative ? null : normalizeSourceUrl(url);
     if (!isNative && !source) {
       setError(tr('Cần một link bài đăng hợp lệ.', 'A valid post link is required.', '需要有效的帖子链接。'));
@@ -182,46 +365,86 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
       setError(tr('Bài cần có nội dung hoặc ít nhất một ảnh.', 'The post needs text or at least one image.', '帖子需要有文字或至少一张图片。'));
       return;
     }
+
+    // Ảnh Facebook còn chưa được lưu lại thì lưu nốt trước khi ghi vào cơ sở dữ liệu.
+    let finalImages = images.filter(Boolean);
+    let stillTemporary = finalImages.filter(isTemporaryImageUrl).length;
+    if (stillTemporary && isCloudinaryConfigured) {
+      const r = await rehost(finalImages);
+      if (!aliveRef.current) return;
+      finalImages = r.urls;
+      setImages(r.urls);
+      stillTemporary = finalImages.filter(isTemporaryImageUrl).length;
+    }
+
     setBusy('save');
+    const now = new Date().toISOString();
+    const hasBody = Boolean(content.trim() || finalImages.length);
     const row = {
       platform: isNative ? NATIVE_PLATFORM : platform,
       source_url: source,
       title: title.trim() || null,
       content: content.trim() || null,
-      images: images.filter(Boolean),
-      thumbnail_url: images[0] || null,
-      posted_at: postedAt ? new Date(postedAt).toISOString() : null,
-      imported: isNative ? true : Boolean(content.trim() || images.length),
-      updated_at: new Date().toISOString(),
+      images: finalImages,
+      thumbnail_url: finalImages[0] || null,
+      posted_at: postedAt && !Number.isNaN(new Date(postedAt).getTime()) ? new Date(postedAt).toISOString() : null,
+      imported: isNative ? true : hasBody,
+      updated_at: now,
     };
-    const q = initial?.dbId
-      ? supabase.from('social_posts').update(row).eq('id', initial.dbId)
-      : supabase.from('social_posts').insert(row);
-    const { error: dbError } = await q;
-    setBusy('');
-    if (dbError) {
-      let text;
-      if (dbError.code === '23505') {
-        text = tr('Bài này đã có trên web rồi.', 'This post is already on the site.', '该帖子已在网站上。');
-      } else if (dbError.code === '23514') {
-        text = tr('Bài chưa hợp lệ, hoặc chưa chạy supabase/dot-5.sql.', 'The post is not valid, or supabase/dot-5.sql has not been run.', '帖子无效，或尚未运行 supabase/dot-5.sql。');
-      } else if (isMissingSchemaError(dbError)) {
-        text = tr('Chưa chạy supabase/social-v2.sql nên chưa lưu được bài.', 'Run supabase/social-v2.sql first to save posts.', '请先运行 supabase/social-v2.sql 才能保存。');
-      } else {
-        text = tr('Chưa lưu được bài, bạn thử lại nhé.', 'Could not save the post, please try again.', '保存失败，请重试。');
+
+    let dbError = null;
+    let savedId = initial?.dbId || '';
+    if (initial?.dbId) {
+      // .select('id') để biết chắc có dòng nào được sửa (bị chặn quyền hoặc bài đã bị xóa thì trả về rỗng, không báo lỗi).
+      const res = await supabase.from('social_posts').update(row).eq('id', initial.dbId).select('id');
+      dbError = res.error;
+      if (!dbError && (!res.data || res.data.length === 0)) {
+        if (aliveRef.current) {
+          setBusy('');
+          setError(tr('Không sửa được bài này: bài đã bị xóa hoặc tài khoản không có quyền. Hãy tải lại trang rồi thử lại.', 'Could not edit this post: it was deleted or your account has no permission. Reload the page and try again.', '无法编辑此帖子：已被删除或账号无权限。请刷新页面后重试。'));
+        }
+        return;
       }
-      setError(text);
+    } else {
+      savedId = newUuid();
+      const res = await supabase.from('social_posts').insert({ id: savedId, ...row });
+      dbError = res.error;
+    }
+    if (!aliveRef.current) return;
+    setBusy('');
+
+    if (dbError) {
+      if (dbError.code === '23505') {
+        setDuplicateKey(socialPostKey({ source_url: source }));
+        setError(tr('Link này đã có trên web rồi (không thể thêm hai lần).', 'This link is already on the site (it cannot be added twice).', '该链接已在网站上（不能重复添加）。'));
+        return;
+      }
+      setError(saveErrorText(dbError, tr));
       return;
     }
-    onSaved();
+
+    onSaved({
+      key: socialPostKey({ source_url: source, id: savedId }),
+      platform: row.platform,
+      empty: !isNative && !hasBody,
+      temporaryImages: stillTemporary,
+      edited: Boolean(initial?.dbId),
+    });
   };
 
   const field =
     'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-brand';
 
+  const progressLabel =
+    busy === 'rehost'
+      ? tr('Đang lưu ảnh Facebook lên Cloudinary', 'Saving Facebook images to Cloudinary', '正在把 Facebook 图片保存到 Cloudinary')
+      : busy === 'upload'
+        ? tr('Đang tải ảnh lên', 'Uploading images', '正在上传图片')
+        : '';
+
   return (
     <div
-      onClick={onClose}
+      onClick={requestClose}
       onPaste={onPaste}
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-xs"
     >
@@ -236,7 +459,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
               ? tr('Sửa bài đăng', 'Edit post', '编辑帖子')
               : tr('Thêm bài đăng mới', 'Add a new post', '添加新帖子')}
           </h3>
-          <button aria-label="Đóng" type="button" onClick={onClose} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100">
+          <button aria-label={tr('Đóng', 'Close', '关闭')} type="button" onClick={requestClose} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -259,7 +482,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
                 <button
                   type="button"
                   onClick={autoFill}
-                  disabled={busy === 'extract'}
+                  disabled={working}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60"
                 >
                   {busy === 'extract' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -267,6 +490,65 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
                 </button>
               </div>
             </div>
+          )}
+
+          {!isNative && (
+            <details className="rounded-2xl border border-orange-200 bg-orange-50/60 p-3 text-xs text-slate-700" open={!initial?.dbId}>
+              <summary className="cursor-pointer font-bold text-slate-800">
+                {tr('Lấy đủ chữ và ảnh từ Facebook (khuyên dùng): bookmarklet', 'Get the full text and photos from Facebook (recommended): bookmarklet', '获取 Facebook 完整文字和图片（推荐）：书签脚本')}
+              </summary>
+              <p className="mt-2 leading-relaxed text-slate-600">
+                {tr(
+                  'Facebook không cho máy chủ đọc bài nên “Lấy tự động” thường chỉ được một phần. Bookmarklet chạy ngay trên trình duyệt của bạn (đã đăng nhập Facebook) nên lấy được đủ chữ và tất cả ảnh. Chỉ cần cài một lần.',
+                  'Facebook blocks servers from reading posts, so “Auto-fill” often gets only part of it. The bookmarklet runs in your own browser (signed in to Facebook), so it gets all the text and every photo. Set it up once.',
+                  'Facebook 不允许服务器读取帖子，所以“自动获取”往往只能得到一部分。书签脚本在你自己的浏览器（已登录 Facebook）中运行，可获得全部文字和所有图片。只需设置一次。'
+                )}
+              </p>
+              <ol className="mt-2 list-decimal space-y-1 pl-4">
+                <li>{tr('Bấm “Sao chép mã”. Trên trình duyệt, tạo một dấu trang mới (Ctrl+D), đặt tên “Lấy bài Ignisia” rồi dán mã vào ô địa chỉ (URL).', 'Click “Copy code”. In your browser create a new bookmark (Ctrl+D), name it “Ignisia grab”, and paste the code as its URL.', '点击“复制代码”。在浏览器新建书签（Ctrl+D），命名为“Ignisia 抓取”，把代码粘贴为网址。')}</li>
+                <li>{tr('Mở bài trên Facebook ở trang riêng (bấm vào ngày giờ đăng của bài). Chờ bài hiện đủ rồi bấm dấu trang vừa tạo. Trình duyệt báo “Da lay … ky tu va … anh”.', 'Open the post on its own page on Facebook (click the post date/time). Wait until it is fully shown, then click the bookmark. The browser says how many characters and images it got.', '在 Facebook 单独页面打开帖子（点击发布时间）。等内容完整显示后点击该书签，浏览器会提示获取的字符数和图片数。')}</li>
+                <li>{tr('Quay lại đây, bấm vào ô bên dưới và dán (Ctrl+V). Dữ liệu tự điền, ảnh tự lưu lên Cloudinary.', 'Come back here, click the box below and paste (Ctrl+V). The data fills in and images are saved to Cloudinary automatically.', '回到这里，点击下方文本框并粘贴（Ctrl+V）。数据会自动填入，图片自动保存到 Cloudinary。')}</li>
+              </ol>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" onClick={copyBookmarklet} className="rounded-full bg-slate-900 px-3 py-1.5 font-bold text-white hover:bg-slate-800">
+                  {tr('Sao chép mã', 'Copy code', '复制代码')}
+                </button>
+              </div>
+              {showCode && (
+                <textarea
+                  readOnly
+                  value={BOOKMARKLET_CODE}
+                  rows={3}
+                  onFocus={(e) => e.target.select()}
+                  className={`${field} mt-2 font-mono text-[10px]`}
+                />
+              )}
+              <textarea
+                value={bookmarkText}
+                onChange={(e) => setBookmarkText(e.target.value)}
+                onPaste={(e) => {
+                  if (imageFromPasteEvent(e)) return;
+                  const t = e.clipboardData?.getData('text') || '';
+                  if (t.trim()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setBookmarkText(t);
+                    applyBookmarklet(t);
+                  }
+                }}
+                rows={3}
+                placeholder={tr('Dán dữ liệu từ bookmarklet vào đây (hoặc dán chữ bài đã sao chép)', 'Paste the bookmarklet data here (or paste text you copied from the post)', '在此粘贴书签脚本数据（或粘贴从帖子复制的文字）')}
+                className={`${field} mt-2`}
+              />
+              <button
+                type="button"
+                onClick={() => applyBookmarklet()}
+                disabled={!bookmarkText.trim() || working}
+                className="mt-2 rounded-full border border-slate-300 bg-white px-3 py-1.5 font-bold disabled:opacity-50"
+              >
+                {tr('Điền dữ liệu', 'Fill in', '填入')}
+              </button>
+            </details>
           )}
 
           <div className={`grid gap-3 ${isNative ? '' : 'sm:grid-cols-2'}`}>
@@ -290,33 +572,54 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
 
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">{tr('Tiêu đề (không bắt buộc)', 'Title (optional)', '标题（可选）')}</label>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} className={field} />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={MAX_IMPORT_TITLE} className={field} />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700">{tr('Nội dung bài', 'Post text', '帖子内容')}</label>
+            <div className="mb-1 flex items-end justify-between">
+              <label className="block text-xs font-bold text-slate-700">{tr('Nội dung bài', 'Post text', '帖子内容')}</label>
+              <span className={`text-[11px] ${content.length > MAX_IMPORT_TEXT - 200 ? 'font-bold text-amber-700' : 'text-slate-400'}`}>
+                {content.length}/{MAX_IMPORT_TEXT}
+              </span>
+            </div>
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              rows={6}
-              maxLength={5000}
+              rows={8}
+              maxLength={MAX_IMPORT_TEXT}
               className={field}
             />
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
-              {tr('Ảnh (dán bằng Ctrl+V hoặc chọn tệp)', 'Images (paste with Ctrl+V or choose files)', '图片（Ctrl+V 粘贴或选择文件）')}
+              {tr(
+                `Ảnh (${images.length}/${MAX_IMPORT_IMAGES}) — dán bằng Ctrl+V hoặc chọn tệp`,
+                `Images (${images.length}/${MAX_IMPORT_IMAGES}) — paste with Ctrl+V or choose files`,
+                `图片（${images.length}/${MAX_IMPORT_IMAGES}）— Ctrl+V 粘贴或选择文件`
+              )}
             </label>
             <div className="flex flex-wrap gap-2">
               {images.map((src, i) => (
                 <div key={`${src}-${i}`} className="relative">
-                  <img src={optimizeCloudinaryUrl(src, 'f_auto,q_auto,w_160')} alt="" className="h-20 w-20 rounded-xl border border-slate-200 object-cover" />
+                  <img
+                    src={optimizeCloudinaryUrl(src, 'f_auto,q_auto,w_160')}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    className={`h-20 w-20 rounded-xl border object-cover ${isTemporaryImageUrl(src) ? 'border-amber-400' : 'border-slate-200'}`}
+                  />
+                  {i === 0 && (
+                    <span className="absolute bottom-1 left-1 rounded bg-slate-900/75 px-1 text-[9px] font-bold text-white">
+                      {tr('Ảnh bìa', 'Cover', '封面')}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))}
                     className="absolute -right-1.5 -top-1.5 rounded-full bg-slate-900 p-1 text-white"
-                    aria-label="Remove"
+                    aria-label={tr('Xóa ảnh', 'Remove image', '移除图片')}
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -325,8 +628,9 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                disabled={busy === 'upload'}
-                className="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-500 hover:border-brand hover:text-brand"
+                disabled={working || images.length >= MAX_IMPORT_IMAGES}
+                aria-label={tr('Thêm ảnh', 'Add images', '添加图片')}
+                className="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-500 hover:border-brand hover:text-brand disabled:opacity-50"
               >
                 {busy === 'upload' ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}
               </button>
@@ -342,76 +646,100 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
                 }}
               />
             </div>
+            {images.some(isTemporaryImageUrl) && (
+              <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50 p-2 text-[11px] font-semibold text-amber-800">
+                <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {tr(
+                    'Ảnh viền vàng đang là link Facebook, sẽ hết hạn sau vài ngày. Bấm “Lưu bài”, web sẽ tự lưu chúng lên Cloudinary.',
+                    'Images with an amber border are Facebook links that expire in a few days. Press “Save post” and the site will save them to Cloudinary.',
+                    '黄色边框的图片是 Facebook 链接，几天后会失效。点击“保存帖子”，网站会自动把它们保存到 Cloudinary。'
+                  )}
+                </span>
+              </p>
+            )}
             <div className="mt-2 flex gap-2">
-              <input
-                value={addUrl}
-                onChange={(e) => setAddUrl(e.target.value)}
-                placeholder={tr('Hoặc dán link ảnh (https://...)', 'Or paste an image link (https://...)', '或粘贴图片链接 (https://...)')}
-                className={field}
+              <textarea
+                value={linkText}
+                onChange={(e) => setLinkText(e.target.value)}
+                rows={1}
+                placeholder={tr('Hoặc dán link ảnh (https://..., mỗi dòng một link)', 'Or paste image links (https://..., one per line)', '或粘贴图片链接（https://...，每行一个）')}
+                className={`${field} resize-y`}
               />
               <button
                 type="button"
+                disabled={working}
                 onClick={() => {
-                  const s = safeImageUrl(addUrl);
-                  if (s) {
-                    setImages((prev) => [...prev, s]);
-                    setAddUrl('');
+                  const list = extractImageUrls(linkText);
+                  if (!list.length) {
+                    setError(tr('Không thấy link ảnh https hợp lệ.', 'No valid https image link found.', '未发现有效的 https 图片链接。'));
+                    return;
                   }
+                  setLinkText('');
+                  addImageLinks(list);
                 }}
-                className="shrink-0 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:border-brand hover:text-brand"
+                className="shrink-0 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:border-brand hover:text-brand disabled:opacity-50"
               >
                 {tr('Thêm', 'Add', '添加')}
               </button>
             </div>
           </div>
 
-          {!isNative && (
-            <details className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
-              <summary className="cursor-pointer font-bold text-slate-700">
-                {tr('Facebook chặn đọc tự động? Dùng bookmarklet', 'Facebook blocks auto-reading? Use the bookmarklet', 'Facebook 阻止自动读取？使用书签脚本')}
-              </summary>
-              <ol className="mt-2 list-decimal space-y-1 pl-4">
-                <li>{tr('Bấm “Sao chép mã”, tạo một dấu trang mới trên trình duyệt và dán mã vào phần địa chỉ (URL).', 'Click “Copy code”, create a new bookmark and paste the code as its URL.', '点击“复制代码”，新建一个书签并把代码粘贴为网址。')}</li>
-                <li>{tr('Mở bài trên Facebook, bấm dấu trang đó, dữ liệu bài sẽ được sao chép.', 'Open the post on Facebook and click that bookmark; the post data is copied.', '在 Facebook 打开帖子并点击该书签，帖子数据会被复制。')}</li>
-                <li>{tr('Quay lại đây, dán vào ô dưới rồi bấm “Điền dữ liệu”.', 'Come back here, paste into the box below and click “Fill in”.', '回到这里，粘贴到下方文本框并点击“填入”。')}</li>
-              </ol>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => navigator.clipboard?.writeText(BOOKMARKLET_CODE).then(() => setMsg(tr('Đã sao chép mã bookmarklet.', 'Bookmarklet code copied.', '已复制书签代码。')))}
-                  className="rounded-full bg-slate-900 px-3 py-1.5 font-bold text-white"
-                >
-                  {tr('Sao chép mã', 'Copy code', '复制代码')}
-                </button>
+          {progressLabel && progress.total > 0 && (
+            <div role="status" aria-live="polite" className="rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-700">
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>
+                  {progressLabel} ({progress.done}/{progress.total})
+                </span>
               </div>
-              <textarea
-                value={bookmarkText}
-                onChange={(e) => setBookmarkText(e.target.value)}
-                rows={3}
-                placeholder={tr('Dán dữ liệu từ bookmarklet vào đây', 'Paste the bookmarklet data here', '在此粘贴书签脚本数据')}
-                className={`${field} mt-2`}
-              />
-              <button type="button" onClick={applyBookmarklet} disabled={!bookmarkText.trim()} className="mt-2 rounded-full border border-slate-300 px-3 py-1.5 font-bold disabled:opacity-50">
-                {tr('Điền dữ liệu', 'Fill in', '填入')}
-              </button>
-            </details>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} />
+              </div>
+            </div>
           )}
 
-          {msg && <p className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">{msg}</p>}
-          {error && <p className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">{error}</p>}
+          {msg && (
+            <p role="status" className="flex items-start gap-1.5 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+              <CheckCircle2 className="mt-px h-3.5 w-3.5 shrink-0" />
+              <span>{msg}</span>
+            </p>
+          )}
+          {warn && (
+            <p role="status" className="flex items-start gap-1.5 rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+              <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
+              <span>{warn}</span>
+            </p>
+          )}
+          {error && (
+            <div role="alert" className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
+              <p>{error}</p>
+              {duplicateKey && (
+                <button
+                  type="button"
+                  onClick={() => onSaved({ key: duplicateKey, platform, empty: false, temporaryImages: 0, edited: false, existing: true })}
+                  className="mt-2 rounded-full bg-red-600 px-3 py-1.5 text-white hover:bg-red-700"
+                >
+                  {tr('Mở bài đã có', 'Open the existing post', '打开已有帖子')}
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">
+          <button type="button" onClick={requestClose} disabled={working} className="rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-60">
             {tr('Hủy', 'Cancel', '取消')}
           </button>
           <button
             type="submit"
-            disabled={busy === 'save'}
+            disabled={working}
             className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-hover disabled:opacity-60"
           >
-            {busy === 'save' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {tr('Lưu bài', 'Save post', '保存帖子')}
+            {working && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {busy === 'save'
+              ? tr('Đang lưu...', 'Saving...', '保存中...')
+              : tr('Lưu bài', 'Save post', '保存帖子')}
           </button>
         </div>
       </form>

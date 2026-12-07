@@ -49,17 +49,15 @@ export function hasAcceptanceReport(camp) {
   const pr = camp?.postReport;
   if (!pr || typeof pr !== 'object') return false;
   if (pr.enabled === false) return false;
-  const hasSummary = Boolean(pr.summary && pr.summary.trim());
-  const hasThankYou = Boolean(
-    (pr.thankYouLetterUrl && pr.thankYouLetterUrl.trim()) ||
-      (pr.thankYouNote && pr.thankYouNote.trim())
-  );
+  const tx = (v) => String(v ?? '').trim();
+  const hasSummary = Boolean(tx(pr.summary));
+  const hasThankYou = Boolean(tx(pr.thankYouLetterUrl) || tx(pr.thankYouNote));
   const hasPhotos =
     Array.isArray(pr.acceptancePhotos) &&
-    pr.acceptancePhotos.some((p) => p && p.url && p.url.trim());
+    pr.acceptancePhotos.some((p) => p && tx(p.url));
   const hasMetrics =
     Array.isArray(pr.impactMetrics) &&
-    pr.impactMetrics.some((m) => m && (m.label?.trim() || m.value?.trim()));
+    pr.impactMetrics.some((m) => m && (tx(m.label) || tx(m.value)));
   return Boolean(pr.enabled || hasSummary || hasThankYou || hasPhotos || hasMetrics);
 }
 

@@ -36,6 +36,9 @@ import CampaignEngagement from './CampaignEngagement';
 import { CampaignPhotoSubmit, CampaignSharePanel, CampaignVolunteerPanel, campaignShareLink } from './CampaignExtras';
 import { copyToClipboard } from '../lib/socialShare';
 
+/** Chữ đã cắt khoảng trắng; số, null hay giá trị lạ đều không gây lỗi. */
+const tx = (v) => String(v ?? '').trim();
+
 const formatVND = (num) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
 
@@ -136,20 +139,19 @@ export default function CampaignDetailModal({
   const postReport =
     campaign.postReport && typeof campaign.postReport === 'object' ? campaign.postReport : null;
   const acceptancePhotos = Array.isArray(postReport?.acceptancePhotos)
-    ? postReport.acceptancePhotos.filter((p) => p && p.url && p.url.trim())
+    ? postReport.acceptancePhotos.filter((p) => p && tx(p.url))
     : [];
   const impactMetrics = Array.isArray(postReport?.impactMetrics)
-    ? postReport.impactMetrics.filter((m) => m && (m.label?.trim() || m.value?.trim()))
+    ? postReport.impactMetrics.filter((m) => m && (tx(m.label) || tx(m.value)))
     : [];
   const hasThankYouLetter = Boolean(
-    (postReport?.thankYouLetterUrl && postReport.thankYouLetterUrl.trim()) ||
-      (postReport?.thankYouNote && postReport.thankYouNote.trim())
+    (postReport && tx(postReport.thankYouLetterUrl)) || (postReport && tx(postReport.thankYouNote))
   );
   const hasAcceptanceReport = Boolean(
     postReport &&
       postReport.enabled !== false &&
       (postReport.enabled ||
-        (postReport.summary && postReport.summary.trim()) ||
+        tx(postReport.summary) ||
         hasThankYouLetter ||
         acceptancePhotos.length > 0 ||
         impactMetrics.length > 0)
@@ -160,20 +162,20 @@ export default function CampaignDetailModal({
     ...(postReport?.thankYouLetterUrl && isLikelyImageUrl(postReport.thankYouLetterUrl)
       ? [
           {
-            url: postReport.thankYouLetterUrl.trim(),
+            url: tx(postReport.thankYouLetterUrl),
             caption: `Thư cảm ơn từ ${recipientOrg}`,
           },
         ]
       : []),
     ...acceptancePhotos.map((p, idx) => ({
-      url: p.url.trim(),
-      caption: p.caption?.trim() || `Hình ảnh nghiệm thu #${idx + 1}: ${campaign.title}`,
+      url: tx(p.url),
+      caption: tx(p.caption) || `Hình ảnh nghiệm thu #${idx + 1}: ${campaign.title}`,
     })),
   ];
 
   const openReportLightbox = (targetUrl) => {
     if (allReportLightboxPhotos.length === 0) return;
-    const foundIdx = allReportLightboxPhotos.findIndex((item) => item.url === targetUrl.trim());
+    const foundIdx = allReportLightboxPhotos.findIndex((item) => item.url === tx(targetUrl));
     setLightboxState({
       open: true,
       photos: allReportLightboxPhotos,
@@ -228,7 +230,7 @@ export default function CampaignDetailModal({
     downloadCsv(`${L.file}-${campaign.code || 'IGNISIA'}.csv`, headers, rows);
   };
 
-  const storyParagraphs = (campaign.storyContent || campaign.summary || '')
+  const storyParagraphs = String(campaign.storyContent || campaign.summary || '')
     .split('\n')
     .map((p) => p.trim())
     .filter(Boolean);
@@ -484,7 +486,7 @@ export default function CampaignDetailModal({
                           );
                         }
                         if (block.type === 'checklist' && Array.isArray(block.items)) {
-                          const cleanItems = block.items.filter((i) => i && i.trim());
+                          const cleanItems = block.items.filter((i) => tx(i));
                           if (cleanItems.length === 0) return null;
                           return (
                             <div
