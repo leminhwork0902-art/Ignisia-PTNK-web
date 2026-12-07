@@ -25,9 +25,10 @@ Mỗi lần dùng:
 
 1. Mở bài Facebook **trên trang riêng của bài** (bấm vào thời gian đăng của bài để mở trang riêng), đợi ảnh tải xong.
 2. Nếu bài dài, tự bấm **Xem thêm** cho hiện hết chữ. Bookmarklet cũng tự bấm giúp.
-3. Bấm dấu trang vừa tạo và **đợi 1 đến 5 giây**: bookmarklet bấm **Xem thêm**, chờ Facebook hiện đủ chữ và ảnh rồi mới đọc. Hộp thông báo cho biết đã lấy được bao nhiêu ký tự chữ và bao nhiêu ảnh. Nội dung được chép vào bộ nhớ tạm.
-4. Quay lại web, bấm vào ô **Dán dữ liệu từ bookmarklet vào đây** và dán (**Ctrl+V**). Chữ, ảnh và đường link tự điền (nếu không tự điền, bấm **Điền dữ liệu**).
-5. Kiểm tra lại, bấm **Lưu bài**.
+3. Bấm dấu trang vừa tạo và **đợi**: bookmarklet tự bấm **Xem thêm**, **Xem thêm bình luận**, **Xem N phản hồi**, chuyển danh sách bình luận sang **Tất cả bình luận**, rồi chờ Facebook hiện đủ mới đọc. Bài ít bình luận mất khoảng 1 đến 5 giây, bài nhiều bình luận có thể mất đến 15 giây (trang sẽ tự cuộn xuống phần bình luận). Hộp thông báo cho biết đã lấy được bao nhiêu ký tự chữ, bao nhiêu ảnh và bao nhiêu bình luận. Nội dung được chép vào bộ nhớ tạm.
+4. Quay lại web, bấm vào ô **Dán dữ liệu từ bookmarklet vào đây** và dán (**Ctrl+V**). Chữ, ảnh và đường link tự điền (nếu không tự điền, bấm **Điền dữ liệu**). Chữ bài lấy cả emoji.
+5. Nếu có bình luận, bên dưới hiện khung **Đã lấy N bình luận từ Facebook** với nút **Tải bình luận (.csv)** (file mở được bằng Excel hoặc Google Sheets, có cột STT, người bình luận, thời gian, nội dung). Bình luận **không tự đăng lên web** và không được lưu vào cơ sở dữ liệu.
+6. Kiểm tra lại, bấm **Lưu bài**.
 
 Lưu ý:
 
@@ -35,6 +36,9 @@ Lưu ý:
 - Nếu hộp thông báo báo "Không đọc được nội dung", bạn đang ở trang danh sách chứ chưa ở trang riêng của bài, hoặc Facebook chưa tải xong. Mở lại trang riêng của bài rồi thử lại.
 - Nếu hộp thông báo chỉ báo vài trăm ký tự và 0 ảnh trong khi bài dài hơn, bạn đang dùng dấu trang cũ hoặc Facebook chưa hiện đủ bài. Bấm **Sao chép mã** lại, sửa dấu trang cũ (hoặc tạo dấu trang mới) rồi dán mã mới, cuộn bài cho ảnh hiện ra rồi bấm lại.
 - Khi bấm **Lưu bài** mà web báo không sửa được bài, dòng báo lỗi nói rõ nguyên nhân: hết phiên đăng nhập, chưa nhập mã xác thực 2 bước (TOTP), bài đã bị xóa hoặc tài khoản chưa có trong danh sách Quản trị viên trên máy chủ. Đây là lỗi quyền lưu, không phải lỗi của bookmarklet. Nội dung bạn đã dán vẫn còn nguyên trong cửa sổ.
+- Hộp thông báo của bookmarklet có ghi nguồn chữ trong ngoặc: `(msg)` là lấy đúng khung chữ của bài, `(dir)` là dự phòng (lấy khối chữ dài nhất ngoài bình luận), `(og)` là chỉ lấy được đoạn mô tả ngắn (thường bị cắt, nên mở lại trang riêng của bài rồi thử lại). Nếu số ký tự nhỏ bất thường, chụp ảnh hộp thông báo gửi lại để chỉnh.
+- Bình luận: Facebook chỉ cho người **đã đăng nhập** xem đủ. Nếu chưa đăng nhập, bookmarklet chỉ lấy được một phần. Bình luận trả lời (phản hồi) được lấy riêng thành từng dòng, theo đúng thứ tự trên trang.
+- Ảnh: bookmarklet lấy mọi ảnh đang hiện trong bài. Bài nhiều ảnh thì Facebook chỉ hiện tối đa khoảng 5 ảnh trên trang bài (ảnh còn lại nằm sau dấu "+N"), những ảnh đó cần thêm bằng Cách B hoặc Cách C.
 - Facebook đổi giao diện thường xuyên, nên đôi khi bookmarklet đọc thiếu. Khi đó dùng Cách B.
 
 ### Cách B. Dán tay (chắc chắn nhất)

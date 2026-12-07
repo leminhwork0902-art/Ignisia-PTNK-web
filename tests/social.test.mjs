@@ -3,10 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BOOKMARKLET_CODE,
+  MAX_IMPORT_COMMENTS,
   LONG_TEXT_CHARS,
   MAX_IMPORT_IMAGES,
   MAX_IMPORT_TEXT,
   MAX_IMPORT_TITLE,
+  cleanComments,
+  commentsCsvRows,
   describeImport,
   extractImageUrls,
   isTemporaryImageUrl,
@@ -30,8 +33,63 @@ test('bookmarklet: đúng dạng dấu trang (một dòng, ASCII, không %, khô
   assert.ok(!code.includes('`'), 'không dùng template literal');
   assert.ok(/^[\x20-\x7e]+$/.test(code), 'chỉ ký tự ASCII in được, tránh lỗi mã hóa khi dán');
   assert.doesNotThrow(() => new Function(code.slice('javascript:'.length)), 'mã phải biên dịch được');
-  assert.ok(code.length < 4000, `mã dài ${code.length} ký tự, dấu trang một số trình duyệt giới hạn ~ 2000-8000`);
+  assert.ok(code.length < 7000, `mã dài ${code.length} ký tự, dấu trang một số trình duyệt giới hạn ~ 2000-8000`);
   assert.ok(code.includes(`slice(0,${MAX_IMPORT_IMAGES})`));
+});
+
+test('bookmarklet: có đủ các phần lấy chữ bài, ảnh, bình luận và không đọc nhầm bình luận thành chữ bài', () => {
+  const code = BOOKMARKLET_CODE;
+  assert.ok(code.includes('comment_id='), 'nhận ra bình luận qua link có comment_id');
+  assert.ok(code.includes('comments:'), 'dữ liệu trả về có mục bình luận');
+  assert.ok(code.includes(`slice(0,${MAX_IMPORT_COMMENTS})`), 'giới hạn số bình luận');
+  assert.ok(code.includes('inCm('), 'chữ và ảnh nằm trong bình luận bị loại khỏi nội dung bài');
+  assert.ok(!code.includes('[role="dialog"] [role="article"]'), 'không lấy khung bài là khung article đầu tiên (có thể là một bình luận)');
+});
+
+test('cleanComments: nhận n/x/t hoặc name/text/time, bỏ mục rỗng, gộp xuống dòng trong tên, cắt độ dài và số lượng', () => {
+  const r = cleanComments([
+    { n: 'Sally\nNguyen', x: 'tụi em cảm ơn', t: '1y' },
+    { name: 'An', text: 'Hay\nhay', time: '2 năm' },
+    { n: '', x: '', t: '1y' },
+    null,
+    'lạ',
+    [1, 2],
+    { n: 'N'.repeat(500), x: 'X'.repeat(5000), t: 'T'.repeat(200) },
+  ]);
+  assert.equal(r.length, 3);
+  assert.deepEqual(r[0], { name: 'Sally Nguyen', text: 'tụi em cảm ơn', time: '1y' });
+  assert.deepEqual(r[1], { name: 'An', text: 'Hay\nhay', time: '2 năm' });
+  assert.equal(r[2].name.length, 120);
+  assert.equal(r[2].text.length, 2000);
+  assert.equal(r[2].time.length, 40);
+  assert.deepEqual(cleanComments(undefined), []);
+  assert.deepEqual(cleanComments('x'), []);
+  const many = cleanComments(Array.from({ length: MAX_IMPORT_COMMENTS + 50 }, (_, i) => ({ n: `u${i}`, x: 'a', t: '1y' })));
+  assert.equal(many.length, MAX_IMPORT_COMMENTS);
+});
+
+test('parseImportPayload: có bình luận thì giữ lại; chỉ có bình luận cũng là dữ liệu hợp lệ; chữ thường không có bình luận', () => {
+  const raw = JSON.stringify({ v: 3, url: 'https://www.facebook.com/ignisiaptnk/posts/pfbid1', content: 'Bài', images: [], comments: [{ n: 'A', x: 'ok', t: '1y' }] });
+  const r = parseImportPayload(raw);
+  assert.equal(r.kind, 'json');
+  assert.deepEqual(r.comments, [{ name: 'A', text: 'ok', time: '1y' }]);
+  const only = parseImportPayload(JSON.stringify({ comments: [{ n: 'B', x: 'hi' }] }));
+  assert.equal(only.kind, 'json');
+  assert.equal(only.comments.length, 1);
+  assert.deepEqual(parseImportPayload('Chữ thường').comments, []);
+  assert.deepEqual(parseImportPayload(JSON.stringify({ content: 'x' })).comments, []);
+});
+
+test('describeImport: đếm bình luận; chỉ có bình luận thì không coi là rỗng', () => {
+  assert.equal(describeImport({ content: 'abc', images: ['https://a/b.jpg'], comments: [{}, {}] }).comments, 2);
+  assert.equal(describeImport({ content: '', images: [], comments: [{ name: 'A', text: 'x' }] }).key, 'no_text');
+  assert.equal(describeImport({ content: '', images: [], comments: [] }).key, 'none');
+  assert.equal(describeImport({ content: 'a', images: ['https://a/b.jpg'] }).comments, 0);
+});
+
+test('commentsCsvRows: STT, người bình luận, thời gian, nội dung', () => {
+  assert.deepEqual(commentsCsvRows([{ name: 'A', text: 'x', time: '1y' }, { name: 'B', text: 'y' }]), [[1, 'A', '1y', 'x'], [2, 'B', '', 'y']]);
+  assert.deepEqual(commentsCsvRows(null), []);
 });
 
 /* ------------------------------------------------------------------ đọc dữ liệu bookmarklet */

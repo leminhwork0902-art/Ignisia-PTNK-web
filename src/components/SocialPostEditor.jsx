@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Loader2, Plus, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, Loader2, Plus, X } from 'lucide-react';
 import { isCloudinaryConfigured, optimizeCloudinaryUrl, uploadErrorMessage } from '../lib/cloudinary';
+import { downloadCsv } from '../lib/csv';
 import { confirmDialog } from '../lib/dialog';
 import { isMissingSchemaError } from '../lib/profileApi';
 import { supabase } from '../lib/supabaseClient';
@@ -11,6 +12,7 @@ import {
   MAX_IMPORT_IMAGES,
   MAX_IMPORT_TEXT,
   MAX_IMPORT_TITLE,
+  commentsCsvRows,
   describeImport,
   extractImageUrls,
   isTemporaryImageUrl,
@@ -134,6 +136,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
   const [busy, setBusy] = useState('');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [msg, setMsg] = useState('');
+  const [importComments, setImportComments] = useState([]); // bình luận Facebook lấy về cùng bài (chỉ để tải xuống, không đăng lên web)
   const [warn, setWarn] = useState('');
   const [error, setError] = useState('');
   const [duplicateKey, setDuplicateKey] = useState('');
@@ -366,6 +369,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
         setWarn(tr('Link trong dữ liệu không phải Facebook hoặc TikTok nên không được dùng.', 'The link in the data is not Facebook or TikTok, so it was ignored.', '数据中的链接不是 Facebook 或 TikTok，已忽略。'));
       }
     }
+    setImportComments(p.comments || []);
     if (p.title && !title) setTitle(p.title);
     if (p.content) setContent(p.content);
     if (p.postedAt && !postedAt) setPostedAt(toLocalInput(p.postedAt));
@@ -377,11 +381,12 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
       setWarn(tr('Dữ liệu không có chữ hay ảnh nào. Mở bài ở trang riêng rồi bấm lại dấu trang.', 'The data has no text or images. Open the post on its own page and click the bookmark again.', '数据中没有文字或图片。请在帖子单独页面打开后重新点击书签。'));
       return;
     }
+    const nc = info.comments;
     setMsg(
       tr(
-        `Đã điền ${info.chars} ký tự chữ và ${info.images} ảnh.${info.key === 'no_text' ? ' Chưa thấy chữ, bạn tự dán thêm vào ô Nội dung.' : ''}${info.key === 'no_images' ? ' Chưa thấy ảnh, bạn thêm bằng Ctrl+V hoặc chọn tệp.' : ''}`,
-        `Filled ${info.chars} characters and ${info.images} image(s).${info.key === 'no_text' ? ' No text found; paste it into the Post text box.' : ''}${info.key === 'no_images' ? ' No images found; add them with Ctrl+V or choose files.' : ''}`,
-        `已填入 ${info.chars} 个字符和 ${info.images} 张图片。${info.key === 'no_text' ? '未找到文字，请粘贴到“帖子内容”框。' : ''}${info.key === 'no_images' ? '未找到图片，请用 Ctrl+V 或选择文件添加。' : ''}`
+        `Đã điền ${info.chars} ký tự chữ và ${info.images} ảnh${nc ? `, lấy thêm ${nc} bình luận` : ''}.${info.key === 'no_text' ? ' Chưa thấy chữ, bạn tự dán thêm vào ô Nội dung.' : ''}${info.key === 'no_images' ? ' Chưa thấy ảnh, bạn thêm bằng Ctrl+V hoặc chọn tệp.' : ''}`,
+        `Filled ${info.chars} characters and ${info.images} image(s)${nc ? `, plus ${nc} comment(s)` : ''}.${info.key === 'no_text' ? ' No text found; paste it into the Post text box.' : ''}${info.key === 'no_images' ? ' No images found; add them with Ctrl+V or choose files.' : ''}`,
+        `已填入 ${info.chars} 个字符和 ${info.images} 张图片${nc ? `，另获取 ${nc} 条评论` : ''}。${info.key === 'no_text' ? '未找到文字，请粘贴到“帖子内容”框。' : ''}${info.key === 'no_images' ? '未找到图片，请用 Ctrl+V 或选择文件添加。' : ''}`
       )
     );
     const r = await rehost(merged);
@@ -390,6 +395,15 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
     tellRehostResult(r);
     fillSnap.current = { content: p.content || content, images: r.urls.length };
     setBusy('');
+  };
+
+  /** Tải bình luận đã lấy về thành file CSV (mở được bằng Excel / Google Sheets). */
+  const downloadComments = () => {
+    downloadCsv(
+      'binh-luan-facebook.csv',
+      [tr('STT', 'No.', '序号'), tr('Người bình luận', 'Commenter', '评论者'), tr('Thời gian', 'Time', '时间'), tr('Nội dung', 'Comment', '内容')],
+      commentsCsvRows(importComments)
+    );
   };
 
   const copyBookmarklet = async () => {
@@ -763,6 +777,21 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
               <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
               <span>{warn}</span>
             </p>
+          )}
+          {importComments.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+              <span className="font-semibold">
+                {tr(
+                  `Đã lấy ${importComments.length} bình luận từ Facebook. Bình luận không tự đăng lên web.`,
+                  `Got ${importComments.length} comment(s) from Facebook. Comments are not published to the site.`,
+                  `已获取 ${importComments.length} 条 Facebook 评论。评论不会自动发布到网站。`
+                )}
+              </span>
+              <button type="button" onClick={downloadComments} className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1.5 font-bold hover:bg-slate-100">
+                <Download className="h-3.5 w-3.5" />
+                {tr('Tải bình luận (.csv)', 'Download comments (.csv)', '下载评论 (.csv)')}
+              </button>
+            </div>
           )}
           {error && (
             <div role="alert" className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
