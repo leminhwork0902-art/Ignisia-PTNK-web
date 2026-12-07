@@ -7,3 +7,4 @@ dist
 *.log
 .DS_Store
 .ignisia-v2-backup
+.test-build

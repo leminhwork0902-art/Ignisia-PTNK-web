@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircle2, Flame, ShieldCheck } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import BrandWordmark from '../lib/brand';
+import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 
 export default function SubPageClubHeader({
   clubConfig = CLUB_CONFIG,
@@ -25,7 +26,7 @@ export default function SubPageClubHeader({
         <div className="flex flex-col justify-between gap-4 px-5 py-5 sm:flex-row sm:items-center sm:px-8 sm:py-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <img
-              src={clubConfig.logo}
+              src={optimizeCloudinaryUrl(clubConfig.logo, 'f_auto,q_auto,w_240')}
               alt={clubConfig.fullName}
               className="h-20 w-20 shrink-0 rounded-2xl border border-slate-200/80 bg-white object-cover shadow-sm ring-2 ring-orange-100/70 sm:h-24 sm:w-24 sm:rounded-3xl"
             />

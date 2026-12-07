@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { MASCOT_NOEL_SRC, seasonLogo, welcomeMascotKind } from '../lib/season';
+import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { useTr } from '../lib/tr';
 
 /**
@@ -44,7 +45,7 @@ export default function AuthWelcomeStep({ user, onEditProfile, onSkip, showClose
             />
           ) : (
             <img
-              src={seasonLogo(CLUB_CONFIG.logo)}
+              src={optimizeCloudinaryUrl(seasonLogo(CLUB_CONFIG.logo), 'f_auto,q_auto,w_320')}
               width="160"
               height="160"
               decoding="async"

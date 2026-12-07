@@ -259,6 +259,7 @@ export default function StatementSection({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label={t('stmt.searchPlaceholder')}
               placeholder={t('stmt.searchPlaceholder')}
               className="w-full rounded-full border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm text-slate-800 outline-none transition focus:border-brand focus:bg-white"
             />

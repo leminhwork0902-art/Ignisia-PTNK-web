@@ -57,6 +57,7 @@ import { noticeDialog } from '../lib/dialog';
 import { useTr } from '../lib/tr';
 import { blocksWithProgress, toggleOverlay } from '../lib/taskProgress';
 import TaskSubmissionPanel, { PendingReviewQueue } from './TaskSubmissionPanel';
+import TaskReminders from './TaskReminders';
 import TaskWorkOverlay from './TaskWorkOverlay';
 import { classifyDocUrl, docKindLabel, getTaskDocs } from '../lib/docEmbed';
 import { submitTaskWork } from '../lib/internalApi';
@@ -524,6 +525,18 @@ export default function InternalWorkspaceSection({
   };
 
   // Mở khung làm việc ở giữa màn hình. submit = true thì mở sẵn hộp nộp bài.
+  // Từ khung nhắc việc: tìm đúng việc đó trong danh sách (xoá bộ lọc ban/trạng thái) rồi cuộn tới.
+  const focusTaskFromReminder = (task) => {
+    setSelectedDept('ALL');
+    setSelectedStatus('ALL');
+    setOnlyMine(false);
+    setSearchQuery(task.title || '');
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById('task-board-anchor');
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
   const openWorkspaceModal = (task, initialIdx = 0, submit = false) => {
     if (getTaskDocs(task).length === 0) return;
     setWorkOverlay({ taskId: task.id, task, index: initialIdx, submit });
@@ -1082,7 +1095,8 @@ export default function InternalWorkspaceSection({
         {/* 3. QUẢN LÝ CÔNG VIỆC (TASKS) */}
         {showTasksSection && (
           <>
-            <div className="mt-6 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs sm:p-6">
+            <TaskReminders tasks={tasks} currentUser={currentUser} onOpenTask={focusTaskFromReminder} />
+            <div id="task-board-anchor" className="mt-6 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs sm:p-6">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="relative max-w-md flex-1">
                   <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
@@ -1090,6 +1104,7 @@ export default function InternalWorkspaceSection({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
+                    aria-label={tr('Tìm đầu việc, người phụ trách hoặc ban', 'Search tasks, assignees or teams', '搜索任务、负责人或部门')}
                     placeholder="Tìm đầu việc, người phụ trách, ban..."
                     className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-xs outline-none focus:border-brand focus:bg-white"
                   />

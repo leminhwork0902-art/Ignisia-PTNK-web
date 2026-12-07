@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { seasonLogo } from '../lib/season';
+import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { isTurnstileEnabled, mountTurnstile } from '../lib/turnstile';
 import { useTr } from '../lib/tr';
 
@@ -86,7 +87,7 @@ export default function BotGate({ children }) {
       <div
         role="img"
         aria-label="IGNISIA PTNK"
-        style={{ backgroundImage: `url(${seasonLogo(CLUB_CONFIG.logo)})` }}
+        style={{ backgroundImage: `url(${optimizeCloudinaryUrl(seasonLogo(CLUB_CONFIG.logo), 'f_auto,q_auto,w_160')})` }}
         className="h-20 w-20 rounded-full bg-cover bg-center shadow-md ring-4 ring-orange-100"
       />
       <p className="mt-4 text-lg font-extrabold tracking-tight text-slate-900">IGNISIA PTNK</p>

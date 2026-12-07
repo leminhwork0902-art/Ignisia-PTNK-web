@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Flame, Snowflake } from 'lucide-react';
+import { Flame, Flower2, Snowflake } from 'lucide-react';
 import { useTr } from '../lib/tr';
 
 /**
  * Hiệu ứng theo mùa, vẽ bằng một canvas phủ toàn màn hình nhưng KHÔNG chặn bấm chuột / chạm (pointer-events: none).
  *  - Mùa Giáng sinh (html[data-season='xmas'], 1/12 đến hết 24/1): tuyết rơi hồng nhạt.
+ *  - Mùa Tết (html[data-season='tet']): hoa mai vàng và hoa đào hồng rơi.
  *  - Ngoài mùa: lửa rơi (ngọn lửa và tàn lửa nhỏ), hợp với linh vật ngọn lửa của câu lạc bộ.
  *
  * Giữ web nhẹ và dễ đọc:
@@ -49,7 +50,10 @@ function saveDataOn() {
 }
 
 function currentKind() {
-  return document.documentElement.getAttribute('data-season') === 'xmas' ? 'snow' : 'fire';
+  const season = document.documentElement.getAttribute('data-season');
+  if (season === 'xmas') return 'snow';
+  if (season === 'tet') return 'blossom';
+  return 'fire';
 }
 
 function makeSprite(w, h, draw) {
@@ -100,6 +104,85 @@ function snowFlakeSprite() {
   });
 }
 
+/** Hoa 5 cánh. `petal` vẽ một cánh quanh gốc (0, 0) hướng lên, tâm hoa và nhị vẽ riêng. */
+function flowerSprite({ fill0, fill1, edge, center, stamen, petalLen, petalWid }) {
+  return makeSprite(64, 64, (ctx, w, h) => {
+    ctx.translate(w / 2, h / 2);
+    for (let i = 0; i < 5; i += 1) {
+      ctx.save();
+      ctx.rotate(((Math.PI * 2) / 5) * i);
+      const g = ctx.createRadialGradient(0, -petalLen * 0.55, 1, 0, -petalLen * 0.55, petalLen * 0.7);
+      g.addColorStop(0, fill0);
+      g.addColorStop(1, fill1);
+      ctx.fillStyle = g;
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, -petalLen * 0.58, petalWid, petalLen * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = center;
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = stamen;
+    for (let i = 0; i < 7; i += 1) {
+      const a = ((Math.PI * 2) / 7) * i;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 8.5, Math.sin(a) * 8.5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
+/** Hoa mai: cánh tròn màu vàng tươi, nhị cam đỏ. */
+function maiSprite() {
+  return flowerSprite({
+    fill0: 'rgba(255,236,120,1)',
+    fill1: 'rgba(255,196,20,0.98)',
+    edge: 'rgba(214,150,0,0.9)',
+    center: 'rgba(226,102,10,1)',
+    stamen: 'rgba(255,248,200,1)',
+    petalLen: 28,
+    petalWid: 10.5,
+  });
+}
+
+/** Hoa đào: cánh hồng nhạt, viền hồng đậm để vẫn thấy trên nền trắng, nhị vàng. */
+function daoSprite() {
+  return flowerSprite({
+    fill0: 'rgba(255,236,242,1)',
+    fill1: 'rgba(250,150,182,0.98)',
+    edge: 'rgba(226,84,132,0.9)',
+    center: 'rgba(244,196,48,1)',
+    stamen: 'rgba(214,40,96,1)',
+    petalLen: 28,
+    petalWid: 10,
+  });
+}
+
+/** Một cánh hoa rời (giọt nước nằm ngang trục), màu vàng hoặc hồng tuỳ `warm`. */
+function loosePetalSprite(warm) {
+  return makeSprite(32, 32, (ctx, w, h) => {
+    ctx.translate(w / 2, h / 2);
+    const g = ctx.createLinearGradient(-12, 0, 12, 0);
+    g.addColorStop(0, warm ? 'rgba(255,214,60,1)' : 'rgba(255,214,226,1)');
+    g.addColorStop(1, warm ? 'rgba(255,170,10,0.98)' : 'rgba(244,128,168,0.98)');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = warm ? 'rgba(214,140,0,0.85)' : 'rgba(222,84,132,0.85)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-12, 0);
+    ctx.bezierCurveTo(-8, -10, 8, -10, 12, 0);
+    ctx.bezierCurveTo(8, 10, -8, 10, -12, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+}
+
 /** Ngọn lửa giọt nước (đầu nhọn hướng lên), chuyển màu vàng, cam, đỏ cam. */
 function flameSprite() {
   return makeSprite(44, 60, (ctx, w, h) => {
@@ -143,11 +226,16 @@ function rand(a, b) {
   return a + Math.random() * (b - a);
 }
 
+// Số hạt theo diện tích màn hình: [mỗi bao nhiêu px² một hạt, tối thiểu, tối đa].
+const COUNT_RULE = {
+  snow: [17000, 22, 72],
+  blossom: [20000, 18, 54],
+  fire: [22000, 16, 52],
+};
+
 function targetCount(w, h, kind, scale) {
-  const base = Math.round((w * h) / (kind === 'snow' ? 17000 : 22000));
-  const lo = kind === 'snow' ? 22 : 16;
-  const hi = kind === 'snow' ? 72 : 52;
-  return Math.max(lo, Math.min(hi, Math.round(base * scale)));
+  const [area, lo, hi] = COUNT_RULE[kind] || COUNT_RULE.fire;
+  return Math.max(lo, Math.min(hi, Math.round(Math.round((w * h) / area) * scale)));
 }
 
 function makeParticle(kind, w, h, spread) {
@@ -167,6 +255,15 @@ function makeParticle(kind, w, h, spread) {
     p.size = p.sprite === 'flake' ? rand(15, 27) : big ? rand(11, 17) : rand(6, 10);
     p.vy = rand(24, 46) + p.size * 1.4;
     p.alpha = rand(0.6, 0.95);
+  } else if (kind === 'blossom') {
+    const r = Math.random();
+    p.sprite = r < 0.34 ? 'mai' : r < 0.58 ? 'dao' : r < 0.8 ? 'petalWarm' : 'petalPink';
+    const whole = p.sprite === 'mai' || p.sprite === 'dao';
+    p.size = whole ? rand(16, 28) : rand(10, 17);
+    p.vy = rand(26, 52) + p.size * 0.9;
+    p.alpha = rand(0.72, 0.96);
+    p.amp = rand(14, 34);
+    p.rotSpeed = rand(-0.9, 0.9);
   } else if (Math.random() < 0.35) {
     p.sprite = 'ember';
     p.size = rand(9, 16);
@@ -215,10 +312,11 @@ export default function SeasonFx() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return undefined;
 
-    const sprites =
-      kind === 'snow'
-        ? { dot: snowDotSprite(), flake: snowFlakeSprite() }
-        : { flame: flameSprite(), ember: emberSprite() };
+    let sprites;
+    if (kind === 'snow') sprites = { dot: snowDotSprite(), flake: snowFlakeSprite() };
+    else if (kind === 'blossom') {
+      sprites = { mai: maiSprite(), dao: daoSprite(), petalWarm: loosePetalSprite(true), petalPink: loosePetalSprite(false) };
+    } else sprites = { flame: flameSprite(), ember: emberSprite() };
     const lowEnd = (navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2;
     let scale = lowEnd ? 0.6 : 1;
     let dpr = 1;
@@ -373,14 +471,21 @@ export default function SeasonFx() {
 
   if (blocked) return null;
 
-  const isSnow = kind === 'snow';
-  const label = isSnow
-    ? tr('Hiệu ứng tuyết rơi', 'Falling snow effect', '飘雪效果')
-    : tr('Hiệu ứng lửa rơi', 'Falling flames effect', '火焰飘落效果');
+  let label;
+  let Icon;
+  if (kind === 'snow') {
+    label = tr('Hiệu ứng tuyết rơi', 'Falling snow effect', '飘雪效果');
+    Icon = Snowflake;
+  } else if (kind === 'blossom') {
+    label = tr('Hiệu ứng hoa mai, hoa đào rơi', 'Falling blossoms effect', '梅花桃花飘落效果');
+    Icon = Flower2;
+  } else {
+    label = tr('Hiệu ứng lửa rơi', 'Falling flames effect', '火焰飘落效果');
+    Icon = Flame;
+  }
   const hint = enabled
     ? tr('Đang bật. Bấm để tắt.', 'On. Press to turn off.', '已开启，点击关闭。')
     : tr('Đang tắt. Bấm để bật.', 'Off. Press to turn on.', '已关闭，点击开启。');
-  const Icon = isSnow ? Snowflake : Flame;
 
   return (
     <>

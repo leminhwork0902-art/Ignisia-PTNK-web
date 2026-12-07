@@ -4,8 +4,8 @@
 
 /*
  * BẢNG MÀU THƯƠNG HIỆU (tailwind.config.js đọc các biến này).
- * Mặc định là màu cam của câu lạc bộ. Mùa Giáng sinh, public/theme-boot.js gắn data-season="xmas"
- * lên <html> trước khi trang vẽ, và toàn bộ giao diện chuyển sang tông hồng. Hết mùa tự về cam.
+ * Mặc định là màu cam của câu lạc bộ. Mùa lễ, public/theme-boot.js gắn data-season="xmas" (Giáng sinh, tông hồng)
+ * hoặc data-season="tet" (Tết, tông đỏ và vàng) lên <html> trước khi trang vẽ, và toàn bộ giao diện chuyển tông. Hết mùa tự về cam.
  * Giá trị dạng "R G B" (không dấu phẩy) để dùng được độ trong suốt như bg-brand/30.
  */
 :root {
@@ -79,6 +79,40 @@ html[data-season='xmas'] {
   --glow-300: 249 174 192;
   --glow-400: 236 125 152;
   --glow-500: 224 69 122;
+}
+
+/* Mùa Tết: đỏ #C8102E làm màu nút (chữ trắng trên nút đạt 5.9:1), vàng (nhóm glow giữ nguyên hổ phách) làm điểm nhấn. */
+html[data-season='tet'] {
+  --o-50: 255 247 245;
+  --o-100: 254 230 226;
+  --o-200: 254 205 198;
+  --o-300: 250 165 155;
+  --o-400: 241 110 100;
+  --o-500: 220 52 60;
+  --o-600: 200 16 46;
+  --o-700: 168 14 40;
+  --o-800: 140 18 38;
+  --o-900: 112 18 34;
+  --o-950: 66 10 20;
+  --brand: 200 16 46; /* #C8102E */
+  --brand-hover: 168 14 40;
+  --brand-deep: 184 14 42;
+  --brand-light: 224 52 70;
+  --brand-soft: 240 110 110;
+  --brand-ember: 168 14 40;
+  --brand-burn: 168 14 40;
+  --brand-sun: 220 52 60;
+  --brand-sun-hover: 200 16 46;
+  --brand-peach: 254 226 222;
+  --brand-apricot: 254 202 196;
+  --brand-cream: 255 244 240;
+  --brand-sand: 253 205 190;
+  --brand-tangerine: 244 135 120;
+  --brand-mandarin: 222 60 70;
+  --brand-rust: 168 14 40;
+  --brand-ink: 185 28 28; /* chữ đỏ #B91C1C: 6.5:1 trên trắng, 5.3:1 trên nền đỏ nhạt */
+  --brand-ink-hover: 153 27 27;
+  --brand-on-dark: 255 209 102; /* vàng: 12:1 trên nền slate-900 (chân trang) */
 }
 
 @layer base {
@@ -203,6 +237,9 @@ html[data-season='xmas'] {
 }
 html[data-season='xmas'] ::highlight(ignisia-orange) {
   color: #c72a5c;
+}
+html[data-season='tet'] ::highlight(ignisia-orange) {
+  color: #b91c1c;
 }
 
 /* Dòng chữ trạng thái ở cổng kiểm tra bảo mật hiện dần, không làm nhảy bố cục (BotGate.jsx) */

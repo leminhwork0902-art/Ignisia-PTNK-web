@@ -3,6 +3,7 @@ import { Flame, MessageCircle, Send, Sparkles, X } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { useLanguage } from '../lib/i18n';
 import { getTodayVn } from '../lib/time';
+import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 
 const MAX_INPUT_LENGTH = 400;
 const COOLDOWN_MS = 3000;
@@ -302,7 +303,7 @@ export default function IgnisiaChatbot({
           <div className="flex items-center justify-between bg-brand px-4 py-3.5 text-white">
             <div className="flex items-center gap-2.5">
               <img
-                src={clubConfig.logo}
+                src={optimizeCloudinaryUrl(clubConfig.logo, 'f_auto,q_auto,w_120')}
                 alt="Bé Lửa IGNISIA"
                 className="h-9 w-9 rounded-full border-2 border-white object-cover"
               />

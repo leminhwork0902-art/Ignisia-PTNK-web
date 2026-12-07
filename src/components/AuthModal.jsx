@@ -25,6 +25,7 @@ import { getTotpStatus, needsTotp } from '../lib/authTotp';
 import { clearOAuthWelcome, markOAuthWelcome } from '../lib/loginWelcome';
 import { goToPath } from '../lib/profileApi';
 import { seasonLogo } from '../lib/season';
+import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { isCaptchaError } from '../lib/turnstile';
 import { useTr } from '../lib/tr';
 import BrandWordmark from '../lib/brand';
@@ -446,7 +447,7 @@ export default function AuthModal({
         <div className="relative hidden flex-col justify-between bg-gradient-to-br from-brand-soft via-brand-light to-brand-deep p-8 text-white md:col-span-5 md:flex">
           <div className="flex items-center gap-2.5">
             <img
-              src={seasonLogo(CLUB_CONFIG.logo)}
+              src={optimizeCloudinaryUrl(seasonLogo(CLUB_CONFIG.logo), 'f_auto,q_auto,w_120')}
               alt="IGNISIA PTNK"
               className="h-10 w-10 rounded-full border-2 border-white/80 object-cover shadow-xs"
             />

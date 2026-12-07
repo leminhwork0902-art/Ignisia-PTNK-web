@@ -559,6 +559,7 @@ export default function CharityMapSection({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label={tr('Lọc chiến dịch theo tên hoặc tỉnh thành', 'Filter campaigns by name or province', '按名称或省份筛选活动')}
                   placeholder="Lọc chiến dịch, tỉnh thành..."
                   className="w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 pr-4 pl-9 text-xs outline-none focus:border-brand focus:bg-white"
                 />
@@ -569,6 +570,7 @@ export default function CharityMapSection({
                   type="text"
                   value={customPlaceInput}
                   onChange={(e) => setCustomPlaceInput(e.target.value)}
+                  aria-label={tr('Tra địa chỉ trên Google Maps', 'Look up an address on Google Maps', '在 Google 地图查询地址')}
                   placeholder="Tra địa chỉ Google Maps..."
                   className="w-full rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs outline-none focus:border-brand focus:bg-white sm:w-48"
                 />

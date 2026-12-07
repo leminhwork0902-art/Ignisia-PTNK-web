@@ -20,6 +20,7 @@ import { buildNavGroups, groupIsActive } from '../lib/navConfig';
 import { TIER } from '../lib/permissions';
 import { proposalKindLabel } from '../lib/proposals';
 import { getTodayVn } from '../lib/time';
+import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import BrandWordmark from '../lib/brand';
 import LanguageSwitcher from './LanguageSwitcher';
 import UserMenu from './UserMenu';
@@ -370,8 +371,10 @@ export default function Navbar({
             className="flex shrink-0 items-center gap-2.5 whitespace-nowrap"
           >
             <img
-              src={clubConfig.logo}
+              src={optimizeCloudinaryUrl(clubConfig.logo, 'f_auto,q_auto,w_120')}
               alt={`Logo ${clubConfig.name}`}
+              width="36"
+              height="36"
               className="hidden h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-brand/30 md:max-[1023px]:block min-[1180px]:block xl:h-9 xl:w-9"
             />
             <div>

@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Check,
   Copy,
+  Download,
   ExternalLink,
   FileSpreadsheet,
   History,
@@ -13,6 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { classifyDocUrl, docKindLabel } from '../lib/docEmbed';
+import { downloadCsv } from '../lib/csv';
+import { auditCsvFilename, auditCsvHeaders, auditCsvRows } from '../lib/taskAuditCsv';
 import { internalErrorMessage } from '../lib/internalApi';
 import {
   fetchTaskAudit,
@@ -158,6 +161,7 @@ export default function TaskWorkOverlay({
 
   const [audit, setAudit] = useState({ state: 'loading', rows: [] });
   const [scope, setScope] = useState('all');
+  const [exporting, setExporting] = useState('idle'); // idle | busy | error
 
   const sessionRef = useRef(newSessionId());
   const startedAtRef = useRef(Date.now());
@@ -391,6 +395,22 @@ export default function TaskWorkOverlay({
   }, [audit.rows, scope, me?.id]);
   const hasOthers = useMemo(() => audit.rows.some((r) => r.userId && me?.id && r.userId !== me.id), [audit.rows, me?.id]);
 
+  // Tải nhật ký ra CSV: lấy lại đủ (tối đa 1.000 sự kiện gần nhất) thay vì chỉ các dòng đang hiện. Chỉ ra được những gì
+  // người này vốn được xem (quyền do cơ sở dữ liệu quyết định), theo đúng phạm vi "Cả task" / "Của tôi" đang chọn.
+  const exportCsv = useCallback(async () => {
+    if (exporting === 'busy' || !taskId) return;
+    setExporting('busy');
+    try {
+      const res = await fetchTaskAudit(taskId, 1000);
+      if (!res.supported) throw new Error('unsupported');
+      const list = scope === 'mine' && me?.id ? res.rows.filter((r) => r.userId === me.id) : res.rows;
+      downloadCsv(auditCsvFilename(task?.title), auditCsvHeaders(tr), auditCsvRows(list, tr, eventLabel));
+      if (aliveRef.current) setExporting('idle');
+    } catch {
+      if (aliveRef.current) setExporting('error');
+    }
+  }, [exporting, taskId, scope, me?.id, task?.title, tr]);
+
   const needSubmitHint = finished === true && canSubmit && !submittedNow && task?.status !== 'review' && task?.status !== 'done';
 
   return (
@@ -566,6 +586,24 @@ export default function TaskWorkOverlay({
                 </div>
               )}
               {audit.state === 'loading' && <Loader2 className="h-3 w-3 animate-spin text-slate-500" aria-hidden="true" />}
+              {audit.state === 'ok' && rows.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="audit-export"
+                  onClick={exportCsv}
+                  disabled={exporting === 'busy'}
+                  title={tr('Tải nhật ký (tối đa 1.000 sự kiện gần nhất) dạng CSV', 'Download the log (up to the latest 1,000 events) as CSV', '下载日志（最多最近 1,000 条事件）为 CSV')}
+                  className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                >
+                  {exporting === 'busy' ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <Download className="h-3 w-3" aria-hidden="true" />}
+                  <span className="sr-only sm:not-sr-only">{tr('Tải CSV', 'Download CSV', '下载 CSV')}</span>
+                </button>
+              )}
+              {exporting === 'error' && (
+                <span role="alert" className="shrink-0 text-[10px] font-semibold text-rose-700">
+                  {tr('Chưa tải được, thử lại.', 'Could not download, try again.', '暂时无法下载，请重试。')}
+                </span>
+              )}
             </div>
             <div className="mt-0.5 min-h-0 flex-1 overflow-y-auto pr-1" data-testid="audit-list" tabIndex={0} aria-label={tr('Danh sách sự kiện', 'Event list', '事件列表')}>
               {audit.state === 'unsupported' && (

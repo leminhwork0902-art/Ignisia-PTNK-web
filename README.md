@@ -4,7 +4,7 @@ Website của câu lạc bộ thiện nguyện IGNISIA, Trường Phổ thông N
 
 ## Chạy trên máy cá nhân
 
-Cần Node.js 18 trở lên.
+Cần Node.js 20 trở lên (cũng là bản CI dùng).
 
 ```bash
 cp .env.example .env.local   # rồi điền giá trị thật vào .env.local
@@ -13,6 +13,22 @@ npm run dev
 ```
 
 Không commit `.env.local`. File `.gitignore` đã chặn sẵn.
+
+## Kiểm thử và CI
+
+```bash
+npm test        # chạy toàn bộ bộ kiểm thử trong thư mục tests/ (khoảng vài giây, không cần mạng)
+npm run build   # build thử như Vercel
+```
+
+`npm test` không cần cài thêm thư viện, không đọc `.env`, không gọi Supabase. Các nhóm kiểm thử chính:
+
+- `tests/seasons.test.mjs`: ngày bắt đầu và kết thúc của các mùa lễ, và bảng ngày ở ba nơi phải giống hệt nhau.
+- `tests/tasks.test.mjs`: nhắc hạn công việc và xuất CSV nhật ký làm việc.
+- `tests/assets.test.mjs`: ảnh, `manifest.json`, `public/sw.js` không trỏ tới file không tồn tại.
+- `tests/i18n.test.mjs`: từ điển dịch và nội dung pháp lý đủ ba ngôn ngữ.
+
+Mỗi lần đẩy code lên `main` hoặc mở Pull Request, GitHub tự chạy `npm ci`, `npm test`, `npm run build` (file `.github/workflows/ci.yml`). Dấu tích xanh nghĩa là qua hết. Quy trình này không dùng khóa bí mật nào.
 
 ## Biến môi trường
 
@@ -44,7 +60,10 @@ api/                      hàm máy chủ của Vercel
   og.js                   thẻ xem trước khi chia sẻ link chiến dịch
 google-apps-script/       mã Apps Script xuất bảng sao kê thành JSON
 supabase/security.sql     mẫu chính sách RLS (chưa chạy thử, xem ADMIN_TODO.md)
-public/                   ảnh, manifest, sitemap, service worker
+public/                   ảnh, manifest, sitemap, service worker, theme-boot.js (đặt mùa lễ trước khi vẽ trang)
+scripts/run-tests.mjs     trình chạy `npm test`
+tests/                    các bài kiểm thử (*.test.mjs)
+.github/workflows/        CI trên GitHub
 src/
   App.jsx                 định tuyến, dữ liệu và trạng thái chung
   components/             các trang và hộp thoại
@@ -62,11 +81,22 @@ Chữ trên giao diện được dịch theo ba lớp, trong `src/lib/i18n.jsx`:
 
 Khi thêm chữ mới vào giao diện, thêm luôn bản dịch vào `AUTO_PHRASES`. Lưu ý: nếu câu bị chia thành nhiều đoạn bởi thẻ như `<strong>`, mỗi đoạn cần một mục riêng. Câu ghép bằng template literal thì viết mẫu trong `DYNAMIC_PATTERNS`. Dùng `translateNow('...')` cho `alert` và `confirm`. Nội dung do người dùng nhập (tên chiến dịch, bài đăng) không được dịch.
 
+## Mùa lễ (giao diện theo dịp)
+
+Trang tự đổi màu và hiệu ứng theo ngày, tính theo giờ Việt Nam: Giáng sinh (tuyết rơi, tông hồng) từ 01/12 đến hết 24/01, Tết (hoa mai, hoa đào rơi, tông đỏ và vàng) từ 25/01 đến hết 21/02/2027, ngày thường dùng hiệu ứng lửa rơi. Người dùng bật hoặc tắt hiệu ứng bằng nút ở góc trang. Nhớ lựa chọn trong trình duyệt, và tự tắt khi máy bật chế độ giảm chuyển động.
+
+Xem thử mà không chờ đến ngày: thêm `?theme=xmas`, `?theme=tet` hoặc `?theme=normal` vào địa chỉ trang (`?theme=auto` để về theo ngày).
+
+**Bảng ngày nằm ở ba nơi và phải giống hệt nhau**: `src/data/seasons.js`, `public/theme-boot.js` và `api/og.js` (khối giữa hai dòng `SEASONS-TABLE-BEGIN` và `SEASONS-TABLE-END`). Lệch nhau thì `npm test` báo lỗi. **Mỗi năm phải thêm một dòng cho Tết năm đó** (Tết 2027 đã có; Tết 2028 mùng 1 là 26/01/2028, chưa thêm), nếu không trang sẽ trở về màu thường sau 21/02/2027.
+
+Muốn có logo và ảnh chia sẻ riêng cho Tết: đặt ảnh trong `public/images/tet/`, rồi điền vào `SEASON_ASSETS.tet` trong `src/lib/season.js` và `SEASON_IMAGES` trong `api/og.js`.
+
 ## Quản trị
 
 Đăng nhập bằng email thuộc danh sách quản trị trong bảng `club_access_config` của Supabase. Chiến dịch có thể đặt **ngày kết thúc**, khi đó số ngày còn lại tự tính theo giờ Việt Nam. Chiến dịch không đặt ngày kết thúc vẫn dùng số ngày đã nhập như trước.
 
 ## Tài liệu kèm theo
 
+- `CLAUDE.md`: quy ước làm việc với code của dự án (màu sắc, ba ngôn ngữ, phân quyền, ảnh, cache PWA, mùa lễ, kiểm thử).
 - `ADMIN_TODO.md`: việc chủ dự án phải tự làm (đổi khóa, chạy SQL, kiểm tra).
 - `AUDIT.md`: những gì đã sửa, đã kiểm tra bằng cách nào và chưa kiểm tra được gì.

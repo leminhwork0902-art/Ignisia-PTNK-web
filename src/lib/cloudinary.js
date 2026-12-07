@@ -7,8 +7,29 @@ export const isCloudinaryConfigured = Boolean(CLOUD_NAME && UPLOAD_PRESET);
  * Tự động chèn hoặc cập nhật tham số nén Cloudinary theo đúng kích thước hiển thị
  * (VD: w_800 cho thẻ chiến dịch, w_300,h_300,c_fill,g_face cho ảnh đại diện).
  */
+/**
+ * Logo CLB nằm sẵn trong public/images (ảnh vuông 512px, nặng 60-75KB) nhưng hầu hết chỗ chỉ hiện 36-96px.
+ * Có sẵn bản 160px (~9KB) và 320px (~25KB) cạnh file gốc, cùng tên + hậu tố -160 / -320.
+ * Hàm này chọn bản đủ nét cho chiều rộng w_xxx trong `transform`; logo khác (Cloudinary, ảnh tự tải lên) giữ nguyên.
+ */
+const LOCAL_LOGO_VARIANTS = {
+  '/images/logo-ignisia.jpg': '/images/logo-ignisia',
+  '/images/xmas/logo-xmas.jpg': '/images/xmas/logo-xmas',
+};
+
+export function localLogoVariant(url, transform) {
+  const base = LOCAL_LOGO_VARIANTS[url];
+  if (!base) return url;
+  const w = Number(/(?:^|,)w_(\d+)(?:,|$)/.exec(transform || '')?.[1]);
+  if (!Number.isFinite(w) || w <= 0) return url;
+  if (w <= 160) return `${base}-160.jpg`;
+  if (w <= 320) return `${base}-320.jpg`;
+  return url;
+}
+
 export function optimizeCloudinaryUrl(url, transform = 'f_auto,q_auto,w_800') {
   if (!url || typeof url !== 'string') return url;
+  if (LOCAL_LOGO_VARIANTS[url]) return localLogoVariant(url, transform);
   if (!url.includes('res.cloudinary.com') || !url.includes('/upload/')) {
     return url;
   }

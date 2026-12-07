@@ -301,6 +301,7 @@ export default function AboutOrgPage({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label={tr('Tìm thành viên theo tên, lớp, ban hoặc thành tích', 'Search members by name, class, team or achievements', '按姓名、班级、部门或成就搜索成员')}
                   placeholder={
                     isClubMember
                       ? 'Tìm tên, MSHS, lớp, thành tích...'

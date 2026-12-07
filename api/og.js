@@ -4,12 +4,40 @@ const SITE_ORIGIN = 'https://ignisia-ptnk-web.vercel.app';
 const DEFAULT_IMAGE = `${SITE_ORIGIN}/images/banner-ignisia.jpg`;
 const XMAS_IMAGE = `${SITE_ORIGIN}/images/xmas/og-xmas.jpg`;
 
-// Mùa Noel: từ 1/12 đến hết 24/1 năm sau, theo giờ Việt Nam. Đổi ngày thì đổi cả src/lib/season.js và public/theme-boot.js.
-function isNoelSeasonVn(now = new Date()) {
+// Ngày mùa lễ theo giờ Việt Nam. Bảng này phải GIỐNG HỆT bảng trong src/data/seasons.js và public/theme-boot.js
+// (hướng dẫn đổi ngày ở đầu src/data/seasons.js; `npm test` báo nếu ba nơi bị lệch nhau).
+// SEASONS-TABLE-BEGIN
+const SEASONS = [
+  { id: 'xmas', from: [12, 1], to: [1, 24] },
+  { id: 'tet', from: [2027, 1, 25], to: [2027, 2, 21] },
+];
+// SEASONS-TABLE-END
+
+// Ảnh xem trước khi chia sẻ link theo mùa. Mùa nào không có dòng ở đây dùng ảnh banner thường.
+const SEASON_IMAGES = { xmas: XMAS_IMAGE };
+
+function inSeason(s, y, m, d) {
+  const f = s.from;
+  const t = s.to;
+  if (f.length === 3) {
+    const k = y * 10000 + m * 100 + d;
+    return k >= f[0] * 10000 + f[1] * 100 + f[2] && k <= t[0] * 10000 + t[1] * 100 + t[2];
+  }
+  const md = m * 100 + d;
+  const a = f[0] * 100 + f[1];
+  const b = t[0] * 100 + t[1];
+  return a <= b ? md >= a && md <= b : md >= a || md <= b;
+}
+
+function seasonIdVn(now = new Date()) {
   const vn = new Date(now.getTime() + 7 * 3600 * 1000);
+  const y = vn.getUTCFullYear();
   const m = vn.getUTCMonth() + 1;
   const d = vn.getUTCDate();
-  return m === 12 || (m === 1 && d <= 24);
+  for (let i = 0; i < SEASONS.length; i += 1) {
+    if (inSeason(SEASONS[i], y, m, d)) return SEASONS[i].id;
+  }
+  return '';
 }
 
 const STATIC_ROUTE_META = {
@@ -87,7 +115,7 @@ export default async function handler(req, res) {
   const lowerPath = cleanPath.toLowerCase();
 
   let meta = STATIC_ROUTE_META[lowerPath] || STATIC_ROUTE_META['/'];
-  let imageUrl = isNoelSeasonVn() ? XMAS_IMAGE : DEFAULT_IMAGE;
+  let imageUrl = SEASON_IMAGES[seasonIdVn()] || DEFAULT_IMAGE;
   const canonicalUrl = `${SITE_ORIGIN}${cleanPath}`;
 
   if (lowerPath.startsWith('/chien-dich/')) {

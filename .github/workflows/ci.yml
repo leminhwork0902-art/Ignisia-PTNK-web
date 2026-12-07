@@ -1,0 +1,36 @@
+# Kiểm tra tự động mỗi lần đẩy code hoặc mở Pull Request: chạy bộ test rồi build thử.
+# Không dùng khóa bí mật nào. Build chạy không cần biến môi trường (các biến VITE_ để trống là bình thường).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Cài thư viện
+        run: npm ci
+
+      - name: Chạy kiểm thử
+        run: npm test
+
+      - name: Build thử
+        run: npm run build
