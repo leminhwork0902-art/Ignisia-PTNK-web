@@ -861,7 +861,7 @@ export default function AuthModal({
               </form>
             )}
 
-            {/* Kiểm tra robot (Cloudflare Turnstile): thường vô hình, chỉ hiện khi Cloudflare cần bạn bấm xác nhận. */}
+            {/* Kiểm tra robot (Cloudflare Turnstile): luôn hiện ô xác minh; Cloudflare tự quyết người thật tự qua hay phải tích. */}
             <CaptchaSlot ref={captchaRef} action="auth" />
 
             {/* Hộp thoại Pháp lý & quyền dữ liệu (hiện bằng portal, nằm trên cùng) */}

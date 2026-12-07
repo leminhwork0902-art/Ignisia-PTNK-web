@@ -58,8 +58,20 @@ export function loadTurnstileScript(timeoutMs = 10000) {
 const FATAL_ERROR = /^(10|11|400)/; // lỗi cấu hình: sai Site key, sai tên miền...
 
 /**
+ * Cách hiện widget:
+ * - 'interaction-only' (mặc định, dùng cho cổng mở web): vô hình, chỉ hiện ô tích khi Cloudflare nghi ngờ.
+ * - 'always' (dùng cho hộp thoại đăng nhập): luôn hiện ô xác minh. Cloudflare vẫn tự quyết: người thật thường tự qua
+ *   ("Success!"), nghi ngờ thì bắt tích. Cần widget đặt chế độ Managed trên Cloudflare (chế độ Invisible không hiện được).
+ * - 'execute': chỉ chạy khi gọi, hiện khi chạy.
+ */
+export function turnstileAppearance(value) {
+  return value === 'always' || value === 'execute' ? value : 'interaction-only';
+}
+
+/**
  * Gắn một widget Turnstile vào `container`.
  * Trả về { getToken(timeoutMs), destroy(), status() }.
+ * opts: { action, language, appearance, onState }.
  * onState nhận: 'loading' | 'ready' | 'interactive' | 'failed'.
  */
 export function mountTurnstile(container, opts = {}) {
@@ -132,7 +144,7 @@ export function mountTurnstile(container, opts = {}) {
           action: opts.action,
           theme: 'light',
           size: 'normal',
-          appearance: 'interaction-only',
+          appearance: turnstileAppearance(opts.appearance),
           language: opts.language || 'auto',
           retry: 'auto',
           'refresh-expired': 'auto',

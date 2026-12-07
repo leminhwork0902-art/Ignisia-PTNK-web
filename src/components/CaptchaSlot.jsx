@@ -3,44 +3,90 @@ import { isTurnstileEnabled, mountTurnstile } from '../lib/turnstile';
 import { useTr } from '../lib/tr';
 
 /**
- * Ô kiểm tra robot dùng chung cho hộp thoại đăng nhập.
- * Thường vô hình (Cloudflare chỉ hiện ô tích khi nghi ngờ). Cha lấy mã bằng ref: await ref.current.getToken().
+ * Ô kiểm tra robot dùng chung cho hộp thoại đăng nhập (Cloudflare Turnstile).
+ * - `visible` (mặc định bật): luôn hiện ô xác minh. Cloudflare tự quyết: người thật thường tự qua (hiện "Success!"),
+ *   nghi ngờ thì yêu cầu tích. Tắt `visible` thì quay về dạng vô hình (chỉ hiện khi Cloudflare cần bạn tích).
+ * - Cha lấy mã bằng ref: await ref.current.getToken(). Mỗi mã chỉ dùng 1 lần nên sau mỗi lần lấy, ô tự xác minh lại.
+ * - Cần widget ở chế độ Managed trên Cloudflare; chế độ Invisible không thể hiện ô.
  */
-const CaptchaSlot = forwardRef(function CaptchaSlot({ action = 'auth' }, ref) {
+const CaptchaSlot = forwardRef(function CaptchaSlot({ action = 'auth', visible = true }, ref) {
   const tr = useTr();
+  const root = useRef(null);
   const holder = useRef(null);
   const controller = useRef(null);
   const [status, setStatus] = useState('loading');
+  const [nudge, setNudge] = useState(false);
   const lang = tr.lang === 'zh' ? 'zh-cn' : tr.lang === 'en' ? 'en' : 'auto';
 
   useImperativeHandle(
     ref,
     () => ({
-      getToken: () => (controller.current ? controller.current.getToken() : Promise.resolve(null)),
+      getToken: () => {
+        const c = controller.current;
+        if (!c) return Promise.resolve(null);
+        // Người dùng bấm gửi khi chưa xác minh xong: nhắc họ nhìn xuống ô xác minh.
+        if (c.status() !== 'ready') setNudge(true);
+        return c.getToken().then((token) => {
+          setNudge(false);
+          return token;
+        });
+      },
     }),
     []
   );
 
+  // Ô xác minh nằm cuối hộp thoại: khi người dùng bấm gửi mà chưa tích, đưa ô vào tầm nhìn để họ thấy cần tích.
+  useEffect(() => {
+    if (!nudge || status !== 'interactive' || !root.current || typeof root.current.scrollIntoView !== 'function') return;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    root.current.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }, [nudge, status]);
+
   useEffect(() => {
     if (!isTurnstileEnabled() || !holder.current) return undefined;
-    const c = mountTurnstile(holder.current, { action, language: lang, onState: setStatus });
+    const c = mountTurnstile(holder.current, {
+      action,
+      language: lang,
+      appearance: visible ? 'always' : 'interaction-only',
+      onState: setStatus,
+    });
     controller.current = c;
     return () => {
       c.destroy();
       if (controller.current === c) controller.current = null;
     };
-  }, [action, lang]);
+  }, [action, lang, visible]);
 
   if (!isTurnstileEnabled()) return null;
 
+  const showBox = visible || status === 'interactive' || status === 'failed';
+
   return (
-    <div className={status === 'interactive' || status === 'failed' ? 'mt-4' : ''}>
-      {status === 'interactive' && (
+    <div ref={root} className={showBox ? 'mt-4' : ''} data-captcha-slot={visible ? 'visible' : 'hidden'}>
+      {visible && status !== 'failed' && (
         <p className="mb-2 text-center text-xs font-semibold text-slate-500">
-          {tr('Bạn hoàn thành bước kiểm tra bên dưới để tiếp tục.', 'Please complete the check below to continue.', '请完成下方的验证以继续。')}
+          {tr('Xác minh bạn là người thật', 'Verify that you are human', '验证您是真人')}
         </p>
       )}
-      <div ref={holder} className="flex justify-center" />
+      {status === 'interactive' && (
+        <p
+          role={nudge ? 'alert' : undefined}
+          className={`mb-2 text-center text-xs font-semibold ${nudge ? 'text-brand' : 'text-slate-500'}`}
+        >
+          {nudge
+            ? tr(
+                'Bạn cần tích vào ô xác minh bên dưới trước khi tiếp tục.',
+                'Please tick the verification box below before continuing.',
+                '请先勾选下方的验证框，再继续。'
+              )
+            : tr(
+                'Bạn hoàn thành bước kiểm tra bên dưới để tiếp tục.',
+                'Please complete the check below to continue.',
+                '请完成下方的验证以继续。'
+              )}
+        </p>
+      )}
+      <div ref={holder} className={visible ? 'flex min-h-[65px] justify-center' : 'flex justify-center'} />
       {status === 'failed' && (
         <p className="text-center text-[11px] leading-relaxed text-slate-500">
           {tr(
