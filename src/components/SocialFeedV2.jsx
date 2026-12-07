@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import Avatar from './Avatar';
+import FbComments from './FbComments';
 import SocialProfiles, { ProfileAvatarLink } from './SocialProfiles';
 import { postTimeMs, rowsSignature, sortTimelineDesc, withDerivedTime } from '../lib/socialTimeline';
 import { AUTO_REFRESH_MS, requestSocialSync } from '../lib/socialSyncClient';
@@ -42,7 +43,7 @@ import { confirmDialog } from '../lib/dialog';
 import { isMissingSchemaError } from '../lib/profileApi';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import { readPostKeyFromSearch } from '../lib/socialShare';
-import { isVeryLongText, linkifySegments, videoEmbedUrl } from '../lib/socialImport';
+import { cleanComments, isVeryLongText, linkifySegments, videoEmbedUrl } from '../lib/socialImport';
 import {
   NATIVE_PLATFORM,
   legacyKeyForUrl,
@@ -520,6 +521,8 @@ const PostCard = memo(function PostCard({ post, clubConfig, isAdmin, canDeleteOw
         </div>
       )}
 
+      <FbComments comments={post.fbComments} />
+
       <div className="mt-auto border-t border-slate-100 px-4 py-2.5">
         <div className="flex items-center justify-between text-[11px] text-slate-500">
           <span>
@@ -673,6 +676,7 @@ export default function SocialFeedV2({
         status: r.status || 'published',
         postedAt: r.posted_at,
         createdAt: r.created_at,
+        fbComments: cleanComments(r.fb_comments),
       })),
     [rows]
   );

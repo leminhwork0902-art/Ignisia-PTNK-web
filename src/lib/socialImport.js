@@ -55,11 +55,12 @@ var nl=ls.filter(function(l){return l!==tl&&!inB(l);})[0];
 var name=nl?tx(nl):'';
 if(!nl&&bs.length){var f=tx(bs[0]);if(bs.length>1||(a.getAttribute('aria-label')||'').indexOf(f)>=0){name=f;bs=bs.slice(1);}}
 var body=bs.map(txe).filter(function(t){return t&&t!==name;}).join('\\n');
+var av=all(a,'image,img').filter(function(e){return own(e)&&!bs.some(function(b){return b.contains(e);})&&(e.tagName!=='IMG'||(e.naturalWidth||e.clientWidth||0)<=200);}).map(function(e){return e.getAttribute('xlink:href')||e.getAttribute('href')||e.currentSrc||e.src||'';}).filter(function(u){return /^https:/.test(u)&&/fbcdn|scontent/.test(u)&&!/emoji|rsrc\\.php|static\\.xx/.test(u);})[0]||'';
 var id=/comment_id=([^&]+)/.exec((nl&&nl.href)||(tl&&tl.href)||'');
 var key=name+'|'+body+'|'+(id?id[1]:'');
 if((!body&&!name)||seen[key]){return;}
 seen[key]=1;k+=body.length;lastEl=a;
-out.push({n:name,x:body,t:tl?tx(tl):''});
+out.push({n:name,x:body,t:tl?tx(tl):'',a:av});
 });
 return {m:out,k:k,l:lastEl};
 }
@@ -107,6 +108,8 @@ var ok=function(){alert('Da lay '+content.length+' ky tu chu ('+r.s+'), '+imgs.l
 var ask=function(){W.prompt('Bam Ctrl+C de sao chep doan nay, roi dan vao trang Ignisia:',s);};
 if(W.navigator.clipboard&&W.navigator.clipboard.writeText){W.navigator.clipboard.writeText(s).then(ok,ask);}else{ask();}
 }
+function tot(){var n=0;all(root,'[role="button"]').forEach(function(b){var m=/^([0-9][0-9.,]*)\\s*(comments?|b\\u00ecnh lu\\u1eadn|\\u6761?\\u8bc4\\u8bba|\\u5247?\\u7559\\u8a00)$/i.exec(tx(b));if(m){n=Math.max(n,parseInt(m[1].replace(/[.,]/g,''),10)||0);}});return n;}
+function sc(e){var p=e;while(p&&p!==D.body){if(p.scrollHeight>p.clientHeight+50&&/auto|scroll/.test(W.getComputedStyle(p).overflowY)){return p;}p=p.parentElement;}return D.scrollingElement;}
 var step=0,last='',calm=0,st=0,hold=0;
 function tick(){
 step++;root=pick();
@@ -119,8 +122,10 @@ var busy=(step<20&&!!root.querySelector('[role="progressbar"]'))||st===1||hold>0
 if(hold>0){hold--;}
 if(sig===last&&!busy&&(!clicked||step>5)){calm++;}else{calm=0;}
 last=sig;
-if(calm>=(clicked?4:2)||step>=40){done(r);return;}
+var want=tot()>r.m.length;
+if(calm>=(want?12:clicked?4:2)||step>=40){done(r);return;}
 if(r.l&&r.l.scrollIntoView){try{r.l.scrollIntoView({block:'nearest'});}catch(e){}}
+if(want&&r.l){try{var q=sc(r.l);if(q){q.scrollTop=q.scrollHeight;}}catch(e){}}
 setTimeout(tick,350);
 }
 tick();
@@ -151,21 +156,129 @@ export function cleanImageList(list) {
   return out.slice(0, MAX_IMPORT_IMAGES);
 }
 
+/* ------------------------------------------------------------------ bình luận Facebook đăng lên web */
+
+/** Tổng dung lượng tối đa (byte, JSON gọn) của bình luận lưu kèm một bài. Cột fb_comments trong dot-8.sql chặn ở 400000 byte. */
+export const MAX_COMMENTS_BYTES = 250000;
+
+function byteLength(str) {
+  try {
+    return new TextEncoder().encode(str).length;
+  } catch {
+    return str.length * 3;
+  }
+}
+
+const MS = { s: 1000, m: 60000, h: 3600000, d: 86400000, w: 604800000, mo: 2592000000, y: 31536000000 };
+
+function unitKey(raw) {
+  const u = String(raw || '').toLowerCase();
+  if (/^(s|sec|secs|second|seconds|giây|秒)$/.test(u)) return 's';
+  if (/^(m|min|mins|minute|minutes|phút|分|分钟|分鐘)$/.test(u)) return 'm';
+  if (/^(h|hr|hrs|hour|hours|giờ|tiếng|时|時|小时|小時)$/.test(u)) return 'h';
+  if (/^(d|day|days|ngày|天|日)$/.test(u)) return 'd';
+  if (/^(w|wk|wks|week|weeks|tuần|周|週|星期)$/.test(u)) return 'w';
+  if (/^(mo|mos|month|months|tháng|个月|個月|月)$/.test(u)) return 'mo';
+  if (/^(y|yr|yrs|year|years|năm|年)$/.test(u)) return 'y';
+  return '';
+}
+
+function validMs(ms, now) {
+  if (!Number.isFinite(ms)) return 0;
+  const year = new Date(ms).getUTCFullYear();
+  if (year < 2004 || ms > now + MS.d) return 0;
+  return ms;
+}
+
 /**
- * Bình luận do bookmarklet lấy về ({ n: tên, x: nội dung, t: thời gian }), làm sạch và giới hạn độ dài.
- * Chỉ để xem / tải về, không tự đăng lên web.
+ * Đổi chữ thời gian trên Facebook ("1y", "3 days ago", "5 giờ", "2年", "Yesterday", "December 3, 2025"...) ra thời điểm ISO.
+ * Chỉ là ước lượng khi chữ là kiểu "cách đây" (tuần/tháng/năm tính tròn 7/30/365 ngày). Không hiểu được thì trả về ''.
  */
-export function cleanComments(list) {
+export function parseRelativeTime(value, now = Date.now()) {
+  const raw = String(value ?? '').replace(/\s+/g, ' ').trim();
+  if (!raw || raw.length > 60) return '';
+  const low = raw.toLowerCase();
+  if (/^(just now|now|vừa xong|vừa mới|刚刚|剛剛|刚才)$/.test(low)) return new Date(now).toISOString();
+  if (/^(yesterday|hôm qua|昨天)/.test(low)) return new Date(now - MS.d).toISOString();
+  const rel = low.replace(/\s*(ago|trước|前)$/, '').match(/^(?:about |khoảng |约|約)?(\d+|a|an|một)\s*([^\s\d]+)$/);
+  if (rel) {
+    const key = unitKey(rel[2]);
+    if (key) {
+      const n = /^\d+$/.test(rel[1]) ? Number(rel[1]) : 1;
+      const ms = validMs(now - n * MS[key], now);
+      return ms ? new Date(ms).toISOString() : '';
+    }
+  }
+  // Ngày tháng đầy đủ: tiếng Anh (Date.parse), tiếng Việt "3 tháng 12, 2025", tiếng Trung "2025年12月3日".
+  const nowYear = new Date(now).getFullYear();
+  const withYear = (y, mo, d) => {
+    let ms = new Date(y || nowYear, mo - 1, d, 12).getTime();
+    if (!y && ms > now + MS.d) ms = new Date(nowYear - 1, mo - 1, d, 12).getTime();
+    return validMs(ms, now);
+  };
+  let m = low.match(/(\d{1,2})\s*tháng\s*(\d{1,2})(?:\D+((?:19|20)\d{2}))?/);
+  if (m) {
+    const ms = withYear(m[3] ? Number(m[3]) : 0, Number(m[2]), Number(m[1]));
+    return ms ? new Date(ms).toISOString() : '';
+  }
+  m = raw.match(/(?:((?:19|20)\d{2})年)?\s*(\d{1,2})月\s*(\d{1,2})[日号號]/);
+  if (m) {
+    const ms = withYear(m[1] ? Number(m[1]) : 0, Number(m[2]), Number(m[3]));
+    return ms ? new Date(ms).toISOString() : '';
+  }
+  // Date.parse của trình duyệt bỏ qua chữ lạ ("abc 2026" thành ngày 1/1/2026), nên chỉ thử khi có tên tháng tiếng Anh.
+  if (!/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i.test(raw)) return '';
+  const hasYear = /\b(19|20)\d{2}\b/.test(raw);
+  const text = raw.replace(/\s+(at|lúc)\s+.*$/i, '');
+  let ms = Date.parse(hasYear ? text : `${text} ${nowYear}`);
+  if (!hasYear && Number.isFinite(ms) && ms > now + MS.d) ms = Date.parse(`${text} ${nowYear - 1}`);
+  ms = validMs(ms, now);
+  return ms ? new Date(ms).toISOString() : '';
+}
+
+function validIso(value, now) {
+  if (typeof value !== 'string' || !value) return '';
+  const ms = validMs(Date.parse(value), now);
+  return ms ? new Date(ms).toISOString() : '';
+}
+
+/**
+ * Bình luận Facebook, làm sạch và giới hạn độ dài. Nhận cả dạng bookmarklet ({ n, x, t, a }) lẫn dạng đã lưu
+ * ({ name, text, time, avatar, at }). Trả về luôn đủ 5 khóa: { name, text, time, avatar, at }.
+ *  - avatar: chỉ link https (ảnh đại diện, hiển thị tròn, KHÔNG gắn link sang Facebook của người đó).
+ *  - at: thời điểm ISO (có sẵn thì giữ, chưa có thì suy ra từ chữ "3d", "5 giờ"...).
+ */
+export function cleanComments(list, now = Date.now()) {
   const out = [];
+  let bytes = 2;
   (Array.isArray(list) ? list : []).forEach((c) => {
     if (!c || typeof c !== 'object' || Array.isArray(c)) return;
+    if (out.length >= MAX_IMPORT_COMMENTS) return;
     const name = cleanText(c.n ?? c.name, 120).replace(/\s*\n+\s*/g, ' ');
     const text = cleanText(c.x ?? c.text, 2000);
     const time = cleanText(c.t ?? c.time, 40).replace(/\s*\n+\s*/g, ' ');
     if (!name && !text) return;
-    out.push({ name, text, time });
+    const rawAvatar = safeImageUrl(String(c.a ?? c.avatar ?? ''));
+    const avatar = rawAvatar.length <= 1000 ? rawAvatar : '';
+    const at = validIso(c.at, now) || parseRelativeTime(time, now);
+    const item = { name, text, time, avatar, at };
+    const size = byteLength(JSON.stringify(item)) + 1;
+    if (bytes + size > MAX_COMMENTS_BYTES) return;
+    bytes += size;
+    out.push(item);
   });
-  return out.slice(0, MAX_IMPORT_COMMENTS);
+  return out;
+}
+
+/** Dạng gọn để lưu vào cột fb_comments (bỏ khóa rỗng cho nhẹ). cleanComments đọc lại được đúng dạng này. */
+export function commentsForStorage(list, now = Date.now()) {
+  return cleanComments(list, now).map((c) => {
+    const o = { name: c.name, text: c.text };
+    if (c.time) o.time = c.time;
+    if (c.avatar) o.avatar = c.avatar;
+    if (c.at) o.at = c.at;
+    return o;
+  });
 }
 
 /** Các dòng để xuất CSV: STT, người bình luận, thời gian, nội dung. */

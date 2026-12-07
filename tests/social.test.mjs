@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BOOKMARKLET_CODE,
+  MAX_COMMENTS_BYTES,
   MAX_IMPORT_COMMENTS,
   LONG_TEXT_CHARS,
   MAX_IMPORT_IMAGES,
@@ -10,14 +11,17 @@ import {
   MAX_IMPORT_TITLE,
   cleanComments,
   commentsCsvRows,
+  commentsForStorage,
   describeImport,
   extractImageUrls,
   isTemporaryImageUrl,
   isVeryLongText,
   linkifySegments,
   parseImportPayload,
+  parseRelativeTime,
   videoEmbedUrl,
 } from '../src/lib/socialImport';
+import { commentAgo } from '../src/lib/commentTime';
 import { detectPlatform, newUuid, normalizeSourceUrl, socialPostKey, socialTabForPlatform } from '../src/lib/socialUtil';
 import { rehostImages } from '../src/lib/socialUpload';
 import { MAX_MONEY, formatMoneyInput, moneyHint, parseMoneyInput } from '../src/lib/moneyInput';
@@ -33,7 +37,7 @@ test('bookmarklet: đúng dạng dấu trang (một dòng, ASCII, không %, khô
   assert.ok(!code.includes('`'), 'không dùng template literal');
   assert.ok(/^[\x20-\x7e]+$/.test(code), 'chỉ ký tự ASCII in được, tránh lỗi mã hóa khi dán');
   assert.doesNotThrow(() => new Function(code.slice('javascript:'.length)), 'mã phải biên dịch được');
-  assert.ok(code.length < 7000, `mã dài ${code.length} ký tự, dấu trang một số trình duyệt giới hạn ~ 2000-8000`);
+  assert.ok(code.length < 9000, `mã dài ${code.length} ký tự, dấu trang một số trình duyệt giới hạn ~ 2000-8000`);
   assert.ok(code.includes(`slice(0,${MAX_IMPORT_IMAGES})`));
 });
 
@@ -43,10 +47,13 @@ test('bookmarklet: có đủ các phần lấy chữ bài, ảnh, bình luận v
   assert.ok(code.includes('comments:'), 'dữ liệu trả về có mục bình luận');
   assert.ok(code.includes(`slice(0,${MAX_IMPORT_COMMENTS})`), 'giới hạn số bình luận');
   assert.ok(code.includes('inCm('), 'chữ và ảnh nằm trong bình luận bị loại khỏi nội dung bài');
+  assert.ok(code.includes('fbcdn'), 'lấy ảnh đại diện người bình luận (chỉ ảnh từ CDN của Facebook)');
+  assert.ok(code.includes('a:av'), 'mỗi bình luận trả về thêm link ảnh đại diện');
   assert.ok(!code.includes('[role="dialog"] [role="article"]'), 'không lấy khung bài là khung article đầu tiên (có thể là một bình luận)');
 });
 
 test('cleanComments: nhận n/x/t hoặc name/text/time, bỏ mục rỗng, gộp xuống dòng trong tên, cắt độ dài và số lượng', () => {
+  const NOW = Date.parse('2026-12-07T05:00:00Z');
   const r = cleanComments([
     { n: 'Sally\nNguyen', x: 'tụi em cảm ơn', t: '1y' },
     { name: 'An', text: 'Hay\nhay', time: '2 năm' },
@@ -55,13 +62,14 @@ test('cleanComments: nhận n/x/t hoặc name/text/time, bỏ mục rỗng, gộ
     'lạ',
     [1, 2],
     { n: 'N'.repeat(500), x: 'X'.repeat(5000), t: 'T'.repeat(200) },
-  ]);
+  ], NOW);
   assert.equal(r.length, 3);
-  assert.deepEqual(r[0], { name: 'Sally Nguyen', text: 'tụi em cảm ơn', time: '1y' });
-  assert.deepEqual(r[1], { name: 'An', text: 'Hay\nhay', time: '2 năm' });
+  assert.deepEqual(r[0], { name: 'Sally Nguyen', text: 'tụi em cảm ơn', time: '1y', avatar: '', at: new Date(NOW - 365 * 86400000).toISOString() });
+  assert.deepEqual(r[1], { name: 'An', text: 'Hay\nhay', time: '2 năm', avatar: '', at: new Date(NOW - 2 * 365 * 86400000).toISOString() });
   assert.equal(r[2].name.length, 120);
   assert.equal(r[2].text.length, 2000);
   assert.equal(r[2].time.length, 40);
+  assert.equal(r[2].at, '', 'chữ thời gian không hiểu được thì để trống, không đoán bừa');
   assert.deepEqual(cleanComments(undefined), []);
   assert.deepEqual(cleanComments('x'), []);
   const many = cleanComments(Array.from({ length: MAX_IMPORT_COMMENTS + 50 }, (_, i) => ({ n: `u${i}`, x: 'a', t: '1y' })));
@@ -69,10 +77,14 @@ test('cleanComments: nhận n/x/t hoặc name/text/time, bỏ mục rỗng, gộ
 });
 
 test('parseImportPayload: có bình luận thì giữ lại; chỉ có bình luận cũng là dữ liệu hợp lệ; chữ thường không có bình luận', () => {
-  const raw = JSON.stringify({ v: 3, url: 'https://www.facebook.com/ignisiaptnk/posts/pfbid1', content: 'Bài', images: [], comments: [{ n: 'A', x: 'ok', t: '1y' }] });
+  const raw = JSON.stringify({ v: 3, url: 'https://www.facebook.com/ignisiaptnk/posts/pfbid1', content: 'Bài', images: [], comments: [{ n: 'A', x: 'ok', t: '1y', a: 'https://scontent.fbcdn.net/a.jpg?oh=1&oe=2' }] });
   const r = parseImportPayload(raw);
   assert.equal(r.kind, 'json');
-  assert.deepEqual(r.comments, [{ name: 'A', text: 'ok', time: '1y' }]);
+  assert.equal(r.comments.length, 1);
+  assert.equal(r.comments[0].name, 'A');
+  assert.equal(r.comments[0].text, 'ok');
+  assert.equal(r.comments[0].avatar, 'https://scontent.fbcdn.net/a.jpg?oh=1&oe=2');
+  assert.ok(r.comments[0].at, 'có thời điểm ước lượng từ "1y"');
   const only = parseImportPayload(JSON.stringify({ comments: [{ n: 'B', x: 'hi' }] }));
   assert.equal(only.kind, 'json');
   assert.equal(only.comments.length, 1);
@@ -85,6 +97,107 @@ test('describeImport: đếm bình luận; chỉ có bình luận thì không co
   assert.equal(describeImport({ content: '', images: [], comments: [{ name: 'A', text: 'x' }] }).key, 'no_text');
   assert.equal(describeImport({ content: '', images: [], comments: [] }).key, 'none');
   assert.equal(describeImport({ content: 'a', images: ['https://a/b.jpg'] }).comments, 0);
+});
+
+test('cleanComments: ảnh đại diện chỉ nhận https, bỏ link quá dài / lạ; không có link nào dẫn sang trang Facebook của người bình luận', () => {
+  const r = cleanComments([
+    { n: 'A', x: 'a', a: 'https://scontent.fbcdn.net/v/a.jpg?oh=1&oe=2' },
+    { n: 'B', x: 'b', a: 'http://insecure.example/b.jpg' },
+    { n: 'C', x: 'c', a: 'javascript:alert(1)' },
+    { n: 'D', x: 'd', a: `https://scontent.fbcdn.net/${'x'.repeat(1100)}.jpg` },
+    { n: 'E', x: 'e', avatar: 'https://res.cloudinary.com/demo/image/upload/e.jpg' },
+    { n: 'F', x: 'f', a: 12345 },
+  ]);
+  assert.deepEqual(r.map((c) => c.avatar), ['https://scontent.fbcdn.net/v/a.jpg?oh=1&oe=2', '', '', '', 'https://res.cloudinary.com/demo/image/upload/e.jpg', '']);
+  r.forEach((c) => assert.deepEqual(Object.keys(c).sort(), ['at', 'avatar', 'name', 'text', 'time']));
+});
+
+test('cleanComments: có sẵn "at" thì giữ nguyên (đọc lại từ cơ sở dữ liệu), "at" sai / vô lý thì tính lại từ chữ thời gian', () => {
+  const NOW = Date.parse('2026-12-07T05:00:00Z');
+  const r = cleanComments([
+    { name: 'A', text: 'x', time: '3d', at: '2026-01-02T03:04:05.000Z' },
+    { name: 'B', text: 'x', time: '3d', at: 'không phải ngày' },
+    { name: 'C', text: 'x', time: '', at: '1999-01-01T00:00:00Z' },
+    { name: 'D', text: 'x', time: '', at: '2030-01-01T00:00:00Z' },
+  ], NOW);
+  assert.equal(r[0].at, '2026-01-02T03:04:05.000Z');
+  assert.equal(r[1].at, new Date(NOW - 3 * 86400000).toISOString());
+  assert.equal(r[2].at, '');
+  assert.equal(r[3].at, '');
+});
+
+test('cleanComments: tổng dung lượng bị chặn ở MAX_COMMENTS_BYTES (giữ các bình luận đầu, không cắt cụt giữa chừng)', () => {
+  const list = Array.from({ length: 400 }, (_, i) => ({ n: `Người ${i}`, x: 'ê'.repeat(1900), t: '1y' }));
+  const r = cleanComments(list);
+  assert.ok(r.length > 10 && r.length < 400, `giữ ${r.length}`);
+  assert.ok(new TextEncoder().encode(JSON.stringify(r)).length <= MAX_COMMENTS_BYTES);
+  assert.equal(r[0].name, 'Người 0');
+  assert.equal(r[r.length - 1].name, `Người ${r.length - 1}`);
+});
+
+test('commentsForStorage: bỏ khóa rỗng cho gọn và cleanComments đọc lại được đúng nội dung', () => {
+  const NOW = Date.parse('2026-12-07T05:00:00Z');
+  const src = [
+    { n: 'An', x: 'Hay quá', t: '2w', a: 'https://scontent.fbcdn.net/a.jpg?oh=1&oe=2' },
+    { n: 'Bình', x: 'Cảm ơn', t: '' },
+  ];
+  const stored = commentsForStorage(src, NOW);
+  assert.deepEqual(Object.keys(stored[1]).sort(), ['name', 'text'], 'không có thời gian / avatar thì không ghi khóa');
+  assert.deepEqual(Object.keys(stored[0]).sort(), ['at', 'avatar', 'name', 'text', 'time']);
+  assert.equal(stored[0].at, new Date(NOW - 14 * 86400000).toISOString());
+  const again = cleanComments(JSON.parse(JSON.stringify(stored)), NOW + 9 * 86400000);
+  assert.deepEqual(again.map((c) => [c.name, c.text, c.time, c.avatar, c.at]), [
+    ['An', 'Hay quá', '2w', 'https://scontent.fbcdn.net/a.jpg?oh=1&oe=2', stored[0].at],
+    ['Bình', 'Cảm ơn', '', '', ''],
+  ], 'đọc lại sau vài ngày vẫn giữ đúng thời điểm đã lưu, không tính lại từ chữ "2w"');
+  assert.deepEqual(commentsForStorage(null), []);
+});
+
+test('parseRelativeTime: hiểu thời gian kiểu Facebook bằng tiếng Anh / Việt / Trung và ngày tháng đầy đủ', () => {
+  const NOW = Date.parse('2026-12-07T05:00:00Z');
+  const ago = (ms) => new Date(NOW - ms).toISOString();
+  const M = 60000, H = 3600000, D = 86400000;
+  const cases = [
+    ['1y', 365 * D], ['2w', 14 * D], ['3d', 3 * D], ['5h', 5 * H], ['10m', 10 * M],
+    ['a year ago', 365 * D], ['2 years ago', 730 * D], ['an hour ago', H], ['3 days ago', 3 * D], ['2 hrs', 2 * H], ['5 mins', 5 * M], ['2 mo', 60 * D],
+    ['1 năm', 365 * D], ['2 tuần', 14 * D], ['3 ngày', 3 * D], ['5 giờ', 5 * H], ['10 phút', 10 * M], ['5 giờ trước', 5 * H], ['2 tháng', 60 * D],
+    ['1年', 365 * D], ['2周', 14 * D], ['3天前', 3 * D], ['5小时', 5 * H], ['10分钟', 10 * M], ['2个月前', 60 * D],
+    ['Just now', 0], ['Vừa xong', 0], ['刚刚', 0], ['Yesterday at 10:15 PM', D], ['Hôm qua lúc 10:15', D], ['昨天', D],
+  ];
+  cases.forEach(([text, ms]) => assert.equal(parseRelativeTime(text, NOW), ago(ms), text));
+  assert.equal(new Date(parseRelativeTime('December 3, 2025', NOW)).getFullYear(), 2025);
+  assert.equal(new Date(parseRelativeTime('3 tháng 12, 2025', NOW)).getMonth(), 11);
+  assert.equal(new Date(parseRelativeTime('2025年12月3日', NOW)).getDate(), 3);
+  const noYear = new Date(parseRelativeTime('Dec 3', NOW));
+  assert.equal(noYear.getFullYear(), 2026, 'không ghi năm: lấy năm hiện tại');
+  assert.equal(new Date(parseRelativeTime('Dec 30', NOW)).getFullYear(), 2025, 'ngày nằm ở tương lai thì lùi về năm trước');
+  ['', 'abc', 'xyz ago', '12345 days', 'x'.repeat(200), null, undefined, '1999'].forEach((v) => assert.equal(parseRelativeTime(v, NOW), '', String(v)));
+});
+
+test('commentAgo: nhãn thời gian bình luận theo ngôn ngữ, không hiện ngày cụ thể; không có "at" thì dùng chữ gốc', () => {
+  const NOW = Date.parse('2026-12-07T05:00:00Z');
+  const tr = (vi, en, zh) => ({ vi, en, zh });
+  const at = (ms) => new Date(NOW - ms).toISOString();
+  const M = 60000, H = 3600000, D = 86400000;
+  const cases = [
+    [10000, 'vừa xong', 'just now', '刚刚'],
+    [5 * M, '5 phút trước', '5m ago', '5 分钟前'],
+    [3 * H, '3 giờ trước', '3h ago', '3 小时前'],
+    [3 * D, '3 ngày trước', '3d ago', '3 天前'],
+    [14 * D, '2 tuần trước', '2w ago', '2 周前'],
+    [60 * D, '2 tháng trước', '2mo ago', '2 个月前'],
+    [365 * D, '1 năm trước', '1y ago', '1 年前'],
+    [800 * D, '2 năm trước', '2y ago', '2 年前'],
+  ];
+  cases.forEach(([ms, vi, en, zh]) => {
+    const r = commentAgo({ at: at(ms) }, tr, NOW);
+    assert.deepEqual(r, { vi, en, zh }, `${ms / D} ngày`);
+  });
+  assert.equal(commentAgo({ at: new Date(NOW + 5 * D).toISOString() }, (vi) => vi, NOW), 'vừa xong', 'giờ máy lệch: không hiện số âm');
+  assert.equal(commentAgo({ time: '1y' }, (vi) => vi, NOW), '1y');
+  assert.equal(commentAgo({ at: 'hỏng', time: '2 năm' }, (vi) => vi, NOW), '2 năm');
+  assert.equal(commentAgo({}, (vi) => vi, NOW), '');
+  assert.equal(commentAgo(null, (vi) => vi, NOW), '');
 });
 
 test('commentsCsvRows: STT, người bình luận, thời gian, nội dung', () => {

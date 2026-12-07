@@ -1,18 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Download, Loader2, Plus, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { isCloudinaryConfigured, optimizeCloudinaryUrl, uploadErrorMessage } from '../lib/cloudinary';
 import { downloadCsv } from '../lib/csv';
+import { commentAgo } from '../lib/commentTime';
 import { confirmDialog } from '../lib/dialog';
 import { isMissingSchemaError } from '../lib/profileApi';
 import { supabase } from '../lib/supabaseClient';
 import { diagnoseDeniedWrite } from '../lib/writeDenied';
+import Avatar from './Avatar';
 import { imageFromPasteEvent, POST_IMAGE_OPTS, rehostImages, uploadManyImages } from '../lib/socialUpload';
 import {
   BOOKMARKLET_CODE,
   MAX_IMPORT_IMAGES,
   MAX_IMPORT_TEXT,
   MAX_IMPORT_TITLE,
+  cleanComments,
   commentsCsvRows,
+  commentsForStorage,
   describeImport,
   extractImageUrls,
   isTemporaryImageUrl,
@@ -104,6 +108,21 @@ export function deniedWriteText(why, tr) {
 }
 
 function saveErrorText(dbError, tr) {
+  const dbMsg = String(dbError?.message || '');
+  if (/social_posts_fb_comments_check/.test(dbMsg)) {
+    return tr(
+      'Bình luận quá nhiều hoặc quá nặng (tối đa 500 bình luận). Hãy xóa bớt bình luận rồi lưu lại.',
+      'Too many or too large comments (at most 500). Remove some comments and save again.',
+      '评论过多或过大（最多 500 条）。请删除一些评论后再保存。'
+    );
+  }
+  if (/fb_comments/.test(dbMsg)) {
+    return tr(
+      'Chưa chạy supabase/dot-8.sql trên Supabase nên chưa lưu được bình luận Facebook. Chạy file đó (Supabase > SQL Editor > Run) rồi bấm Lưu bài lại. Hoặc bấm “Xóa tất cả” ở khung bình luận để lưu bài không kèm bình luận.',
+      'supabase/dot-8.sql has not been run, so Facebook comments cannot be saved. Run it (Supabase > SQL Editor > Run) and press Save again. Or press “Remove all” in the comments box to save the post without comments.',
+      '尚未在 Supabase 运行 supabase/dot-8.sql，无法保存 Facebook 评论。请运行该文件（Supabase > SQL Editor > Run）后再点击保存，或在评论框点击“全部移除”以不带评论保存。'
+    );
+  }
   if (dbError?.code === '23514') {
     return tr('Bài chưa hợp lệ (quá dài hoặc quá nhiều ảnh), hoặc chưa chạy supabase/dot-5.sql.', 'The post is not valid (too long or too many images), or supabase/dot-5.sql has not been run.', '帖子无效（过长或图片过多），或尚未运行 supabase/dot-5.sql。');
   }
@@ -126,6 +145,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
   const startContent = initial?.content || '';
   const startImages = useMemo(() => (Array.isArray(initial?.images) ? initial.images.filter(Boolean) : []), [initial]);
   const startPostedAt = initial?.postedAt ? toLocalInput(initial.postedAt) : '';
+  const startFbComments = useMemo(() => (isNative ? [] : cleanComments(initial?.fbComments)), [initial, isNative]);
 
   const [url, setUrl] = useState(startUrl);
   const [platform, setPlatform] = useState(startPlatform);
@@ -136,7 +156,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
   const [busy, setBusy] = useState('');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [msg, setMsg] = useState('');
-  const [importComments, setImportComments] = useState([]); // bình luận Facebook lấy về cùng bài (chỉ để tải xuống, không đăng lên web)
+  const [fbComments, setFbComments] = useState(startFbComments); // bình luận Facebook sẽ hiện công khai dưới bài (tên, ảnh đại diện, nội dung; không có link sang trang cá nhân)
   const [warn, setWarn] = useState('');
   const [error, setError] = useState('');
   const [duplicateKey, setDuplicateKey] = useState('');
@@ -169,7 +189,9 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
     content !== startContent ||
     postedAt !== startPostedAt ||
     images.length !== startImages.length ||
-    images.some((x, i) => x !== startImages[i]);
+    images.some((x, i) => x !== startImages[i]) ||
+    fbComments.length !== startFbComments.length ||
+    fbComments.some((c, i) => c !== startFbComments[i]);
 
   const working = busy !== '';
 
@@ -246,6 +268,44 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
     },
     [tr]
   );
+
+  /**
+   * Lưu ảnh đại diện (link tạm của Facebook) của người bình luận lên Cloudinary. Mỗi ảnh chỉ tải một lần dù người đó bình luận nhiều lần.
+   * Ảnh nào lỗi thì giữ link cũ (hết hạn thì web tự hiện chữ cái đầu của tên). Trả về { list, failed, total, firstError }.
+   */
+  const rehostAvatars = useCallback(async (list) => {
+    const keyOf = (u) => {
+      try {
+        const x = new URL(u);
+        return `${x.host}${x.pathname}`;
+      } catch {
+        return u;
+      }
+    };
+    const todo = [];
+    const index = new Map();
+    list.forEach((c) => {
+      if (c.avatar && isTemporaryImageUrl(c.avatar) && !index.has(keyOf(c.avatar))) {
+        index.set(keyOf(c.avatar), todo.length);
+        todo.push(c.avatar);
+      }
+    });
+    if (!todo.length) return { list, failed: 0, total: 0, firstError: null };
+    if (!isCloudinaryConfigured) return { list, failed: todo.length, total: todo.length, firstError: { code: 'not_configured' } };
+    setBusy('avatars');
+    setProgress({ done: 0, total: todo.length });
+    const r = await rehostImages(todo, {
+      concurrency: 4,
+      onProgress: (done, total) => aliveRef.current && setProgress({ done, total }),
+    });
+    if (aliveRef.current) setProgress({ done: 0, total: 0 });
+    const next = list.map((c) => {
+      if (!c.avatar || !isTemporaryImageUrl(c.avatar)) return c;
+      const fresh = r.urls[index.get(keyOf(c.avatar))];
+      return fresh && !isTemporaryImageUrl(fresh) ? { ...c, avatar: fresh } : c;
+    });
+    return { list: next, failed: r.failed, total: todo.length, firstError: r.firstError };
+  }, []);
 
   const addFiles = useCallback(
     async (files) => {
@@ -369,7 +429,17 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
         setWarn(tr('Link trong dữ liệu không phải Facebook hoặc TikTok nên không được dùng.', 'The link in the data is not Facebook or TikTok, so it was ignored.', '数据中的链接不是 Facebook 或 TikTok，已忽略。'));
       }
     }
-    setImportComments(p.comments || []);
+    // Có bình luận mới: thay bản cũ. Nhưng nếu lần này lấy được ÍT hơn bản đang có (VD chưa đăng nhập Facebook chỉ thấy 20 / 35) thì giữ bản đầy đủ hơn.
+    const incoming = p.comments || [];
+    let replaced = false;
+    let keptOlder = 0;
+    if (incoming.length && !isNative) {
+      if (fbComments.length > incoming.length) keptOlder = incoming.length;
+      else {
+        replaced = true;
+        setFbComments(incoming);
+      }
+    }
     if (p.title && !title) setTitle(p.title);
     if (p.content) setContent(p.content);
     if (p.postedAt && !postedAt) setPostedAt(toLocalInput(p.postedAt));
@@ -381,18 +451,43 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
       setWarn(tr('Dữ liệu không có chữ hay ảnh nào. Mở bài ở trang riêng rồi bấm lại dấu trang.', 'The data has no text or images. Open the post on its own page and click the bookmark again.', '数据中没有文字或图片。请在帖子单独页面打开后重新点击书签。'));
       return;
     }
-    const nc = info.comments;
+    const nc = replaced ? incoming.length : 0;
     setMsg(
       tr(
-        `Đã điền ${info.chars} ký tự chữ và ${info.images} ảnh${nc ? `, lấy thêm ${nc} bình luận` : ''}.${info.key === 'no_text' ? ' Chưa thấy chữ, bạn tự dán thêm vào ô Nội dung.' : ''}${info.key === 'no_images' ? ' Chưa thấy ảnh, bạn thêm bằng Ctrl+V hoặc chọn tệp.' : ''}`,
-        `Filled ${info.chars} characters and ${info.images} image(s)${nc ? `, plus ${nc} comment(s)` : ''}.${info.key === 'no_text' ? ' No text found; paste it into the Post text box.' : ''}${info.key === 'no_images' ? ' No images found; add them with Ctrl+V or choose files.' : ''}`,
-        `已填入 ${info.chars} 个字符和 ${info.images} 张图片${nc ? `，另获取 ${nc} 条评论` : ''}。${info.key === 'no_text' ? '未找到文字，请粘贴到“帖子内容”框。' : ''}${info.key === 'no_images' ? '未找到图片，请用 Ctrl+V 或选择文件添加。' : ''}`
+        `Đã điền ${info.chars} ký tự chữ và ${info.images} ảnh${nc ? `, kèm ${nc} bình luận sẽ hiện dưới bài` : ''}.${info.key === 'no_text' ? ' Chưa thấy chữ, bạn tự dán thêm vào ô Nội dung.' : ''}${info.key === 'no_images' ? ' Chưa thấy ảnh, bạn thêm bằng Ctrl+V hoặc chọn tệp.' : ''}`,
+        `Filled ${info.chars} characters and ${info.images} image(s)${nc ? `, plus ${nc} comment(s) to show under the post` : ''}.${info.key === 'no_text' ? ' No text found; paste it into the Post text box.' : ''}${info.key === 'no_images' ? ' No images found; add them with Ctrl+V or choose files.' : ''}`,
+        `已填入 ${info.chars} 个字符和 ${info.images} 张图片${nc ? `，另有 ${nc} 条评论将显示在帖子下方` : ''}。${info.key === 'no_text' ? '未找到文字，请粘贴到“帖子内容”框。' : ''}${info.key === 'no_images' ? '未找到图片，请用 Ctrl+V 或选择文件添加。' : ''}`
       )
     );
     const r = await rehost(merged);
     if (!aliveRef.current) return;
     setImages(r.urls);
     tellRehostResult(r);
+    const extra = [];
+    if (keptOlder) {
+      extra.push(
+        tr(
+          `Lần này chỉ lấy được ${keptOlder} bình luận, ít hơn ${fbComments.length} bình luận đang có nên mình giữ nguyên bản đầy đủ hơn. Muốn thay hẳn, bấm “Xóa tất cả” ở khung bình luận rồi lấy lại.`,
+          `This time only ${keptOlder} comment(s) were found, fewer than the ${fbComments.length} already here, so the fuller set was kept. To replace it, press “Remove all” in the comments box and import again.`,
+          `这次只获取到 ${keptOlder} 条评论，少于现有的 ${fbComments.length} 条，因此保留了较完整的一份。若要替换，请先在评论框点击“全部移除”再重新导入。`
+        )
+      );
+    }
+    if (replaced) {
+      const a = await rehostAvatars(incoming);
+      if (!aliveRef.current) return;
+      setFbComments(a.list);
+      if (a.failed) {
+        extra.push(
+          tr(
+            `${a.failed}/${a.total} ảnh đại diện chưa lưu lại được (hết hạn thì web hiện chữ cái đầu của tên). Bấm Lưu bài để thử lại.`,
+            `${a.failed}/${a.total} avatar(s) could not be saved (when they expire the site shows the first letter of the name). Press Save post to try again.`,
+            `${a.failed}/${a.total} 个头像未能保存（失效后网站会显示姓名首字母）。点击保存帖子可再试一次。`
+          )
+        );
+      }
+    }
+    if (extra.length) setWarn((w) => [w, ...extra].filter(Boolean).join(' '));
     fillSnap.current = { content: p.content || content, images: r.urls.length };
     setBusy('');
   };
@@ -402,8 +497,25 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
     downloadCsv(
       'binh-luan-facebook.csv',
       [tr('STT', 'No.', '序号'), tr('Người bình luận', 'Commenter', '评论者'), tr('Thời gian', 'Time', '时间'), tr('Nội dung', 'Comment', '内容')],
-      commentsCsvRows(importComments)
+      commentsCsvRows(fbComments)
     );
+  };
+
+  const removeComment = (index) => setFbComments((prev) => prev.filter((_, i) => i !== index));
+
+  const removeAllComments = async () => {
+    const ok = await confirmDialog({
+      title: tr('Xóa tất cả bình luận?', 'Remove all comments?', '移除所有评论？'),
+      message: tr(
+        `${fbComments.length} bình luận sẽ không còn hiện dưới bài sau khi bạn bấm Lưu bài.`,
+        `${fbComments.length} comment(s) will no longer show under the post once you press Save post.`,
+        `点击保存帖子后，${fbComments.length} 条评论将不再显示在帖子下方。`
+      ),
+      confirmLabel: tr('Xóa tất cả', 'Remove all', '全部移除'),
+      cancelLabel: tr('Giữ lại', 'Keep', '保留'),
+      tone: 'danger',
+    });
+    if (ok) setFbComments([]);
   };
 
   const copyBookmarklet = async () => {
@@ -442,6 +554,15 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
       stillTemporary = finalImages.filter(isTemporaryImageUrl).length;
     }
 
+    // Ảnh đại diện còn là link tạm của Facebook thì lưu nốt lên Cloudinary (lỗi thì giữ link cũ, web tự hiện chữ cái đầu nếu hết hạn).
+    let finalComments = isNative ? [] : fbComments;
+    if (finalComments.some((c) => c.avatar && isTemporaryImageUrl(c.avatar)) && isCloudinaryConfigured) {
+      const a = await rehostAvatars(finalComments);
+      if (!aliveRef.current) return;
+      finalComments = a.list;
+      setFbComments(a.list);
+    }
+
     setBusy('save');
     const now = new Date().toISOString();
     const hasBody = Boolean(content.trim() || finalImages.length);
@@ -456,6 +577,9 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
       imported: isNative ? true : hasBody,
       updated_at: now,
     };
+    // Chỉ ghi cột fb_comments khi có bình luận (hoặc bài đang có bình luận mà bị xóa hết), để bài không có bình luận vẫn lưu được kể cả khi chưa chạy dot-8.sql.
+    const storedComments = commentsForStorage(finalComments);
+    if (storedComments.length || startFbComments.length) row.fb_comments = storedComments;
 
     let dbError = null;
     let savedId = initial?.dbId || '';
@@ -505,9 +629,11 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
   const progressLabel =
     busy === 'rehost'
       ? tr('Đang lưu ảnh Facebook lên Cloudinary', 'Saving Facebook images to Cloudinary', '正在把 Facebook 图片保存到 Cloudinary')
-      : busy === 'upload'
-        ? tr('Đang tải ảnh lên', 'Uploading images', '正在上传图片')
-        : '';
+      : busy === 'avatars'
+        ? tr('Đang lưu ảnh đại diện người bình luận', 'Saving commenters’ avatars', '正在保存评论者头像')
+        : busy === 'upload'
+          ? tr('Đang tải ảnh lên', 'Uploading images', '正在上传图片')
+          : '';
 
   return (
     <div
@@ -778,19 +904,58 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
               <span>{warn}</span>
             </p>
           )}
-          {importComments.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-              <span className="font-semibold">
+          {!isNative && fbComments.length > 0 && (
+            <div data-testid="fb-comments-panel" className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-extrabold text-slate-900">
+                  {tr(`Bình luận Facebook hiện dưới bài (${fbComments.length})`, `Facebook comments shown under the post (${fbComments.length})`, `显示在帖子下方的 Facebook 评论（${fbComments.length}）`)}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={downloadComments} className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1.5 font-bold hover:bg-slate-100">
+                    <Download className="h-3.5 w-3.5" />
+                    {tr('Tải (.csv)', 'Download (.csv)', '下载 (.csv)')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={removeAllComments}
+                    disabled={working}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-3 py-1.5 font-bold text-red-600 hover:bg-red-50 disabled:opacity-60"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {tr('Xóa tất cả', 'Remove all', '全部移除')}
+                  </button>
+                </div>
+              </div>
+              <p className="mt-1.5 text-[11px] font-semibold leading-relaxed text-slate-600">
                 {tr(
-                  `Đã lấy ${importComments.length} bình luận từ Facebook. Bình luận không tự đăng lên web.`,
-                  `Got ${importComments.length} comment(s) from Facebook. Comments are not published to the site.`,
-                  `已获取 ${importComments.length} 条 Facebook 评论。评论不会自动发布到网站。`
+                  'Ai vào web cũng thấy: tên, ảnh đại diện và nội dung bình luận. Không có link sang trang Facebook của người bình luận. Bấm × để bỏ bình luận không muốn hiện, rồi bấm Lưu bài.',
+                  'Everyone who visits the site sees the commenter’s name, avatar and comment. There is no link to the commenter’s Facebook profile. Press × to drop a comment you do not want to show, then press Save post.',
+                  '所有访问网站的人都能看到评论者的姓名、头像和评论内容，且没有指向评论者 Facebook 主页的链接。点击 × 可移除不想显示的评论，然后点击保存帖子。'
                 )}
-              </span>
-              <button type="button" onClick={downloadComments} className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1.5 font-bold hover:bg-slate-100">
-                <Download className="h-3.5 w-3.5" />
-                {tr('Tải bình luận (.csv)', 'Download comments (.csv)', '下载评论 (.csv)')}
-              </button>
+              </p>
+              <ul className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-1">
+                {fbComments.map((c, i) => (
+                  <li key={`${i}-${c.name}`} data-testid="fb-comments-row" className="flex items-start gap-2 rounded-lg bg-white p-2">
+                    <Avatar src={c.avatar} name={c.name} size={28} className="mt-0.5" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-bold text-slate-900">
+                        {c.name || tr('Người dùng Facebook', 'Facebook user', 'Facebook 用户')}
+                        {commentAgo(c, tr) && <span className="ml-2 font-semibold text-slate-400">{commentAgo(c, tr)}</span>}
+                      </p>
+                      <p className="line-clamp-3 whitespace-pre-line break-words text-slate-700">{c.text}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeComment(i)}
+                      disabled={working}
+                      aria-label={tr(`Bỏ bình luận của ${c.name || 'người này'}`, `Remove the comment by ${c.name || 'this person'}`, `移除 ${c.name || '此人'} 的评论`)}
+                      className="shrink-0 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-red-600 disabled:opacity-50"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           {error && (

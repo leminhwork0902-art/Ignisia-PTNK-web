@@ -25,9 +25,9 @@ Mỗi lần dùng:
 
 1. Mở bài Facebook **trên trang riêng của bài** (bấm vào thời gian đăng của bài để mở trang riêng), đợi ảnh tải xong.
 2. Nếu bài dài, tự bấm **Xem thêm** cho hiện hết chữ. Bookmarklet cũng tự bấm giúp.
-3. Bấm dấu trang vừa tạo và **đợi**: bookmarklet tự bấm **Xem thêm**, **Xem thêm bình luận**, **Xem N phản hồi**, chuyển danh sách bình luận sang **Tất cả bình luận**, rồi chờ Facebook hiện đủ mới đọc. Bài ít bình luận mất khoảng 1 đến 5 giây, bài nhiều bình luận có thể mất đến 15 giây (trang sẽ tự cuộn xuống phần bình luận). Hộp thông báo cho biết đã lấy được bao nhiêu ký tự chữ, bao nhiêu ảnh và bao nhiêu bình luận. Nội dung được chép vào bộ nhớ tạm.
+3. Bấm dấu trang vừa tạo và **đợi**: bookmarklet tự bấm **Xem thêm**, **Xem thêm bình luận**, **Xem N phản hồi**, chuyển danh sách bình luận sang **Tất cả bình luận**, rồi chờ Facebook hiện đủ mới đọc. Bài ít bình luận mất khoảng 1 đến 5 giây, bài nhiều bình luận có thể mất đến 15 giây (trang sẽ tự cuộn xuống phần bình luận). Hộp thông báo cho biết đã lấy được bao nhiêu ký tự chữ, bao nhiêu ảnh và bao nhiêu bình luận. Mỗi bình luận lấy kèm **tên, nội dung, thời gian và ảnh đại diện** của người bình luận. Nội dung được chép vào bộ nhớ tạm.
 4. Quay lại web, bấm vào ô **Dán dữ liệu từ bookmarklet vào đây** và dán (**Ctrl+V**). Chữ, ảnh và đường link tự điền (nếu không tự điền, bấm **Điền dữ liệu**). Chữ bài lấy cả emoji.
-5. Nếu có bình luận, bên dưới hiện khung **Đã lấy N bình luận từ Facebook** với nút **Tải bình luận (.csv)** (file mở được bằng Excel hoặc Google Sheets, có cột STT, người bình luận, thời gian, nội dung). Bình luận **không tự đăng lên web** và không được lưu vào cơ sở dữ liệu.
+5. Nếu có bình luận, bên dưới hiện khung **Bình luận Facebook hiện dưới bài (N)**: từng dòng có ảnh đại diện, tên, thời gian và nội dung. Web tự lưu ảnh đại diện lên Cloudinary (có thanh tiến trình). Xem thêm mục **Bình luận Facebook hiện dưới bài** ngay bên dưới.
 6. Kiểm tra lại, bấm **Lưu bài**.
 
 Lưu ý:
@@ -37,9 +37,29 @@ Lưu ý:
 - Nếu hộp thông báo chỉ báo vài trăm ký tự và 0 ảnh trong khi bài dài hơn, bạn đang dùng dấu trang cũ hoặc Facebook chưa hiện đủ bài. Bấm **Sao chép mã** lại, sửa dấu trang cũ (hoặc tạo dấu trang mới) rồi dán mã mới, cuộn bài cho ảnh hiện ra rồi bấm lại.
 - Khi bấm **Lưu bài** mà web báo không sửa được bài, dòng báo lỗi nói rõ nguyên nhân: hết phiên đăng nhập, chưa nhập mã xác thực 2 bước (TOTP), bài đã bị xóa hoặc tài khoản chưa có trong danh sách Quản trị viên trên máy chủ. Đây là lỗi quyền lưu, không phải lỗi của bookmarklet. Nội dung bạn đã dán vẫn còn nguyên trong cửa sổ.
 - Hộp thông báo của bookmarklet có ghi nguồn chữ trong ngoặc: `(msg)` là lấy đúng khung chữ của bài, `(dir)` là dự phòng (lấy khối chữ dài nhất ngoài bình luận), `(og)` là chỉ lấy được đoạn mô tả ngắn (thường bị cắt, nên mở lại trang riêng của bài rồi thử lại). Nếu số ký tự nhỏ bất thường, chụp ảnh hộp thông báo gửi lại để chỉnh.
-- Bình luận: Facebook chỉ cho người **đã đăng nhập** xem đủ. Nếu chưa đăng nhập, bookmarklet chỉ lấy được một phần. Bình luận trả lời (phản hồi) được lấy riêng thành từng dòng, theo đúng thứ tự trên trang.
+- Bình luận: Facebook tải bình luận từ từ khi cuộn. Bookmarklet đọc con số tổng ghi trên bài (ví dụ "35 comments") và **tự cuộn xuống cuối khung bình luận, chờ Facebook tải thêm** cho đến khi lấy đủ hoặc hết tải thêm được (thường 5 đến 15 giây, bài ít bình luận thì nhanh hơn). Kiểm tra trên một bài công khai, chưa đăng nhập: lấy được 33 trong 35 bình luận. Số còn thiếu thường là bình luận Facebook không hiện cho khách hoặc bình luận đã bị ẩn. Đăng nhập Facebook trước sẽ đầy đủ hơn. Bình luận trả lời (phản hồi) được lấy riêng thành từng dòng, theo đúng thứ tự trên trang.
+- Bookmarklet đã có thêm phần lấy ảnh đại diện, nên **sau bản cập nhật này cần tạo lại dấu trang** (Sao chép mã, dán vào dấu trang cũ). Dấu trang cũ vẫn chạy nhưng không lấy ảnh đại diện.
 - Ảnh: bookmarklet lấy mọi ảnh đang hiện trong bài. Bài nhiều ảnh thì Facebook chỉ hiện tối đa khoảng 5 ảnh trên trang bài (ảnh còn lại nằm sau dấu "+N"), những ảnh đó cần thêm bằng Cách B hoặc Cách C.
 - Facebook đổi giao diện thường xuyên, nên đôi khi bookmarklet đọc thiếu. Khi đó dùng Cách B.
+
+### Bình luận Facebook hiện dưới bài
+
+**Làm một lần trước khi dùng:** vào Supabase, **SQL Editor**, dán toàn bộ file `supabase/dot-8.sql`, bấm **Run**. File chỉ thêm một cột `fb_comments` cho bảng `social_posts`, chạy lại nhiều lần không sao, không chứa bí mật. Chưa chạy thì bài **không có bình luận** vẫn lưu bình thường, còn bài có bình luận sẽ báo "Chưa chạy supabase/dot-8.sql". Muốn hoàn tác: `supabase/dot-8-rollback.sql`.
+
+Cách web hiển thị:
+
+- Dưới bài hiện khối **Bình luận từ Facebook (N)**: ảnh đại diện tròn, tên, nội dung, thời gian. Hiện sẵn 2 bình luận đầu, bấm **Xem thêm bình luận** để mở thêm 10 bình luận mỗi lần, bấm **Thu gọn bình luận** để gập lại. Bình luận quá dài (trên 280 ký tự) có nút **Xem thêm** riêng.
+- **Không có link nào**: tên và ảnh đại diện không bấm được, nội dung bình luận không biến thành link, nên người xem không bị đưa sang trang Facebook của người bình luận. Người không có ảnh đại diện (hoặc ảnh hết hạn) hiện chữ cái đầu của tên trên nền cam.
+- Thời gian hiện kiểu "3 ngày trước", "2 tuần trước", "1 năm trước", tính từ chữ thời gian lúc lấy (ví dụ `3d`, `2 tuần`, `1y`). Với tuần, tháng, năm chỉ là ước lượng.
+- Bình luận hiện **công khai cho mọi người vào web** (tên, ảnh đại diện, nội dung). Nên xem lại trước khi lưu, nhất là bình luận của học sinh hoặc người chưa muốn lộ danh tính.
+
+Quản lý trong cửa sổ **Sửa bài đăng**:
+
+- Khung **Bình luận Facebook hiện dưới bài** liệt kê từng bình luận. Bấm **×** cuối dòng để bỏ riêng bình luận đó, bấm **Xóa tất cả** để bỏ hết, rồi bấm **Lưu bài**. Nút **Tải (.csv)** xuất danh sách ra file mở được bằng Excel hoặc Google Sheets.
+- Lấy lại bình luận lần nữa (ví dụ bài có thêm bình luận mới): bản mới thay bản cũ. Riêng khi lần này lấy được **ít hơn** bản đang có (thường do chưa đăng nhập Facebook nên chỉ thấy một phần), web giữ nguyên bản đầy đủ hơn và báo cho bạn. Muốn thay hẳn thì bấm **Xóa tất cả** rồi lấy lại.
+- Mỗi bài lưu tối đa 500 bình luận và khoảng 250 KB chữ. Vượt thì phần cuối bị bỏ bớt.
+- Ảnh đại diện nào chưa lưu lại được lên Cloudinary (hết mạng, Cloudinary chưa cấu hình...) thì web giữ link tạm của Facebook, bấm **Lưu bài** sẽ thử lưu lại. Nếu link hết hạn, web hiện chữ cái đầu của tên thay cho ảnh.
+- Bài viết do CLB tự viết trên web (Tin từ CLB) không có khung bình luận Facebook.
 
 ### Cách B. Dán tay (chắc chắn nhất)
 
