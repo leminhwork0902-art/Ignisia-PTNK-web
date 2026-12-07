@@ -130,3 +130,37 @@ export const TIKTOK_VIDEOS = [
   "https://www.tiktok.com/@ignisia.ptnk_/video/7430449780112903441",
   "https://www.tiktok.com/@ignisia.ptnk_/video/7427029905835101456"
 ];
+
+/*
+ * Trang chính thức của CLB trên từng mạng xã hội.
+ * - `avatar` là ảnh đại diện mùa đông (cùng bộ với logo Noel trong public/images/xmas/), có bản nhẹ -160 và -320.
+ *   Đổi ảnh đại diện sau mùa lễ: sửa hai dòng `avatar` / `avatarBase` dưới đây, không phải sửa chỗ nào khác.
+ * - Bấm vào ảnh đại diện sẽ mở trang chủ (`url`) ở tab mới.
+ */
+export const SOCIAL_PROFILES = {
+  facebook: {
+    url: 'https://www.facebook.com/ignisiaptnk',
+    name: 'Ignisia PTNK',
+    handle: 'ignisiaptnk',
+    avatar: '/images/xmas/logo-xmas-320.jpg',
+    avatarBase: '/images/xmas/logo-xmas',
+  },
+  tiktok: {
+    url: 'https://www.tiktok.com/@ignisia.ptnk_',
+    name: 'IGNISIA PTNK',
+    handle: 'ignisia.ptnk_',
+    avatar: '/images/xmas/logo-xmas-320.jpg',
+    avatarBase: '/images/xmas/logo-xmas',
+  },
+};
+
+/*
+ * Thành tích mạng xã hội (lấy từ ảnh chụp trang Facebook và TikTok của CLB).
+ * Facebook chỉ hiện số làm tròn "5,4K" nên đánh dấu `approx: true`; TikTok hiện số đầy đủ cho người theo dõi.
+ * Cập nhật: sửa số và `asOf` (YYYY-MM-DD, ngày chụp), không cần sửa giao diện.
+ */
+export const SOCIAL_STATS = {
+  asOf: '2026-12-07',
+  facebook: { followers: 5400, followersApprox: true, following: 0 },
+  tiktok: { followers: 1175, following: 0, likes: 26800, likesApprox: true },
+};

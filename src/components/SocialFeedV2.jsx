@@ -24,7 +24,9 @@ import {
   X,
 } from 'lucide-react';
 import Avatar from './Avatar';
-import { byPostedDesc } from '../lib/sortByTime';
+import SocialProfiles, { ProfileAvatarLink } from './SocialProfiles';
+import { postTimeMs, rowsSignature, sortTimelineDesc, withDerivedTime } from '../lib/socialTimeline';
+import { AUTO_REFRESH_MS, requestSocialSync } from '../lib/socialSyncClient';
 import CommentThread, { CommentCountLabel } from './CommentThread';
 import HeartButton from './HeartButton';
 import ShareMenu from './ShareMenu';
@@ -32,7 +34,7 @@ import SocialComposer from './SocialComposer';
 import PostEditorModal, { callExtract } from './SocialPostEditor';
 import { FacebookIcon, TikTokIcon } from './SocialIcons';
 import { CLUB_CONFIG } from '../data/clubConfig';
-import { FACEBOOK_POSTS, FACEBOOK_VIDEOS, TIKTOK_VIDEOS } from '../data/socialLinks';
+import { FACEBOOK_POSTS, FACEBOOK_VIDEOS, SOCIAL_PROFILES, TIKTOK_VIDEOS } from '../data/socialLinks';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { useEngagementUser, useHeart } from '../lib/engagement';
 import { useEditAccess } from '../lib/editAccess';
@@ -292,6 +294,7 @@ const PostCard = memo(function PostCard({ post, clubConfig, isAdmin, canDeleteOw
   const [brokenCount, setBrokenCount] = useState(0);
   const { count: hearts } = useHeart('social_post', post.key);
   const isNative = post.platform === NATIVE_PLATFORM;
+  const profilePlatform = post.platform === 'tiktok' ? 'tiktok' : 'facebook';
   const isVideo = post.platform === 'facebook_video' || post.platform === 'tiktok';
   const text = post.content || '';
   // Chữ luôn hiện đủ; chỉ bài dài bất thường (hơn ~1500 ký tự) mới thu gọn kèm nút “Xem thêm”.
@@ -350,13 +353,29 @@ const PostCard = memo(function PostCard({ post, clubConfig, isAdmin, canDeleteOw
       )}
       <div className="flex items-start justify-between gap-2 px-4 pb-2 pt-4">
         <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar
-            src={post.avatar || clubConfig.logo}
-            name={post.author || clubConfig.name}
-            size={38}
-          />
+          {isNative ? (
+            <Avatar
+              src={post.avatar || clubConfig.logo}
+              name={post.author || clubConfig.name}
+              size={38}
+            />
+          ) : (
+            // Bài từ Facebook / TikTok: ảnh đại diện mùa đông của CLB, bấm vào mở trang chủ nền tảng đó.
+            <ProfileAvatarLink platform={profilePlatform} size={38} />
+          )}
           <div className="min-w-0">
-            <p className="truncate text-sm font-extrabold text-slate-900">{post.author || clubConfig.name}</p>
+            {isNative ? (
+              <p className="truncate text-sm font-extrabold text-slate-900">{post.author || clubConfig.name}</p>
+            ) : (
+              <a
+                href={SOCIAL_PROFILES[profilePlatform].url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block truncate text-sm font-extrabold text-slate-900 hover:text-brand hover:underline"
+              >
+                {post.author || clubConfig.name}
+              </a>
+            )}
             <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
               {isNative ? (
                 <Flame className="h-3 w-3 fill-brand text-brand" aria-hidden="true" />
@@ -540,7 +559,7 @@ const PostCard = memo(function PostCard({ post, clubConfig, isAdmin, canDeleteOw
 /* ------------------------------------------------------------------ trang chính */
 export default function SocialFeedV2({
   clubConfig = CLUB_CONFIG,
-  activeTab = 'fb_posts',
+  activeTab = 'all',
   onChangeTab,
   isAdmin = false,
   socialEmbeds = [],
@@ -557,7 +576,8 @@ export default function SocialFeedV2({
   const [dbReady, setDbReady] = useState(true);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [editor, setEditor] = useState({ open: false, post: null });
-  const [visible, setVisible] = useState({ fb_posts: 6, fb_videos: 4, tiktok: 6, club: 6 });
+  const [visible, setVisible] = useState({ all: 8, fb_posts: 6, fb_videos: 4, tiktok: 6, club: 6 });
+  const [updatedAt, setUpdatedAt] = useState(null);
   const [composeTick, setComposeTick] = useState(0);
   // ?bai=<khóa bài> trên thanh địa chỉ: mở đúng mục, cuộn tới bài và làm nổi bật vài giây (liên kết chia sẻ).
   const [focusKey, setFocusKey] = useState(() =>
@@ -571,8 +591,12 @@ export default function SocialFeedV2({
   const [banner, setBanner] = useState(null);
   const stopBulk = useRef(false);
   const loadSeq = useRef(0);
+  const lastSig = useRef('');
+  const lastLoadAt = useRef(0);
 
-  const load = useCallback(async () => {
+  // silent = lần làm mới tự động: không đổi giao diện nếu dữ liệu y hệt, và lỗi mạng không làm trống danh sách.
+  const load = useCallback(async (opts = {}) => {
+    const silent = Boolean(opts && opts.silent);
     if (!isSupabaseConfigured || !supabase) {
       setLoading(false);
       return;
@@ -586,12 +610,20 @@ export default function SocialFeedV2({
       .order('created_at', { ascending: false })
       .limit(400);
     if (seq !== loadSeq.current) return; // có lần tải mới hơn đang chạy, bỏ kết quả cũ
+    lastLoadAt.current = Date.now();
     if (error) {
+      if (silent) return;
       setDbReady(!isMissingSchemaError(error));
       setRows([]);
+      lastSig.current = '';
     } else {
       setDbReady(true);
-      setRows(data || []);
+      setUpdatedAt(new Date());
+      const sig = rowsSignature(data);
+      if (!silent || sig !== lastSig.current) {
+        lastSig.current = sig;
+        setRows(data || []);
+      }
     }
     setLoading(false);
   }, []);
@@ -600,9 +632,33 @@ export default function SocialFeedV2({
     load();
   }, [load]);
 
+  // Tự cập nhật bài mới: cứ 5 phút (khi tab đang mở) và mỗi khi quay lại tab sau hơn 1 phút,
+  // nhờ máy chủ kéo bài mới từ Facebook / TikTok về (nếu đã cấu hình, xem HUONG_DAN_BANG_TIN.md) rồi đọc lại danh sách.
+  useEffect(() => {
+    if (!isSupabaseConfigured || typeof document === 'undefined') return undefined;
+    let cancelled = false;
+    const refresh = async () => {
+      if (document.visibilityState === 'hidden') return;
+      await requestSocialSync();
+      if (!cancelled) await load({ silent: true });
+    };
+    const first = setTimeout(refresh, 1500); // lần đầu vào trang
+    const timer = setInterval(refresh, AUTO_REFRESH_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastLoadAt.current > 60000) refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      clearTimeout(first);
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [load]);
+
   const dbPosts = useMemo(
     () =>
-      rows.map((r) => ({
+      rows.map((r) => withDerivedTime({
         key: socialPostKey(r),
         dbId: r.id,
         platform: r.platform,
@@ -628,7 +684,8 @@ export default function SocialFeedV2({
       const key = legacyKeyForUrl(url);
       if (!key || covered.has(key)) return;
       covered.add(key);
-      out.push({ key, dbId: null, platform, url, title: title || '', content: '', images: [], thumbnail: '', legacyId: `${idPrefix}${idx}` });
+      // Video TikTok cũ chỉ có link vẫn biết ngày đăng nhờ mã video (xem socialTimeline.js).
+      out.push(withDerivedTime({ key, dbId: null, platform, url, title: title || '', content: '', images: [], thumbnail: '', legacyId: `${idPrefix}${idx}` }));
     };
     (socialEmbeds || []).forEach((it, i) => {
       const p = it.platform === 'facebook' ? 'facebook_post' : it.platform;
@@ -646,14 +703,19 @@ export default function SocialFeedV2({
     () => dbPosts.filter((p) => p.status === 'published' || isAdmin || (p.authorId && me?.id && p.authorId === me.id)),
     [dbPosts, isAdmin, me?.id]
   );
-  const all = useMemo(() => [...[...visibleDb].sort(byPostedDesc), ...legacyPosts], [visibleDb, legacyPosts]);
+  // Dòng thời gian chung: mới nhất lên trước, bài chưa biết ngày (link Facebook cũ) xếp sau cùng theo thứ tự cũ.
+  const all = useMemo(() => sortTimelineDesc([...visibleDb, ...legacyPosts]), [visibleDb, legacyPosts]);
+  // Mục "Tất cả" chỉ xếp những bài BIẾT ngày đăng, để thứ tự thời gian luôn đúng. Link Facebook cũ chưa có ngày
+  // (chưa nhập vào web) không đoán được ngày nên để ở mục riêng của chúng, và được nhắc ở cuối danh sách.
+  const undatedCount = all.filter((p) => p.platform !== NATIVE_PLATFORM && !Number.isFinite(postTimeMs(p))).length;
   const byTab = {
+    all: all.filter((p) => p.platform !== NATIVE_PLATFORM && Number.isFinite(postTimeMs(p))),
     fb_posts: all.filter((p) => p.platform === 'facebook_post'),
     fb_videos: all.filter((p) => p.platform === 'facebook_video'),
     tiktok: all.filter((p) => p.platform === 'tiktok'),
     club: all.filter((p) => p.platform === NATIVE_PLATFORM),
   };
-  const list = byTab[activeTab] || byTab.fb_posts;
+  const list = byTab[activeTab] || byTab.all;
 
   // Liên kết chia sẻ: chuyển đúng mục, mở rộng danh sách tới bài đó, rồi cuộn tới và làm nổi bật.
   useEffect(() => {
@@ -663,7 +725,8 @@ export default function SocialFeedV2({
       setFocusKey('');
       return;
     }
-    const tab = socialTabForPlatform(post.platform);
+    // Đang ở mục "Tất cả" thì giữ nguyên mục đó cho bài Facebook / TikTok; bài của CLB vẫn chuyển sang mục riêng.
+    const tab = activeTab === 'all' && post.platform !== NATIVE_PLATFORM ? 'all' : socialTabForPlatform(post.platform);
     if (tab !== activeTab) {
       if (onChangeTab) onChangeTab(tab);
       else setFocusKey('');
@@ -712,7 +775,7 @@ export default function SocialFeedV2({
         images,
         thumbnail_url: images[0] || null,
         author_name: extracted?.author && item.platform === 'tiktok' ? extracted.author : 'Ignisia PTNK',
-        posted_at: extracted?.postedAt ? new Date(extracted.postedAt).toISOString() : null,
+        posted_at: extracted?.postedAt ? new Date(extracted.postedAt).toISOString() : item.postedAt || null,
         imported: Boolean(extracted && !extracted.partial),
       };
       const { error } = await supabase.from('social_posts').insert(row);
@@ -853,9 +916,14 @@ export default function SocialFeedV2({
 
   const shown = list.slice(0, visible[activeTab] || 6);
   const step = activeTab === 'fb_videos' ? 4 : 6;
+  const updatedLabel = updatedAt
+    ? updatedAt.toLocaleTimeString(tr.lang === 'vi' ? 'vi-VN' : tr.lang === 'zh' ? 'zh-CN' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })
+    : '';
 
   return (
     <section id="mang-xa-hoi" className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
+      <SocialProfiles counts={{ facebook: byTab.fb_posts.length + byTab.fb_videos.length, tiktok: byTab.tiktok.length }} />
+
       <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:p-7">
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-brand">
@@ -872,8 +940,13 @@ export default function SocialFeedV2({
               `共 ${byTab.fb_posts.length} 篇 Facebook 帖子、${byTab.fb_videos.length} 个 Facebook 视频和 ${byTab.tiktok.length} 个 TikTok 短视频`
             )}
           </p>
+          <p className="mt-1 text-[11px] text-slate-400" data-feed-status>
+            {tr('Xếp theo thời gian, bài mới nhất ở trên cùng. Trang tự làm mới 5 phút một lần.', 'Sorted by time, newest first. The page refreshes itself every 5 minutes.', '按时间排序，最新的在最上面。页面每 5 分钟自动刷新。')}
+            {updatedLabel ? ` ${tr('Cập nhật lúc', 'Updated at', '更新于')} ${updatedLabel}.` : ''}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {tabBtn('all', <Flame className="h-3.5 w-3.5" />, tr('Tất cả', 'All', '全部'), byTab.all.length)}
           {tabBtn('fb_posts', <ImageIcon className="h-3.5 w-3.5" />, tr('Bài viết & Ảnh FB', 'FB posts & photos', 'FB 帖子与图片'), byTab.fb_posts.length)}
           {tabBtn('fb_videos', <Film className="h-3.5 w-3.5" />, tr('Video FB', 'FB videos', 'FB 视频'), byTab.fb_videos.length)}
           {tabBtn('tiktok', <Video className="h-3.5 w-3.5" />, tr('Kênh TikTok', 'TikTok channel', 'TikTok 频道'), byTab.tiktok.length)}
@@ -1025,6 +1098,16 @@ export default function SocialFeedV2({
             </p>
           )}
         </div>
+      )}
+
+      {activeTab === 'all' && undatedCount > 0 && !loading && (
+        <p className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-center text-xs text-slate-500" data-undated-note>
+          {tr(
+            `Còn ${undatedCount} bài Facebook cũ chỉ có link, chưa biết ngày đăng nên chưa xếp vào dòng thời gian chung. Bạn xem chúng ở các mục "Bài viết & Ảnh FB" và "Video FB".`,
+            `${undatedCount} older Facebook posts only have a link and no known date, so they are not in the shared timeline. See them under "FB posts & photos" and "FB videos".`,
+            `还有 ${undatedCount} 篇较早的 Facebook 帖子只有链接、不知道发布日期，因此未列入统一时间线。请在“FB 帖子与图片”和“FB 视频”栏目查看。`
+          )}
+        </p>
       )}
 
       {list.length > shown.length && (

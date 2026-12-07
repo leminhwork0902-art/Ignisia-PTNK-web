@@ -52,7 +52,7 @@ Vào **Cài đặt Facebook, Thông tin của bạn trên Facebook, Tải thông
 
 ### Cách E. Facebook Graph API (làm sau nếu cần tự động hoàn toàn)
 
-Cần tạo ứng dụng Facebook và lấy mã truy cập của Trang. Mã này là bí mật, **chỉ đặt trong biến môi trường Vercel, không bao giờ ghi vào file mã nguồn**. Nếu muốn, có thể bổ sung một hàm máy chủ đọc bài qua API này sau.
+Đã có sẵn trong web: xem mục **5. Tự động cập nhật bài từ Facebook và TikTok** bên dưới. Cần tạo ứng dụng Facebook và lấy mã truy cập của Trang. Mã này là bí mật, **chỉ đặt trong biến môi trường Vercel, không bao giờ ghi vào file mã nguồn**.
 
 ### Video Facebook và TikTok
 
@@ -95,3 +95,53 @@ Chọn **Hiển thị ở thẻ** là Workshop / Ấn phẩm để có thêm: ng
 - Bảng tin chỉ vẽ lại bài nào thay đổi, ảnh tải lười, video chỉ tải khi bấm. Nếu máy yếu vẫn chậm, thử bớt số ảnh mỗi bài (nên dưới 10) và dùng ảnh đã thu nhỏ.
 - Bài rất dài tự gập lại, bấm **Xem thêm** để mở.
 - Sau khi cập nhật web, tải lại trang bằng Ctrl+F5 để xóa cache cũ.
+
+## 5. Tự động cập nhật bài từ Facebook và TikTok
+
+Trang **Bảng tin mạng xã hội** có sẵn mục **Tất cả**: gom bài Facebook, video Facebook và TikTok vào một dòng thời gian, **bài mới nhất ở trên cùng**. Video TikTok được xếp theo ngày đăng đọc từ chính mã video, nên cả những video cũ chỉ có link vẫn đúng thứ tự. Link Facebook cũ chỉ có đường dẫn thì không biết ngày đăng, nên không đưa vào dòng thời gian chung mà để ở mục "Bài viết & Ảnh FB" và "Video FB" (trang có ghi chú số bài này).
+
+### Cách hoạt động
+
+- Khi có người mở trang, và 5 phút một lần khi tab đang mở, trang gọi hàm máy chủ `/api/sync-social`. Hàm này kéo bài mới từ Facebook / TikTok về bảng `social_posts`, rồi trang đọc lại danh sách. Bài mới tự hiện ra, không cần tải lại trang.
+- Chỉ **thêm** bài chưa có. Bài đã có, kể cả bài bạn đã sửa tay, không bao giờ bị ghi đè.
+- Máy chủ chạy thật tối đa 5 phút một lần, mỗi lần thêm tối đa 6 bài mới (để kịp chép ảnh sang Cloudinary); phần còn lại được thêm ở lần sau.
+- Ảnh được chép sang Cloudinary nếu đã có `VITE_CLOUDINARY_CLOUD_NAME` và `VITE_CLOUDINARY_UPLOAD_PRESET` (ảnh Facebook hết hạn sau ít ngày).
+- **Chưa cấu hình nguồn nào thì hàm trả `configured: false` và web tự ngừng gọi**, mọi thứ cũ vẫn chạy bình thường. Bạn vẫn thêm bài bằng "Thêm từ link" như trước.
+
+Cả Facebook lẫn TikTok đều khóa việc đọc công khai, nên cần làm **một lần** các bước sau (mọi giá trị chỉ nhập trong Vercel, Project, Settings, Environment Variables; không ghi vào file nào, không gửi cho ai):
+
+### Facebook: dùng Graph API (đủ chữ và ảnh, chắc nhất)
+
+Giao diện của Meta hay đổi nên tên mục có thể khác đôi chút.
+
+1. Vào developers.facebook.com, **Ứng dụng của tôi**, tạo một ứng dụng (loại Doanh nghiệp hoặc Khác), tên tùy ý. Tài khoản tạo phải là quản trị viên của Fanpage Ignisia PTNK. **App Secret là bí mật, không dán vào đâu cả.**
+2. Mở **Graph API Explorer** (developers.facebook.com/tools/explorer), chọn ứng dụng vừa tạo, chọn **Get User Access Token**, tick quyền `pages_show_list` và `pages_read_engagement`, bấm **Generate Access Token** và chọn đúng Fanpage.
+3. Mã vừa tạo chỉ sống vài giờ. Dán nó vào **Access Token Debugger** (developers.facebook.com/tools/debug/accesstoken) và bấm **Extend Access Token** để có mã dài hạn của người dùng.
+4. Trong Graph API Explorer, dán mã dài hạn vào ô Access Token, gọi `me/accounts`. Kết quả liệt kê các Trang, mỗi Trang có `id` và `access_token`. Mã Trang lấy từ mã người dùng dài hạn thường không hết hạn.
+5. Trong Vercel thêm hai biến: `FB_PAGE_ID` (là `id` của Trang) và `FB_PAGE_TOKEN` (là `access_token` của Trang, bật Sensitive nếu có). Bấm **Redeploy**.
+6. Kiểm tra: mở `https://ignisia-ptnk-web.vercel.app/api/sync-social` trên trình duyệt. Thấy `"configured":true` và `"facebook_graph":"ok"` là chạy. Mã lỗi thường gặp: `graph_error_190` (mã sai hoặc hết hạn), `graph_error_10` hoặc `graph_error_200` (thiếu quyền), `missing_supabase_env` (thiếu `SUPABASE_URL` hoặc `SUPABASE_SERVICE_ROLE_KEY`), `db_write_...` (ghi cơ sở dữ liệu lỗi).
+
+Ứng dụng để ở chế độ Phát triển vẫn dùng được khi tài khoản của bạn là quản trị viên ứng dụng và quản trị viên Trang.
+
+### TikTok: dùng nguồn cấp RSS
+
+TikTok không có cách đọc công khai chính thức, nên TikTok đi bằng nguồn cấp RSS.
+
+1. Dùng một dịch vụ tạo RSS cho kênh (ví dụ RSS.app, hoặc RSSHub tự dựng) để tạo nguồn cấp cho `https://www.tiktok.com/@ignisia.ptnk_`. Sao chép đường dẫn RSS.
+2. Trong Vercel thêm biến `TIKTOK_RSS_URL` = đường dẫn RSS. Đường dẫn này có thể chứa mã riêng nên coi như bí mật. Bấm **Redeploy**.
+3. Mở `/api/sync-social`, thấy `"tiktok_rss":"ok"` là chạy. Web chỉ nhận video có đường dẫn đúng kênh `@ignisia.ptnk_` (đổi bằng biến `TIKTOK_HANDLE` nếu kênh đổi tên).
+
+Gói miễn phí của các dịch vụ RSS thường giới hạn số nguồn cấp và có độ trễ (từ vài chục phút tới vài giờ); web chỉ hiện những gì nguồn cấp đưa ra. Facebook cũng có thể đi bằng RSS thay cho Graph API: đặt `FACEBOOK_RSS_URL`.
+
+### Chạy cả khi không ai mở web (tùy chọn)
+
+Mặc định bài mới được kéo về lần tới có người mở trang. Muốn chạy định kỳ: thêm một dòng vào mảng `crons` trong `vercel.json`, ví dụ `{ "path": "/api/sync-social", "schedule": "*/15 * * * *" }` (Vercel tự gửi `CRON_SECRET` đã có sẵn cho `sync-statement`). Một số gói Vercel chỉ cho cron chạy mỗi ngày một lần.
+
+### Nếu một bài hiện hai lần
+
+Một bài vừa là thẻ link cũ (trong `src/data/socialLinks.js`) vừa là bài đầy đủ mới kéo về, khi Facebook trả đường dẫn dạng khác. Xóa dòng link cũ tương ứng trong `FACEBOOK_POSTS` hoặc `FACEBOOK_VIDEOS`; bài đã kéo về là bài DB nên quản trị viên xóa được bằng nút thùng rác.
+
+## 6. Thành tích mạng xã hội và ảnh đại diện
+
+- Đầu trang Bảng tin có khối **Thành tích mạng xã hội** (người theo dõi, lượt thích, đang theo dõi, tổng số). Số liệu nằm ở `SOCIAL_STATS` trong `src/data/socialLinks.js`: sửa số và ngày `asOf` (dạng `YYYY-MM-DD`), không cần sửa giao diện. Hiện lấy theo ảnh chụp ngày 07/12/2026: Facebook khoảng 5,4 N người theo dõi (Facebook chỉ hiện số làm tròn), TikTok 1.175 người theo dõi và khoảng 26,8 N lượt thích.
+- Ảnh đại diện mùa đông và địa chỉ trang chủ nằm ở `SOCIAL_PROFILES` trong cùng file. Bấm vào ảnh hoặc tên (ở khối thành tích và trên từng bài) mở `https://www.facebook.com/ignisiaptnk` hoặc `https://www.tiktok.com/@ignisia.ptnk_` ở tab mới. Hết mùa lễ muốn đổi ảnh: đổi `avatarBase` sang ảnh mới (cần có hai bản `-160.jpg` và `-320.jpg`).

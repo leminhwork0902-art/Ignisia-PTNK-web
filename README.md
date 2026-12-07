@@ -27,6 +27,7 @@ npm run build   # build thử như Vercel
 - `tests/tasks.test.mjs`: nhắc hạn công việc và xuất CSV nhật ký làm việc.
 - `tests/assets.test.mjs`: ảnh, `manifest.json`, `public/sw.js` không trỏ tới file không tồn tại.
 - `tests/i18n.test.mjs`: từ điển dịch và nội dung pháp lý đủ ba ngôn ngữ.
+- `tests/social.test.mjs`, `tests/socialSync.test.mjs`: bảng tin mạng xã hội (bookmarklet, nhập link, ô tiền, form chiến dịch; xếp theo thời gian, đồng bộ Facebook / TikTok bằng mạng giả lập).
 
 Mỗi lần đẩy code lên `main` hoặc mở Pull Request, GitHub tự chạy `npm ci`, `npm test`, `npm run build` (file `.github/workflows/ci.yml`). Dấu tích xanh nghĩa là qua hết. Quy trình này không dùng khóa bí mật nào.
 
@@ -43,6 +44,8 @@ Biến có tiền tố `VITE_` được đóng gói vào JavaScript gửi tới 
 | `VITE_ADMIN_PASSWORD` | chỉ `npm run dev` | Không có tác dụng trong bản build |
 | `GROQ_API_KEY` | `api/chat.js` | Bí mật |
 | `APPS_SCRIPT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` | `api/sync-statement.js` | Bí mật |
+| `FB_PAGE_ID`, `FB_PAGE_TOKEN` | `api/sync-social.js` | Bí mật. Tùy chọn: tự kéo bài Facebook về bảng tin, xem `HUONG_DAN_BANG_TIN.md` mục 5 |
+| `TIKTOK_RSS_URL`, `FACEBOOK_RSS_URL`, `TIKTOK_HANDLE` | `api/sync-social.js` | Tùy chọn: nguồn cấp RSS cho TikTok (hoặc Facebook). Đường dẫn RSS coi như bí mật |
 | `ALLOWED_ORIGINS`, `ALLOW_QUERY_SECRET` | tùy chọn | Xem chú thích trong `.env.example` |
 
 ## Triển khai lên Vercel
@@ -57,6 +60,7 @@ Biến có tiền tố `VITE_` được đóng gói vào JavaScript gửi tới 
 api/                      hàm máy chủ của Vercel
   chat.js                 trợ lý Bé Lửa (gọi Groq, prompt nằm ở máy chủ)
   sync-statement.js       đồng bộ Google Sheets sang Supabase, chạy bằng cron
+  sync-social.js          kéo bài mới từ Facebook / TikTok về bảng tin mạng xã hội (Graph API hoặc RSS)
   og.js                   thẻ xem trước khi chia sẻ link chiến dịch
 google-apps-script/       mã Apps Script xuất bảng sao kê thành JSON
 supabase/security.sql     mẫu chính sách RLS (chưa chạy thử, xem ADMIN_TODO.md)

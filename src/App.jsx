@@ -362,7 +362,7 @@ export default function App() {
   const [campaignsSynced, setCampaignsSynced] = useState(!isSupabaseConfigured);
   const [internalSubTab, setInternalSubTab] = useState('all');
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
-  const [socialTab, setSocialTab] = useState('fb_posts');
+  const [socialTab, setSocialTab] = useState('all');
   const [externalSearch, setExternalSearch] = useState('');
   const [chatOpen, setChatOpen] = useState(false);
   const [legalTab, setLegalTab] = useState(null); // mở hộp thoại Pháp lý từ bất cứ đâu (tìm kiếm, thanh bên, chân trang)

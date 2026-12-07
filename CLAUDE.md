@@ -1,28 +1,50 @@
 # IGNISIA PTNK Web (v2.0)
 
-Website chính thức, cổng gây quỹ minh bạch và không gian quản trị nội bộ của **Câu lạc bộ Thiện nguyện IGNISIA** – Trường Phổ thông Năng khiếu, ĐHQG-HCM.
+Website chính thức, cổng gây quỹ minh bạch và không gian quản trị nội bộ của **Câu lạc bộ Thiện nguyện IGNISIA**, Trường Phổ thông Năng khiếu, ĐHQG-HCM. Địa chỉ chạy thật: https://ignisia-ptnk-web.vercel.app (Vercel tự deploy từ nhánh `main` của GitHub).
+
+File này là tài liệu làm việc cho Claude (và cho bất kỳ lập trình viên nào mới vào dự án). Đọc hết phần "Quy tắc bắt buộc" trước khi sửa bất cứ thứ gì. Các phần còn lại là bản đồ của mã nguồn: muốn sửa chỗ nào thì đọc phần tương ứng, không cần đọc lần lượt.
+
+## Mười điều tuyệt đối không được quên
+
+1. Không bao giờ ghi khóa bí mật, mật khẩu, mã OTP, email thật của người dùng vào bất kỳ file nào. Không đọc, không in ra, không đưa lên (stage) các file `.env*`.
+2. Không ghi Claude hay bất kỳ công cụ AI nào là đồng tác giả hay contributor: không `Co-Authored-By`, không `Claude-Session`, không dòng "Generated with ..." trong commit, Pull Request hay file của dự án.
+3. Không đổi tông màu chủ đạo (cam và trắng), bố cục tổng thể, `vercel.json`, và không làm hỏng luồng `api/sync-statement.js` và `api/chat.js`. Ngoại lệ duy nhất: đổi tông theo mùa lễ.
+4. Mọi chữ mới trên giao diện phải có đủ ba ngôn ngữ: tiếng Việt (`vi`), tiếng Anh (`en`), tiếng Trung giản thể (`zh`).
+5. Tôn trọng phân quyền. Giao diện chỉ ẩn hoặc khóa nút cho khớp, quyền thật nằm ở RLS trong cơ sở dữ liệu Supabase.
+6. Không thêm cách vượt qua cổng chống bot (`BotGate.jsx`, Cloudflare Turnstile).
+7. Giữ nguyên kiểu xuống dòng (CRLF hay LF) của từng file đang có. Không chép lại cả file không đổi.
+8. Trước khi đẩy code: chạy `npm test` và `npm run build`. Hai lệnh này cũng là những gì CI trên GitHub chạy.
+9. Chiến dịch và bài đăng mạng xã hội: lưu lỗi thì không được để lại dữ liệu nửa vời, và cửa sổ nhập phải giữ nguyên nội dung người dùng đã gõ.
+10. Làm xong phải nói rõ: đã sửa gì, đã kiểm tra bằng cách nào, và chưa kiểm tra được gì. Không báo "xong" khi chưa chạy.
 
 ## Công nghệ sử dụng (Tech Stack)
-- **Frontend:** React 18, Vite, Tailwind CSS, PWA Service Worker (`public/sw.js`).
-- **Đa ngôn ngữ:** Hỗ trợ 3 ngôn ngữ Tiếng Việt (`vi`), Tiếng Anh (`en`), Tiếng Trung (`zh`) qua `src/lib/i18n.jsx` và `src/lib/i18nV2.js`. Từ điển dịch tự động nằm riêng ở `src/lib/i18nDict.js` và chỉ được tải khi người dùng chọn `en` hoặc `zh`.
-- **Database & Auth:** Supabase (PostgreSQL, RLS Policies, đăng nhập Email/Mật khẩu kèm xác thực OTP 2 bước qua SMTP Brevo).
-- **Hosting & Serverless Functions:** Vercel (`api/chat.js`, `api/sync-statement.js`, `api/extract-social.js`, `api/og.js`).
-- **Lưu trữ ảnh:** Cloudinary (Unsigned upload preset) và ảnh tĩnh tại `public/images/` (ảnh trang Giới thiệu nằm trong `public/images/intro/`).
-- **Kiểm thử & CI:** `npm test` (thư mục `tests/`, chạy bằng `scripts/run-tests.mjs`) và GitHub Actions (`.github/workflows/ci.yml`: `npm ci`, `npm test`, `npm run build`).
+- **Frontend:** React 18, Vite 5, Tailwind CSS 3.4, PWA Service Worker (`public/sw.js`). Thư viện biểu tượng `lucide-react`, biểu đồ `recharts`.
+- **Đa ngôn ngữ:** Hỗ trợ 3 ngôn ngữ Tiếng Việt (`vi`), Tiếng Anh (`en`), Tiếng Trung (`zh`) qua `src/lib/i18n.jsx`, `src/lib/i18nV2.js` và hook `useTr()` trong `src/lib/tr.js`. Từ điển dịch tự động nằm riêng ở `src/lib/i18nDict.js` (khoảng 150 KB) và chỉ được tải khi người dùng chọn `en` hoặc `zh`.
+- **Database & Auth:** Supabase (PostgreSQL, RLS Policies, đăng nhập Email/Mật khẩu kèm xác thực OTP 2 bước qua SMTP Brevo; Quản trị viên có thêm TOTP mức `aal2`).
+- **Hosting & Serverless Functions:** Vercel (`api/chat.js`, `api/sync-statement.js`, `api/extract-social.js`, `api/og.js`), kèm cron chạy `api/sync-statement` mỗi 15 phút.
+- **Lưu trữ ảnh:** Cloudinary (Unsigned upload preset, thư mục `ignisia-ptnk`) và ảnh tĩnh tại `public/images/` (ảnh trang Giới thiệu nằm trong `public/images/intro/`).
+- **Kiểm thử & CI:** `npm test` (thư mục `tests/`, chạy bằng `scripts/run-tests.mjs`) và GitHub Actions (`.github/workflows/ci.yml`: Node 20, `npm ci`, `npm test`, `npm run build`, chạy cho mọi lần đẩy lên `main` và mọi Pull Request, không dùng khóa bí mật).
+- **Trợ lý Bé Lửa:** gọi Groq qua `api/chat.js`; khóa Groq chỉ có ở Vercel.
+- **Chống bot:** Cloudflare Turnstile (khóa công khai `VITE_TURNSTILE_SITE_KEY`; khóa bí mật chỉ dán trong Supabase, Authentication, Attack Protection).
 
-## Cấu trúc thư mục chính
-- `src/components/`: Giao diện trang chủ, chiến dịch (`CampaignSection.jsx`), sao kê minh bạch (`StatementSection.jsx`), trang giới thiệu (`IntroPage.jsx`), bảng tin mạng xã hội (`SocialFeedV2.jsx`), trang cá nhân (`ProfilePage.jsx`), không gian nội bộ (`InternalWorkspaceSection.jsx`), đăng nhập OTP (`AuthModal.jsx`), hiệu ứng mùa lễ (`SeasonFx.jsx`), nhắc hạn công việc (`TaskReminders.jsx`).
-- `src/data/`: Cấu hình CLB (`clubConfig.js`), nội dung trang giới thiệu 3 ngôn ngữ (`introContent.js`), danh sách thành viên (`orgMembers.js`), liên kết mạng xã hội (`socialLinks.js`), bảng các mùa lễ (`seasons.js`).
-- `src/lib/`: Kết nối Supabase (`supabaseClient.js`), xử lý OTP (`authOtp.js`), upload Cloudinary (`cloudinary.js`), tương tác tim/bình luận (`engagement.js`), API hồ sơ (`profileApi.js`), mùa lễ (`season.js`), nhắc hạn và xuất CSV nhật ký làm việc (`taskReminders.js`, `taskAuditCsv.js`).
-- `supabase/`: Schema và phân quyền SQL (`security.sql`, `social-v2.sql`, các đợt `dot-*.sql`). Thứ tự chạy các đợt xem `HUONG_DAN.md`; mỗi đợt có file `-rollback` đi kèm khi cần hoàn tác.
-- `tests/`: Bài kiểm thử `*.test.mjs`. Thêm tính năng có logic (ngày tháng, lọc, xuất file...) thì thêm bài kiểm thử cùng lúc.
+## Lệnh thường dùng
+
+```bash
+npm install
+npm run dev        # chạy thử ở máy cá nhân (vite)
+npm test           # bộ kiểm thử trong tests/, không cần mạng, không đọc .env
+npm run build      # build như Vercel (vite build)
+npm run preview    # xem bản build
+```
+
+Node 20 trở lên. `npm test` gói từng file `tests/*.test.mjs` bằng esbuild (có sẵn cùng Vite) rồi chạy bằng `node --test`, nên test import được code trong `src/` như khi chạy thật.
 
 ## Quy tắc bắt buộc khi chỉnh sửa code
 1. **Giữ nguyên nhận diện & hạ tầng:** Không tự ý đổi tông màu chủ đạo (cam/trắng), bố cục tổng thể, cấu hình `vercel.json` hay làm hỏng các luồng `api/sync-statement.js` và `api/chat.js`. Ngoại lệ đã được chủ dự án cho phép: đổi tông theo mùa lễ (xem mục "Mùa lễ" bên dưới).
 2. **Đồng bộ đa ngôn ngữ:** Mọi nội dung chữ mới thêm vào giao diện phải hỗ trợ đủ 3 ngôn ngữ `vi`, `en`, `zh`.
-3. **Phân quyền rõ ràng:** Tôn trọng 3 cấp quyền trên Supabase: Khách (`public`), Thành viên CLB (`is_club_member`), và Quản trị viên (`is_club_admin`).
+3. **Phân quyền rõ ràng:** Tôn trọng 3 cấp quyền trên Supabase: Khách (`public`), Thành viên CLB (`is_club_member`), và Quản trị viên (`is_club_admin`). Giao diện chia chi tiết hơn thành 5 cấp (xem mục "Phân quyền"), nhưng quyền thật chỉ có ở cơ sở dữ liệu.
 4. **Đường dẫn ảnh:** Ảnh trang Giới thiệu phải đặt trong `public/images/intro/` và tham chiếu dạng `'/images/intro/ten-anh.jpg'`.
-5. **Cache PWA:** Khi cập nhật tính năng lớn, nhắc tăng phiên bản cache trong `public/sw.js` nếu cần làm mới trên thiết bị di động.
+5. **Cache PWA:** Khi cập nhật tính năng lớn, nhắc tăng phiên bản cache trong `public/sw.js` nếu cần làm mới trên thiết bị di động (hiện là `ignisia-ptnk-static-v14`).
 
 ## Quy ước bổ sung
 6. **Màu chữ thương hiệu:** Chữ màu thương hiệu trên nền sáng dùng lớp Tailwind `text-brand*` (đọc từ biến `--brand-ink`), không gõ cứng mã màu cam hay đỏ, để đổi mùa lễ vẫn đủ độ tương phản (chữ thường tối thiểu 4.5:1).
@@ -32,3 +54,277 @@ Website chính thức, cổng gây quỹ minh bạch và không gian quản tr�
 10. **Cổng chống bot:** `BotGate.jsx` (Cloudflare Turnstile) giữ nguyên cách hoạt động; không thêm cách vượt qua hay bỏ qua cổng này.
 11. **Kiểm tra trước khi đẩy code:** chạy `npm test` và `npm run build`; CI trên GitHub chạy lại hai lệnh này cho mọi lần đẩy lên `main` và mọi Pull Request.
 12. **Ghi công:** Không thêm `Co-Authored-By`, `Claude-Session` hay bất kỳ dòng nào ghi công cụ AI là contributor hoặc đồng tác giả vào commit, Pull Request hay file của dự án.
+
+## Quy ước làm việc thêm (từ các đợt nâng cấp gần đây)
+13. **Sửa nhỏ, đúng chỗ:** Chỉ đổi những dòng cần đổi. Không định dạng lại cả file, không đổi tên hàng loạt, không chép lại file không đổi. Khi giao file cho chủ dự án, chỉ giao file đã đổi hoặc file mới.
+14. **Kiểu xuống dòng:** Phần lớn file trong `src/components/` và `src/App.jsx` dùng CRLF (Windows), nhiều file trong `src/lib/` dùng LF. Giữ đúng kiểu của file đang có, nếu không `git diff` sẽ báo đổi toàn bộ file.
+15. **Lưu lỗi thì không mất gì:** Mọi cửa sổ nhập (chiến dịch, bài đăng, thành viên...) chỉ được đóng khi máy chủ đã nhận. Lỗi thì giữ cửa sổ, giữ nội dung, báo rõ lỗi bằng tiếng Việt dễ hiểu (có cả en, zh). Không cập nhật giao diện "lạc quan" trước khi lưu xong.
+16. **Kiểm tra dòng đã ghi:** Với `update` và `delete` trên Supabase dùng `.select('id')` rồi kiểm tra có dòng nào bị ảnh hưởng không. RLS chặn thì Supabase trả về 0 dòng chứ không báo lỗi, nên không kiểm tra là báo "đã lưu" nhầm.
+17. **Chưa chạy SQL mới thì web vẫn chạy:** Các hàm trong `src/lib/*Api.js` bắt lỗi thiếu bảng hoặc hàm bằng `isMissingSchemaError` và lùi về cách cũ hoặc trả rỗng. Giữ thói quen này cho mọi tính năng mới dùng bảng mới.
+18. **Ngày giờ theo giờ Việt Nam:** Mọi chỗ lấy "hôm nay", năm hiện tại, số ngày còn lại phải dùng `src/lib/time.js` (`getTodayVn`, `getDaysLeftFromEndDate`...) hoặc bảng mùa lễ, không dùng múi giờ của máy người dùng hay máy chủ.
+19. **Liên kết và nhúng:** Link do người dùng nhập phải qua `safeUrl` (chỉ http, https, mailto, tel) và iframe qua `safeEmbedUrl` (chỉ https). Tên miền được nhúng phải có trong `frame-src` của CSP ở `vercel.json`.
+20. **Hộp thoại:** Dùng `confirmDialog`, `noticeDialog`, `promptDialog` trong `src/lib/dialog.js` (vẽ bởi `DialogHost.jsx`), không dùng `window.alert`, `window.confirm`, `window.prompt`. Hộp thoại tự tạo phải đóng được bằng Esc, có `role="dialog"`, `aria-modal` và nhãn.
+
+## Bản đồ mã nguồn
+
+**Gốc dự án:** `index.html` (khung HTML, meta, JSON-LD, nạp `public/theme-boot.js` vì CSP không cho script nhúng), `vite.config.js` (`manualChunks`: `vendor-charts`, `vendor-supabase`, `vendor-icons`, `vendor-react`), `tailwind.config.js`, `vercel.json` (CSP và tiêu đề bảo mật, chuyển hướng, cron, thời gian tối đa của hàm), `README.md`, `HUONG_DAN.md` (cài đặt từng bước), `HUONG_DAN_BANG_TIN.md` (bảng tin, bookmarklet, chiến dịch), `ADMIN_TODO.md` (việc chủ dự án phải tự làm), `AUDIT.md` (đã rà soát gì), `apply-v2.mjs` (script vá một lần khi nâng lên v2.0), `google-apps-script/` (Apps Script xuất sao kê thành JSON).
+
+**`src/main.jsx`:** dựng `ErrorBoundary` > `LanguageProvider` > `BotGate` > `App`, cộng `OfflineBanner` và `DeferredSeasonFx`; đăng ký service worker khi `import.meta.env.PROD`; bắt lỗi ảnh toàn cục (thay bằng logo CLB, mỗi ảnh một lần, trừ `qr-momo`).
+
+**`src/App.jsx` (khoảng 2.400 dòng):** định tuyến, dữ liệu và trạng thái chung (cấu hình CLB, chiến dịch, thành viên, lịch, bài nội bộ), các hàm lưu và xóa (`applySaveCampaign`, `handleSaveMember`...), cấp quyền, đề xuất, các hộp thoại tải lười.
+
+**`src/components/`** (theo nhóm):
+- Khung trang: `Navbar`, `SidePanel`, `Footer`, `SubPageClubHeader`, `UserMenu`, `SearchPalette`, `NotFoundPage`, `ErrorBoundary`, `OfflineBanner`, `DialogHost`, `LanguageSwitcher`, `WelcomeOverlay`; trang chủ: `HeroSection`, `FeaturedCampaigns`, `UpcomingEvents`.
+- Chiến dịch: `CampaignSection`, `CampaignDetailModal`, `CampaignEditorModal` (hơn 1.700 dòng), `CampaignExtras`, `CampaignEngagement`, `DonateModal` (VietQR), `ClubScheduleSection`, `AddToCalendar`. Sao kê và bản đồ: `StatementSection`, `CharityMapSection`.
+- Mạng xã hội: `SocialFeedV2`, `SocialComposer`, `SocialPostEditor`, `SocialIcons`, `ShareMenu`, `CommentThread`, `HeartButton`.
+- Giới thiệu và nhân sự: `IntroPage`, `AboutOrgPage`, `MemberEditorModal`, `MyMemberCard`.
+- Tài khoản: `AuthModal`, `AuthOtpStep`, `AuthWelcomeStep`, `OtpInput`, `TotpCodeStep`, `TotpSettingsCard`, `MfaGate`, `BotGate`, `CaptchaSlot`, `ProfilePage`, `ProfileForms`, `Avatar`, `PointsPanel`, `LeaderboardPage`, `VolunteerHistory`.
+- Nội bộ: `InternalWorkspaceSection` (hơn 2.600 dòng), `TaskWorkOverlay`, `TaskSubmissionPanel`, `TaskExtras`, `TaskReminders`, `ProposalsInbox`, `ClubDriveHub`, `ClubSettingsModal`.
+- Khác: `IgnisiaChatbot` (Bé Lửa), `PolicyDialog` (điều khoản), `SeasonFx` và `DeferredSeasonFx` (mùa lễ).
+
+**`src/lib/`** (logic không giao diện): nền tảng (`supabaseClient`, `time`, `tr`, `i18n.jsx`, `i18nV2`, `i18nDict`, `dialog`, `useEscapeKey`, `a11yForms`, `safeUrl`, `csv`, `qr`, `ics`, `searchText`, `siteSearch`, `sortByTime`); phân quyền (`permissions`, `editAccess.jsx`, `proposals`, `navConfig`); đăng nhập (`authOtp`, `otpGuard`, `authTotp`, `turnstile`, `loginWelcome`); dữ liệu (`profileApi`, `clubApi`, `internalApi`, `engagement`, `points`, `taskProgress`, `taskReminders`, `taskAuditApi`, `taskAuditCsv`, `mapPlaces`, `docEmbed`); ảnh và mạng xã hội (`cloudinary`, `socialUpload`, `socialUtil`, `socialImport`, `socialShare`); chiến dịch (`campaignForm`, `moneyInput`); giao diện (`brand.jsx`, `brandHighlight`, `season`, `site`).
+
+**`src/data/`:** dữ liệu mặc định khi Supabase chưa có gì (dữ liệu thật ghi đè lên): `clubConfig.js`, `introContent.js` (ba ngôn ngữ), `orgMembers.js` (nhân sự, **không** chứa mã số học sinh), `socialLinks.js`, `seasons.js`, `campaigns.js`, `clubSchedule.js`, `internalTasks.js`, `clubDriveStructure.js`, `legal/{vi,en,zh,constants}.js`, `legalContent.js`, `mockTransactions.js`.
+
+**`api/` (hàm máy chủ Vercel):**
+- `chat.js`: proxy cho Bé Lửa (Groq), xem mục riêng bên dưới.
+- `sync-statement.js`: đồng bộ sao kê từ Apps Script vào bảng `transactions`.
+- `extract-social.js`: dành cho quản trị, đọc phần xem trước công khai của link Facebook hoặc TikTok (Open Graph, oEmbed) và tải ảnh sang Cloudinary; Facebook hay chặn nên có thể chỉ một phần (`partial: true`).
+- `og.js`: thẻ xem trước khi chia sẻ link chiến dịch; `vercel.json` chuyển các user-agent bot (facebookexternalhit, Zalo, Telegram...) sang đây. Có `escapeHtml`, dùng khóa anon và bảng mùa lễ riêng.
+
+**`public/`:** `sw.js`, `theme-boot.js`, `manifest.json`, `robots.txt`, `sitemap.xml`, `images/` (logo, banner, `qr-momo.jpg`, `icons/`, `intro/`, `xmas/`). **Khác:** `scripts/run-tests.mjs`, `tests/*.test.mjs`, `.github/workflows/ci.yml`; `dist/`, `node_modules/`, `.test-build/` là thư mục sinh ra, đã nằm trong `.gitignore`.
+
+## Kiến trúc ứng dụng
+
+### Định tuyến
+Không dùng thư viện định tuyến. `App.jsx` đọc `window.location.pathname` và bảng `PATH_TO_ROUTE`: `/` (trang chủ), `/chien-dich` và `/chien-dich/<slug>` (mở thẳng chi tiết), `/thoi-khoa-bieu`, `/sao-ke`, `/ban-do-thien-nguyen`, `/mang-xa-hoi`, `/ve-ignisia`, `/noi-bo`, `/gioi-thieu`, `/trang-ca-nhan`, `/u/<username>` (hồ sơ công khai), `/chinh-sua-ho-so`, `/cai-dat-tai-khoan`, `/ung-ho-cua-toi`, `/bang-xep-hang`. Đường dẫn lạ hiện trang 404 (`NotFoundPage`). Link cũ dạng `#chien-dich` được chuyển qua `LEGACY_HASH_TO_PATH`. Chuyển trang bằng `history.pushState` rồi phát `popstate`. Thêm trang mới: `PATH_TO_ROUTE`, `PAGE_TITLES`, `PAGE_SEO_META`, `navConfig.js`, `public/sitemap.xml` và bản dịch tên trang.
+
+### Tải lười, trạng thái, nguồn dữ liệu
+- Trang nặng và hộp thoại (`SocialFeedV2`, `IntroPage`, `ProfilePage`, `InternalWorkspaceSection`, `CampaignDetailModal`, `CampaignEditorModal`, `IgnisiaChatbot`...) được `lazy()` trong `App.jsx`. Giữ cách này khi thêm thành phần lớn.
+- Không dùng Redux. `App.jsx` giữ trạng thái chính; `engagement.js` là kho nhỏ dùng chung cho tim, số bình luận và người dùng hiện tại (`useSyncExternalStore`). `navConfig.js` là MỘT nguồn cho thanh trên, thanh bên và chân trang (`where: ['top','side','footer']`).
+- Thứ tự ưu tiên dữ liệu: mặc định trong `src/data/*`, rồi bản sao ở localStorage (mở nhanh), rồi Supabase (nguồn thật, ghi đè hai lớp trước). Chưa cấu hình Supabase (`isSupabaseConfigured` false) thì web chạy với dữ liệu mặc định; đăng nhập cục bộ chỉ chạy ở `npm run dev`.
+
+### Khóa lưu trên trình duyệt
+`ignisia_ptnk_lang_v1` (ngôn ngữ); `ignisia_ptnk_club_config_v1`, `..._campaigns_v1`, `..._org_members_v2`, `..._club_schedule_v2` (bản sao localStorage để mở nhanh); `ignisia_ptnk_current_user_v1`, `..._internal_tasks_v1`, `..._internal_anns_v1` (sessionStorage); `ignisia_otp_guard_v1` (chặn nhập sai OTP, khóa băm); `ignisia_bot_ok` (qua cổng bot, nhớ 12 giờ); `ignisia_fx` (bật tắt hiệu ứng); `ignisia_chat_usage_v1`; `ignisia:social-draft:v1` và `ignisia:campaign-draft:v1:<new|edit:id>` (bản nháp); cùng vài đánh dấu nhỏ (`ignisia_pts_day`, `ignisia_task_reminder_hidden`, `ignisia_ptnk_read_notifs_v1`, `ignisia_oauth_welcome`, `ignisia_v2_local_hearts`). Không lưu bí mật, email thô hay dữ liệu nhạy cảm ở đây. Bản sao cấu hình phải đi qua `extractPublicClubConfig` (bỏ `adminEmails`, `memberAccessList`, `internalTasks`, `internalAnnouncements`).
+
+## Biến môi trường
+
+Biến tiền tố `VITE_` được đóng gói vào JavaScript gửi tới trình duyệt nên ai cũng đọc được: chỉ đặt thứ vốn công khai. Bí mật thật chỉ nằm trong `api/`, không bao giờ có tiền tố `VITE_`. Giá trị thật chỉ ở Vercel hoặc Supabase; trong file chỉ ghi tên biến.
+
+| Biến | Dùng ở | Ghi chú |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | trình duyệt, `api/extract-social.js`, `api/og.js` | Khóa anon công khai; bảo vệ thật là RLS |
+| `VITE_APPS_SCRIPT_URL` | trình duyệt | Nguồn sao kê dự phòng |
+| `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET` | trình duyệt, `api/extract-social.js` | Preset phải unsigned |
+| `VITE_ADMIN_EMAILS` | trình duyệt | Trống hoặc một email dự phòng; danh sách thật ở Supabase |
+| `VITE_ADMIN_PASSWORD` | chỉ `npm run dev` | Vô tác dụng trong bản build; không đặt trên Vercel |
+| `VITE_LOGIN_OTP` | trình duyệt | `off` để tắt tạm OTP email |
+| `VITE_TURNSTILE_SITE_KEY` | trình duyệt | Chưa đặt thì cổng bot tự tắt |
+| `GROQ_API_KEY` | `api/chat.js` | Bí mật |
+| `APPS_SCRIPT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` | `api/sync-statement.js` | Bí mật; khóa service role bỏ qua mọi RLS nên nguy hiểm nhất |
+| `ALLOWED_ORIGINS`, `ALLOW_QUERY_SECRET` | `api/chat.js`, `api/sync-statement.js` | Tùy chọn, xem `.env.example` |
+
+Build chạy được khi các biến `VITE_` để trống (CI làm đúng vậy). `.env*` nằm trong `.gitignore`; không bao giờ commit.
+
+## Phân quyền
+
+### Hai tầng, một nguyên tắc
+- **Cơ sở dữ liệu (quyền thật):** ba cấp, kiểm bằng `is_club_member()`, `is_club_admin()` (và `is_club_lead()` từ đợt 6) trong các chính sách RLS. Khách (`public`) chỉ đọc phần công khai.
+- **Giao diện (chỉ ẩn hoặc khóa nút cho khớp):** năm cấp, tính ở `src/lib/permissions.js`.
+
+Khóa anon nằm trong JavaScript công khai nên ai cũng gọi thẳng được API Supabase. **Mọi tính năng ghi dữ liệu mới phải có chính sách RLS (hoặc RPC `security definer` tự kiểm quyền) trong `supabase/*.sql`**; chỉ ẩn nút là chưa đủ.
+
+### Năm cấp ở giao diện (`TIER`)
+- `guest`: chưa đăng nhập, chỉ xem phần công khai.
+- `user`: có tài khoản, chưa thuộc CLB; bình luận, thả tim, hồ sơ, điểm, đăng ký hỗ trợ chiến dịch.
+- `member`: thành viên CLB; vào Nội bộ, nộp bài, gửi đề xuất loại cho phép (hoạt động, ảnh hậu trường, bài "Tin từ CLB").
+- `lead`: Trưởng hoặc Phó ban không thuộc Ban điều hành; sửa nội dung web bằng cách GỬI ĐỀ XUẤT.
+- `admin`: Ban điều hành và Dev (email nằm trong danh sách quản trị); sửa trực tiếp, duyệt đề xuất.
+
+`computeTier(currentUser, accessInfo, clubConfig)` quyết định cấp. `getUserAccessInfo` (trong `supabaseClient.js`) suy ra `isClubMember`, `isManager`, ban và vai trò từ `memberAccessList` trong cài đặt CLB và từ `orgMembers` (vai trò `president`, `vice president`, `head`, `vice head` là quản lý). Danh sách quản trị lấy từ bảng `club_access_config` (`admin_emails`, `member_access_list`) cộng `VITE_ADMIN_EMAILS`.
+
+### Chế độ sửa và `EDIT_KINDS`
+`editModeFor(tier, kind)` trả `direct` (sửa và lưu ngay, chỉ `admin`), `propose` (mở trình soạn, lưu thì gửi đề xuất chờ duyệt; `lead` với mọi loại `proposable`, `member` với loại `memberPropose`), `locked` (nút hiện kèm ổ khóa, bấm chỉ hiện giải thích) hoặc `hidden`. Các loại: `campaign`, `campaign_delete`, `schedule`, `schedule_edit`, `schedule_delete`, `hub`, `hub_delete`, `member`, `member_delete`, `campaign_photo`, `social_post` (đề xuất được), `social_embed`, `settings`, `access` (chỉ quản trị). Thành phần con dùng `useEditAccess()` (`mode`, `show`, `guard`, `atLeast`); riêng `App.jsx` dùng `useEditGuard(tier)`.
+
+### Luồng lưu có phân quyền (`runEdit` trong `App.jsx`)
+`runEdit(kind, { target, summary, payload, apply, failKind })`: `direct` gọi `apply()` (lỗi thì `failNotice(err, failKind)` và trả `false`, xong trả `true`); `propose` gọi `submitProposal` (bảng `proposals`) rồi báo "Đã gửi đề xuất"; `locked`/`hidden` gọi `guardEdit`. Cửa sổ nhập dựa vào giá trị trả về để quyết định đóng hay giữ lại. `failKind: 'keep'` dùng khi giao diện chỉ được cập nhật SAU khi máy chủ nhận (thông báo nói rõ "chưa có gì bị thay đổi, nội dung vẫn còn trong cửa sổ"). `runDelete` hỏi `confirmDialog` rồi mới gọi `runEdit`.
+
+### Thêm một loại thao tác mới
+1. Thêm khóa vào `EDIT_KINDS`. 2. Nếu đề xuất được: thêm nhãn ba ngôn ngữ vào `PROPOSAL_KIND_LABEL` (`proposals.js`) và nhánh áp dụng trong `applyProposal` của `App.jsx` (duyệt thì chạy chính hàm lưu có sẵn rồi mới đánh dấu "đã duyệt"). 3. Gọi qua `runEdit`/`runDelete`. 4. Viết RLS hoặc RPC trong file SQL mới (có rollback). 5. Thêm chữ ba ngôn ngữ và kiểm thử nếu có logic.
+
+Trưởng hoặc Phó ban thuộc `EXECUTIVE` hay `WEB DEVELOPER` nhưng chưa có trong danh sách quản trị chỉ có quyền đề xuất; `needsAdminListWarning` nhắc ở phần Cài đặt truy cập.
+
+## Đăng nhập và bảo mật
+
+- **OTP email 2 bước** (`authOtp.js`): bước 1 kiểm tra email và mật khẩu bằng một client tạm KHÔNG lưu phiên (`passwordStepOfLogin`); bước 2 gửi mã 6 số qua email (SMTP Brevo trong Supabase), đúng mới tạo phiên thật (`verifyLoginOtp`). `otpGuard.js` khóa 5 phút sau 5 lần nhập sai, xin lại mã cách nhau 120 giây, tối đa 5 mã mỗi giờ; đó chỉ là lớp chặn thao tác dồn dập, chặn thật nằm ở giới hạn của Supabase. Đăng nhập Google không qua bước OTP. Tắt tạm bằng `VITE_LOGIN_OTP=off` rồi build lại.
+- **TOTP cho Quản trị viên** (`authTotp.js`, `MfaGate.jsx`, `TotpSettingsCard.jsx`): từ khi chạy `dot-2-aal2.sql`, `is_club_admin()` chỉ trả `true` khi phiên ở mức `aal2` (đã nhập mã TOTP). **Đây là chốt chặn thật.** Không chạy `dot-2-aal2.sql` khi `dot-2-aal2-check.sql` chưa báo `has_totp = true` ở mọi dòng, nếu không sẽ tự khóa mình ngoài hệ thống; có `dot-2-aal2-rollback.sql`.
+- **Cổng chống bot** (`BotGate.jsx`, `turnstile.js`): Cloudflare Turnstile, chỉ chạy khi có `VITE_TURNSTILE_SITE_KEY`. Nhớ kết quả 12 giờ, bỏ qua bot tìm kiếm và xem trước liên kết (Google, Facebook, Zalo...) để không mất SEO và ảnh chia sẻ, tự cho vào khi lỗi tải script hoặc quá 12 giây. Mã thông hành dùng một lần, hết hạn sau 5 phút. **Không thêm cách vượt qua hay bỏ qua cổng này.**
+- **`vercel.json`:** CSP (`default-src 'self'`; `script-src` gồm `self` và Turnstile; `img-src` cho `https:`, `data:`, `blob:`; `connect-src` gồm Supabase, Apps Script, Cloudinary; `frame-src` liệt kê rõ Google Maps, Facebook, TikTok, Drive, Docs, Canva, Figma), HSTS, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`. Không có script nhúng trong HTML nên mọi script phải là file riêng. Cần nhúng nguồn mới: thêm đúng tên miền vào `frame-src` hoặc `connect-src` và báo chủ dự án (rule 1). Sau deploy mà Console báo lỗi CSP thì xem đây đầu tiên.
+- **Các lớp phòng thủ đừng làm yếu:** `safeUrl`/`safeEmbedUrl` cho link người dùng nhập; `csv.js` chống chèn công thức (`=`, `+`, `-`, `@`); `escapeHtml` trong `api/og.js`; nội dung chuyển khoản bỏ dấu, chỉ chữ và số, tối đa 30 ký tự; mã số học sinh không nằm trong mã nguồn (lấy qua RPC `org_member_student_ids`, cột `student_id` của `org_members`); `ErrorBoundary` để lỗi hiển thị không làm trắng cả trang.
+
+## Cơ sở dữ liệu Supabase
+
+### Các bảng
+- `security.sql`: `campaigns` (dòng chính của chiến dịch), `club_settings` (một dòng `id = 'default'`, cột `config` JSON chứa cài đặt CLB, `campaignDetailsById`, bài nhúng cũ...), `club_access_config` (`admin_emails`, `member_access_list`), `club_schedule`, `club_internal_data` (khối JSON nội bộ cũ), `org_members`, `transactions` (sao kê, ghi bởi `api/sync-statement.js` bằng khóa service role).
+- `social-v2.sql`: `comments`, `reactions`, `follows`, `profiles`, `social_posts`.
+- `dot-3.sql`: `contribution_points` (đóng khóa, chỉ đi qua hàm). `dot-6.sql`: `club_tasks`, `task_submissions`, `club_announcements`, `proposals`, `campaign_signups`. `dot-7.sql`: `task_audit_log`.
+
+### Thứ tự chạy
+`security.sql`, `social-v2.sql`, `dot-1.sql`, rồi `dot-3.sql`, `dot-3-don-email-giu-cho.sql`, `dot-5.sql`, `dot-6.sql`, `dot-7.sql`. Đợt 2 (`dot-2-aal2*.sql`) là bước tăng bảo mật cho quản trị, chỉ chạy khi mọi quản trị viên đã bật TOTP. Không có file `dot-4`. Điều kiện từng đợt nằm ở đầu mỗi file và trong `HUONG_DAN.md`.
+
+### Quy ước viết SQL mới
+Chạy lại nhiều lần vẫn an toàn (`create table if not exists`, `create or replace function`, `drop policy if exists` rồi `create policy`); không xóa hay sửa dữ liệu cũ; có file `-rollback`; hàm `security definer` phải `set search_path` và tự kiểm quyền bên trong; không chứa bí mật hay email thật (dùng chỗ giữ chỗ như `ADMIN_EMAIL_1@example.com`, thay trực tiếp trong SQL Editor); đầu file ghi cách chạy, điều kiện, thứ không đụng tới, cách hoàn tác; "hôm nay" tính theo giờ Việt Nam (`_vn_today()`).
+
+### Phía trình duyệt
+Ghi dữ liệu thì `.select('id')` sau `update` hoặc `delete` để biết RLS có chặn không (quy ước 16). Gọi RPC qua các hàm bọc trong `src/lib/*Api.js` và bắt `isMissingSchemaError` (`PGRST202`, `PGRST205`, `42883`, `42P01`): chưa chạy SQL thì trả rỗng hoặc lùi về cách cũ (Nội bộ có chế độ "legacy" một khối JSON cho đến khi chạy `dot-6.sql`). Có thể tạo trước UUID ở trình duyệt (`newUuid()`) để biết khóa bài sau khi lưu.
+
+## Chiến dịch và Workshop ấn phẩm
+
+### Hai loại, một cửa sổ nhập
+`itemType` là `'project'` (gây quỹ) hoặc `'merch_workshop'` (Workshop, ấn phẩm, merch). Hai loại dùng chung `CampaignSection`, `CampaignDetailModal`, `CampaignEditorModal`; Workshop thêm ngày giờ và địa điểm tổ chức (`eventDate`, `eventTime`, `eventAddress`), link form đăng ký (`registrationUrl`), khối bảng giá và gói ủng hộ. Workshop sắp diễn ra xếp lên đầu, đã qua xuống cuối.
+
+### Dữ liệu nằm ở hai nơi
+- Bảng `campaigns`: `id`, `title`, `code`, `category`, `location`, `goal`, `raised`, `supporters`, `days_left`, `image`, `summary`, `created_at`.
+- `club_settings.config.campaignDetailsById[id]`: `itemType`, `endDate`, `eventDate`, `eventTime`, `eventAddress`, `registrationUrl`, `recipientOrg`, `recipientAddress`, `storyTitle`, `storyContent`, `contentBlocks`, `activities`, `expenseBreakdown`, `postReport`.
+
+Lúc tải, `App.jsx` gộp `{ ...details, ...hàngTrongCampaigns }` (cột cơ bản thắng khi trùng khóa). Đừng thêm cột vào bảng `campaigns` cho trường chỉ để hiển thị; cho vào `details`. Dữ liệu cơ sở dữ liệu có thể `null` (title, code, category, location, image, các trường của `postReport`): mọi code đọc chiến dịch phải coi trường chữ là có thể rỗng, dùng `String(v ?? '')` hoặc `tx(v)` (có trong `CampaignSection.jsx` và `CampaignDetailModal.jsx`), không gọi `.trim()` trực tiếp trên dữ liệu thô.
+
+### Số ngày còn lại
+Có `endDate` (`YYYY-MM-DD`) thì số ngày tự tính theo giờ Việt Nam, tính cả ngày kết thúc, không bao giờ âm (`getDaysLeftFromEndDate`, `getCampaignDaysLeft` trong `time.js`). Không có thì dùng `daysLeft` nhập tay (không tự giảm). Đánh dấu "đã diễn ra" thì `daysLeft = 0` và bỏ `endDate`.
+
+### Cửa sổ nhập (`CampaignEditorModal.jsx`)
+Logic thuần được tách ra để kiểm thử:
+- `campaignForm.js`: `buildFormFromCampaign` (mọi trường chữ thành chuỗi, mảng lạ thành rỗng, tiền thành chuỗi có dấu chấm), `validateCampaignForm` (trả `{ errors, firstTab }`, mỗi lỗi `{ tab, vi, en, zh }`, khóa `title`, `goal`, `raised`, `supporters`, `registrationUrl`, `expense`), `buildCampaignPayload(form, { id, now })` (mã chuyển khoản bỏ dấu, chỉ chữ và số, viết hoa, mặc định `IGNISIA`; thể loại mặc định "Cộng đồng"; địa điểm mặc định "TP. Hồ Chí Minh"; dòng chi tiêu thiếu tên hoặc tiền bị bỏ; báo cáo nghiệm thu chỉ tạo khi có nội dung).
+- `moneyInput.js`: `parseMoneyInput` nhận `1500000`, `1.500.000`, `1,500,000`, `1500000đ`, `500k`, `2tr`, `1,5tr`, `2 triệu` (`null` nếu rỗng, sai hoặc âm; trần `MAX_MONEY` 999 tỷ), `formatMoneyInput`, `moneyHint`.
+
+Hành vi bắt buộc giữ nguyên:
+1. Biểu mẫu `noValidate`, không dùng `required` của trình duyệt (không báo được khi đang ở tab khác). Lỗi hiện khung đỏ `role="alert"`, tự chuyển về tab có lỗi đầu tiên, ô lỗi có `aria-invalid`.
+2. `handleSubmit` bất đồng bộ: `await onSave(payload)`. `false` hoặc ném lỗi thì giữ cửa sổ, ghi bản nháp, báo lỗi; thành công thì xóa nháp rồi đóng.
+3. Mã chiến dịch mới (`camp-<timestamp>`) sinh một lần khi mở cửa sổ (`newIdRef`) và dùng lại cho mọi lần bấm Lưu, nên lưu lại sau lỗi không bao giờ tạo bản trùng.
+4. Bản nháp tự lưu sau khoảng 1 giây ngừng gõ (`ignisia:campaign-draft:v1:new` hoặc `:edit:<id>`). Đóng bằng Esc, Hủy hay X khi đang sửa dở sẽ hỏi lại; mở lại có "Khôi phục / Bỏ nháp", không tự ghi đè.
+5. Ô tiền là `type="text"`, `inputMode="numeric"`, rời ô thì định dạng lại và hiện số đã hiểu. Tải nhiều ảnh: ảnh thành công được giữ, ảnh lỗi báo riêng; ảnh được thu nhỏ (`POST_IMAGE_OPTS`).
+
+### Lưu chiến dịch (`applySaveCampaign`)
+Thứ tự có chủ ý để lỗi giữa chừng không để lại dữ liệu nửa vời: (1) đọc cấu hình MỚI NHẤT của `club_settings` từ máy chủ, chỉ thay `campaignDetailsById[id]` rồi `upsert` (không đè lên thay đổi người khác vừa lưu); (2) `upsert` dòng vào `campaigns`; (3) CHỈ SAU ĐÓ mới cập nhật trạng thái cục bộ (`setRawCampaigns`, `setClubConfig` dạng hàm). Không cập nhật lạc quan. Lỗi ở bước 1: chưa ghi gì. Lỗi ở bước 2: phần chi tiết thừa vô hại, lưu lại ghi đè cùng mã. `handleSaveCampaign` dùng `failKind: 'keep'`.
+
+### Thêm một trường mới cho chiến dịch
+`EMPTY_FORM` và `buildFormFromCampaign` (chịu được `null`), `validateCampaignForm`, `buildCampaignPayload`, giao diện trong `CampaignEditorModal` (nhãn ba ngôn ngữ), đối tượng `details` trong `applySaveCampaign`, nơi gộp dữ liệu khi tải, hiển thị ở `CampaignDetailModal`/`CampaignSection` (dùng `tx()`), bản dịch, kiểm thử; chỉ khi bắt buộc phải là cột thật mới viết SQL mới có rollback.
+
+### Quyên góp và đăng ký
+`DonateModal` tạo mã VietQR và nội dung chuyển khoản; người đăng nhập có mã ủng hộ cá nhân (`IGN` cộng 6 ký tự) để được cộng điểm. Đăng ký hỗ trợ chiến dịch qua RPC `signup_campaign`, quản trị xác nhận bằng `admin_confirm_signup`. `raised` và `supporters` do quản trị nhập; `txMatchesCampaign` ghép giao dịch sao kê với chiến dịch (dùng ở "Ủng hộ của tôi").
+
+## Bảng tin mạng xã hội
+
+### Tab và dữ liệu
+`SocialFeedV2.jsx` có các tab Bài viết Facebook, Video Facebook, TikTok và "Tin từ CLB" (bài đăng thẳng trên web, `platform = 'native'`); `socialTabForPlatform(platform)` quyết định bài thuộc tab nào. Bảng `social_posts`: `id` (uuid, trình duyệt được phép tự tạo bằng `newUuid()`), `platform` (`facebook_post`, `facebook_video`, `tiktok`, `native`), `source_url` (duy nhất), `title`, `content`, `images` (jsonb), `thumbnail_url`, `author_*`, `posted_at`, `imported`, `status` (`published`, `pending`, `hidden`), `author_id` (trigger `social_posts_set_author` gán). RLS: quản trị làm mọi việc; thành viên chỉ thêm bài `native` ở trạng thái `pending` (ràng buộc `social_posts_native_check`); người xem chỉ thấy `published`.
+
+### Khóa bài (tim và bình luận gắn vào đây)
+`socialPostKey(post)` = `'u' + fnv1a(normalizeSourceUrl(url))` nếu có link, ngược lại `String(id)`. `normalizeSourceUrl` bỏ rác theo dõi nhưng **giữ** tham số định danh bài (`v`, `story_fbid`, `id`, `fbid`, `set`); lỗi cũ là cắt mất `?story_fbid=...` làm nhiều bài Facebook trùng khóa. Không đổi cách tính khóa, nếu không tim và bình luận cũ mất.
+
+### Soạn bài và thêm từ link
+- `SocialComposer.jsx` ("Tin từ CLB"): tự lưu nháp (`ignisia:social-draft:v1`, 600 ms), khung chữ tự giãn, Ctrl hoặc Cmd cộng Enter để đăng, dán hoặc kéo thả ảnh, thanh tiến trình, ảnh đầu là ảnh bìa, nút "Đưa lên đầu". Quản trị đăng thẳng, thành viên gửi chờ duyệt.
+- `SocialPostEditor.jsx` ("Thêm từ link", sửa bài): dán link rồi "Lấy tự động" (`api/extract-social.js`), hoặc dùng bookmarklet, hoặc dán tay chữ và ảnh. Hỏi lại khi đóng lúc đang sửa dở. Cập nhật dùng `.update().eq().select('id')` và báo lỗi nếu không dòng nào đổi. Link trùng (`23505`) hiện nút "Mở bài đã có"; có ánh xạ lỗi rõ cho `23514`, thiếu schema, `42501`.
+- Sau khi lưu, `handleSaved` trong `SocialFeedV2` tải lại danh sách, đặt `focusKey` để tự chuyển đúng tab và cuộn tới bài, rồi báo kết quả (đã đăng, chờ duyệt, bài tạm thiếu chữ hoặc ảnh, ảnh còn là link tạm...).
+
+### Lấy đủ chữ và ảnh từ Facebook
+Facebook chặn máy chủ đọc bài nên `api/extract-social.js` thường chỉ lấy được một phần. Cách chắc chắn là chạy trong trình duyệt của người dùng (đã đăng nhập Facebook):
+- **Bookmarklet** (`BOOKMARKLET_CODE`, `src/lib/socialImport.js`): đọc DOM thật (hộp thoại hoặc `article`), tự bấm "Xem thêm", lấy chữ ở `data-ad-rendering-role="story_message"` hoặc khối chữ dài nhất, gom ảnh `fbcdn`/`scontent`/`tiktokcdn` rộng từ 200 px (bỏ emoji, ảnh đại diện, `rsrc.php`, trùng tên tệp), chép JSON `{v:2,url,title,content,images,host}` vào bộ nhớ tạm (có `prompt` dự phòng). Ràng buộc bắt buộc của mã: một dòng, ES5, chỉ ASCII, không `%`, không `//`, không backtick, hợp lệ với `new Function()`, dưới 4.000 ký tự; đã có kiểm thử khóa các ràng buộc này.
+- `parseImportPayload` nhận JSON bookmarklet (chấp nhận rác trước và sau JSON) hoặc chữ thường; giới hạn 5.000 ký tự chữ, 140 tiêu đề, 20 ảnh, chỉ `https`; JSON hỏng trả `bad_json`.
+- Ảnh Facebook hết hạn sau vài ngày nên `rehostImages` chép sang Cloudinary khi lưu (3 luồng, có tiến trình, ảnh lỗi viền vàng); `isTemporaryImageUrl` nhận biết link sẽ hết hạn.
+- Dự phòng: dán chữ, dán ảnh bằng Ctrl+V, dán danh sách link ảnh (mỗi dòng một link). Hướng dẫn người dùng ở `HUONG_DAN_BANG_TIN.md`. Facebook Graph API với mã truy cập của Trang là hướng tự động hoàn toàn nếu cần; mã đó chỉ ở biến môi trường Vercel, không ghi vào file.
+
+### Hiển thị bài
+- `PostCard` là `React.memo`, các hàm truyền xuống dùng `useCallback`; giữ để bảng tin không giật.
+- Hiện đủ chữ; chỉ bài rất dài (`isVeryLongText`: hơn 1.500 ký tự hoặc 28 dòng) mới gập lại với "Xem thêm". `RichText` làm link bấm được (`rel="noopener noreferrer nofollow ugc"`) và hashtag tiếng Việt; chữ `javascript:` hay `data:` không bao giờ thành link (`linkifySegments`).
+- `ImageGrid`: 1 đến 4 ảnh xếp lưới, từ 5 ảnh hiện 2 trên 3 dưới kèm "+N". `PostImage` có `onError` hiện "Ảnh không còn tải được". Bấm ảnh mở lightbox `fixed` toàn màn hình.
+- `VideoBlock` chỉ tải iframe khi bấm (`videoEmbedUrl` chỉ cho Facebook và TikTok đã có trong `frame-src`); không nhúng được thì hiện nút mở bài gốc.
+- Không dùng `content-visibility: auto` cho thẻ bài: nó tạo vùng chứa bố cục làm hỏng lightbox `fixed` và cắt popup chia sẻ.
+- Tải danh sách có chống kết quả cũ (`loadSeq`); thông báo dạng `banner` (tự tắt sau 9 giây, lỗi thì giữ); xóa và đổi trạng thái kiểm tra `.select('id')`. Nút "Nhập tất cả bài cũ" (quản trị) chuyển bài nhúng cũ trong `socialEmbeds` thành bài đăng, giữ tim và bình luận nhờ khóa bài tính từ đường dẫn.
+
+## Sao kê, điểm, nội bộ và trợ lý
+
+### Sao kê và đồng bộ
+Nguồn là Google Sheets của CLB, xuất JSON qua Apps Script. `api/sync-statement.js` chạy cron `*/15 * * * *`, gọi Apps Script (hết hạn 15 giây), chuẩn hóa dòng (`transaction_id`, `tx_date`, `tx_type` là `IN` hoặc `OUT`, `sender`, `note`, `campaign`, `amount`, `receipt_url`), lọc trùng theo `transaction_id` từng đợt 200 mã, ghi bằng khóa service role, tối đa 5.000 dòng mỗi lần. Trigger cộng điểm trên giao dịch mới được bao bọc để mọi lỗi chỉ bỏ qua việc cộng điểm, **không bao giờ** làm hỏng đồng bộ sao kê; giữ nguyên nguyên tắc này khi thêm trigger trên `transactions`. `StatementSection.jsx` đọc `transactions`, dự phòng `VITE_APPS_SCRIPT_URL`; lỗi mạng thì giữ số liệu cũ, không xóa trắng bảng và không ghi giờ cập nhật giả; tìm kiếm không phân biệt dấu (`foldText`) và dùng `useDeferredValue`.
+
+### Điểm đóng góp và hồ sơ
+Quy tắc điểm (`dot-3.sql`, máy chủ tính, trình duyệt không tự cộng): đăng nhập 1 điểm mỗi ngày (giờ Việt Nam); ủng hộ 1 điểm cho mỗi 10.000 đồng, tối đa 100 điểm mỗi khoản, chỉ khi nội dung chuyển khoản có mã cá nhân `IGN` cộng 6 ký tự; quản trị cộng hoặc trừ thủ công từ -1000 đến 1000 kèm ghi chú. `VND_PER_POINT` và `MAX_POINTS_PER_DONATION` trong `points.js` phải khớp SQL. Bảng điểm đóng khóa, chỉ đi qua RPC (`my_points`, `leaderboard`, `record_daily_login`, `admin_award_points`...); tên và ảnh chỉ hiện trên bảng xếp hạng khi người đó bật "Công khai điểm" (mặc định tắt). Hồ sơ (`profiles`) công khai ở `/u/<username>`, sửa qua RPC (`set_my_username`, `set_my_avatar`, `save_my_profile`), theo dõi qua `toggle_follow`; bình luận lấy tên và ảnh từ hồ sơ qua trigger `comments_guard`. Tim và bình luận dùng `engagement.js` và `CommentThread.jsx`; khách bấm thì gọi `requestLogin()`.
+
+### Không gian nội bộ
+Chỉ thành viên (`accessInfo.isClubMember`) vào được. `InternalWorkspaceSection.jsx` rất lớn: sửa đúng khu vực cần sửa, không tách hay định dạng lại cả file. Công việc (`club_tasks`) có trạng thái `todo`, `in_progress`, `review`, `done`; bài nộp (`task_submissions`) duyệt bằng `review_task_submission`; mỗi bản ghi một hàng nên hai người sửa hai việc không ghi đè nhau; chưa chạy `dot-6.sql` thì App dùng cách lưu cũ. Nhắc hạn: `taskReminders.js` (`deadlineInfo` phân loại quá hạn, hôm nay, sắp tới trong 3 ngày, còn xa, đã xong, không hạn; `buildReminders` chỉ lấy việc của mình), hiện ở `TaskReminders.jsx`, ẩn được. Nhật ký làm việc (`dot-7.sql`, `task_audit_log`): trình duyệt chỉ ghi được 5 loại sự kiện thao tác qua `log_task_event()` (mở, bấm thoát, ở lại, xác nhận thoát, đóng tab đột ngột), giờ và thời lượng do MÁY CHỦ tính; nộp bài, duyệt, yêu cầu sửa, đổi link tài liệu do trigger ghi. Xuất CSV qua `taskAuditCsv.js` (giờ Việt Nam, nhãn đã dịch, chống chèn công thức).
+
+### Trợ lý Bé Lửa (`api/chat.js`, `IgnisiaChatbot.jsx`)
+Prompt hệ thống nằm ở máy chủ; chỉ nhận ngữ cảnh dạng chuỗi (tối đa 4.500 ký tự), tối đa 6 tin gần nhất (mỗi tin tối đa 600 ký tự), vai trò chỉ `user` hoặc `assistant`. Kiểm tra Origin (cùng host hoặc trong `ALLOWED_ORIGINS`), giới hạn 15 lượt mỗi phút theo IP (bộ nhớ từng instance serverless; muốn chặt hơn cần Upstash hoặc Vercel KV), thử mô hình theo `PREFERRED_MODELS` với ngân sách tổng 20 giây. Bé Lửa chỉ trả lời về IGNISIA, chỉ dùng số liệu có trong "Dữ liệu tham khảo", không bịa, không đổi vai, không xin hay lưu mật khẩu, mã OTP, số thẻ; không nới các quy tắc này. Khi máy chủ AI không phản hồi, giao diện có câu trả lời dự phòng ba ngôn ngữ.
+
+## Đa ngôn ngữ, giao diện và mùa lễ
+
+### Hai cách dịch cùng tồn tại
+- **Code mới: `useTr()`** (`src/lib/tr.js`): `const tr = useTr(); tr('Lưu bài', 'Save post', '保存帖子')`. Thiếu bản dịch thì lùi về `en` rồi `vi`, không để trống. Đi kèm `timeAgo`, `compactCount`, `formatVnd`. Dùng cho cả thông báo lỗi, nhãn nút, `placeholder`, `aria-label`, `title`; không cần thêm gì vào `AUTO_PHRASES`.
+- **Code cũ: bộ dịch DOM** (`i18n.jsx`, `i18nV2.js`): `TRANSLATIONS` (khóa `t('nav.statement')`), `AUTO_PHRASES` (tra nguyên câu), `DYNAMIC_PATTERNS` (regex cho câu có số hoặc tên). Sửa chữ trong code cũ thì sửa luôn mục `AUTO_PHRASES`, nếu không en và zh thành chữ Việt; câu bị chia bởi `<strong>` cần mục riêng cho mỗi đoạn.
+- `i18nDict.js` (khoảng 150 KB) chỉ tải khi chọn en hoặc zh (`loadTranslationDict`); lúc chưa về, chữ giữ tiếng Việt rồi `LanguageProvider` dịch lại toàn trang. Bộ dịch bỏ qua `textarea`, `noscript` và vùng `translate="no"`; nội dung người dùng nhập không được dịch.
+- Meta (`description`, Open Graph) luôn tiếng Việt. Pháp lý ở `src/data/legal/{vi,en,zh}.js` phải cùng cấu trúc (`tests/i18n.test.mjs`). Trang Giới thiệu ở `introContent.js`, đủ ba ngôn ngữ. Tên riêng không dịch.
+- Văn phong tiếng Việt tự nhiên, không cường điệu ("24/7", "100%", "tuyệt đối"), không gạch dài. Tiếng Trung dùng chữ giản thể.
+
+### Giao diện và thương hiệu
+- Cam và trắng; phông `Be Vietnam Pro`. Màu thương hiệu là biến CSS "R G B" trong `src/index.css` (`--brand`, `--brand-ink`, `--o-50` đến `--o-950`), nên dùng được độ trong suốt (`bg-brand/30`) và tự đổi theo mùa.
+- Chữ trên nền sáng dùng `text-brand` (`--brand-ink`, cam đậm, tương phản 5.2:1); nền tối dùng `text-brand-on-dark`. Không gõ cứng `#F97316`, `#FF6B2C`, `text-orange-500` cho chữ; không dùng nhóm `ignisia-*` (cố định, không đổi mùa) cho thành phần mới. Cam tươi trên trắng chỉ đạt 2,84:1: chỉ dùng cho nền, nút, viền. Chữ thường tối thiểu 4,5:1.
+- Biểu tượng `lucide-react`. Hộp thoại có `role="dialog"`, `aria-modal`, nhãn, đóng bằng Esc (`useEscapeKey`); hộp thoại có nội dung đã gõ phải hỏi lại trước khi đóng. Kiểm tra ở rộng khoảng 360 px và cả ba ngôn ngữ (độ dài chữ khác nhau); đừng thêm mục làm thanh điều hướng tràn.
+
+### Mùa lễ
+- `SEASONS`: Noel lặp mỗi năm 01/12 đến hết 24/01; Tết khai báo từng năm (hiện có Tết 2027: 25/01 đến hết 21/02/2027, mùng 1 là 06/02/2027). Giờ Việt Nam, hai mùa không chồng ngày.
+- Bảng nằm ở **ba nơi giống hệt nhau**: `src/data/seasons.js`, `public/theme-boot.js`, `api/og.js` (giữa `SEASONS-TABLE-BEGIN` và `SEASONS-TABLE-END`); `tests/seasons.test.mjs` báo lỗi nếu lệch. **Mỗi năm phải thêm dòng Tết năm đó.** Tết 2028: mùng 1 là 26/01/2028, chưa thêm; khi thêm, sửa luôn bài kiểm thử "chưa khai báo Tết 2028", vì nó cố ý khẳng định ngược lại cho tới lúc đó.
+- `public/theme-boot.js` gắn `html[data-season]` (`xmas`, `tet`) trước khi trang vẽ (CSP không cho script nhúng). Mã React chỉ ĐỌC (`currentSeason()`, `isXmasTheme()`, `isTetTheme()` trong `season.js`). `applySeasonTheme` chỉ để HIỂN THỊ, không bao giờ lưu kết quả vào cấu hình CLB.
+- Xem thử: `?theme=xmas`, `?theme=tet`, `?theme=normal`, `?theme=auto`; linh vật `?mascot=noel` hoặc `?mascot=normal`.
+- `SeasonFx.jsx` (tải trì hoãn bởi `DeferredSeasonFx.jsx`): tuyết, hoa mai và hoa đào, lửa. Phải tự dừng khi tab ẩn, khi có hộp thoại mở, khi bật giảm chuyển động; người dùng tắt bằng nút ở góc (khóa `ignisia_fx`). Ảnh Noel ở `public/images/xmas/`; muốn có ảnh Tết: `public/images/tet/`, điền `SEASON_ASSETS.tet` (`season.js`) và `SEASON_IMAGES` (`api/og.js`), thêm bản `-160`, `-320` vào `LOCAL_LOGO_VARIANTS`.
+
+## PWA, hiệu năng và ảnh
+
+- **Service worker** (`public/sw.js`): cache hiện là `ignisia-ptnk-static-v14`; tăng số khi phát hành lớn để thiết bị di động bỏ cache cũ (`activate` xóa cache khác tên). Không bao giờ cache: Supabase, `/api/`, Google Apps Script, Google Maps. HTML ưu tiên mạng, mất mạng dùng shell `/`. Tài nguyên tĩnh cùng nguồn lấy từ cache và cập nhật ngầm; tài nguyên khác nguồn (ảnh Cloudinary) KHÔNG do service worker xử lý vì `fetch()` của nó bị CSP `connect-src` chặn làm ảnh không hiện. `tests/assets.test.mjs` kiểm tra số phiên bản và mọi file trong `APP_SHELL` có thật.
+- **`vercel.json`:** `/sw.js` không cache; `/assets/*` cache một năm, bất biến; `/images/*` cache một ngày kèm `stale-while-revalidate`. Thấy giao diện cũ sau deploy: Ctrl+F5 (điện thoại có thể phải mở lại hai lần).
+- **Hiệu năng:** ảnh dưới màn hình đầu `loading="lazy"` và `decoding="async"`; ảnh Cloudinary qua `optimizeCloudinaryUrl(url, 'f_auto,q_auto,w_800')`; ảnh tải lên được thu nhỏ trong trình duyệt (`POST_IMAGE_OPTS`: cạnh dài 1920 px, chất lượng 0,86); giữ `lazy()` cho trang nặng, không import thư viện biểu đồ ở trang đầu; danh sách dài dùng `React.memo`, `useCallback`, `useDeferredValue`; video và iframe chỉ tải khi bấm.
+- **Ảnh tĩnh:** ảnh Giới thiệu ở `public/images/intro/` (rule 4). Logo `logo-ignisia.jpg` có bản `-160` (dưới 15 KB) và `-320` (dưới 40 KB); `logo-ignisia.original.jpg` là bản gốc nặng, không nhúng vào trang; `qr-momo.jpg` không được sửa; `public/images/icons/` chứa biểu tượng PWA (`manifest.json` trỏ tới).
+- **Cloudinary** (`src/lib/cloudinary.js`): `uploadImageToCloudinary(file, opts)` (hết hạn 60 giây), `uploadRemoteImageToCloudinary(url)` (thư mục `ignisia-ptnk/social`), `uploadErrorMessage(err, tr)` cho lỗi ba ngôn ngữ. Preset nên giới hạn định dạng, dung lượng, thư mục.
+
+## Kiểm thử, triển khai, Git và cách làm việc
+
+### Kiểm thử và CI
+`npm test` chạy mọi `tests/*.test.mjs` (esbuild gói rồi `node --test`), không cần mạng, không đọc `.env`, không gọi Supabase. Nhóm hiện có: `seasons` (mùa lễ, ba bảng giống nhau, `?theme=`, ảnh chia sẻ), `tasks` (nhắc hạn, CSV nhật ký), `assets` (logo nhỏ, `manifest.json`, `index.html`, `sw.js`, `optimizeCloudinaryUrl`), `i18n` (từ điển, pháp lý đủ ba ngôn ngữ), `social` (bookmarklet, `parseImportPayload`, `normalizeSourceUrl`, `socialPostKey`, `rehostImages`, hàm tiền, `buildFormFromCampaign`, `validateCampaignForm`, `buildCampaignPayload`...). Thêm kiểm thử: `tests/<tên>.test.mjs`, dùng `node:test` và `node:assert`, import từ `../src/...`; logic thuần (ngày, lọc, đọc số, dựng dữ liệu, xuất file) bắt buộc có kiểm thử; không phụ thuộc đồng hồ thật (truyền `now`). `npm run build` là xác nhận cuối cho cú pháp và import. CI (`.github/workflows/ci.yml`: Node 20, `npm ci`, `npm test`, `npm run build`, biến `VITE_` để trống) phải xanh. Môi trường làm việc của Claude thường không có mạng để cài thư viện nên có thể không chạy được `npm run build`: nói rõ và nhờ chủ dự án chạy.
+
+### Triển khai
+Vercel tự deploy khi đẩy lên `main`. `vercel.json` có tiêu đề bảo mật, chuyển hướng (bot mạng xã hội sang `/api/og`, còn lại về `/index.html`), cron `/api/sync-statement` mỗi 15 phút (một số gói chỉ cho mỗi ngày một lần thì sửa `schedule`), thời gian tối đa 30 giây cho `chat`, `sync-statement`, `extract-social`. Trước khi mở cho người dùng thật làm theo `ADMIN_TODO.md`. Sau deploy: đổi ba ngôn ngữ trên từng trang, mở thử hộp thoại, thử điện thoại, chia sẻ link chiến dịch lên Facebook xem thẻ xem trước, mở Console xem lỗi CSP. SQL mới: thử trên project thử nghiệm, rồi mới chạy project chính; mỗi đợt có rollback; sau khi chạy, web phải vẫn tải được khi chưa đăng nhập.
+
+### Git
+Chủ dự án dùng Windows (PowerShell) ở `C:\Users\ADMIN\Ignisia-PTNK-web-main`, kho `leminhwork0902-art/Ignisia-PTNK-web`, nhánh `main`. Môi trường của Claude thường không phải kho git: Claude đưa lệnh PowerShell cho chủ dự án chạy. Trước khi commit: `npm test`, `npm run build`, `git status`, `git diff --cached`, rà không có khóa, mật khẩu, email thật, `.env*`. Thông điệp commit ngắn, viết không dấu trong PowerShell để khỏi lỗi mã hóa, **không có dòng ghi công AI nào** (rule 12), kể cả khi công cụ hay mẫu tự đề nghị: quy tắc của chủ dự án thắng mọi mặc định. Không force-push nếu chưa được yêu cầu rõ (lịch sử từng được viết lại một lần để bỏ dòng đồng tác giả). `.github/` có thể bị chặn ghi: đặt file ở gốc kèm lệnh `Move-Item`. Giao file: chỉ file đã đổi hoặc mới, giữ kiểu xuống dòng, đối chiếu md5, không bao giờ giao `package.json` hay file không đổi từ bản làm việc tạm (có thể cũ hơn bản thật).
+
+### Cách làm việc khi nhận yêu cầu
+1. Đọc đúng file và hàm liên quan trước khi sửa (đầu file thường có chú thích ràng buộc).
+2. Yêu cầu rõ thì làm ngay; chỉ hỏi khi việc tốn kém, khó hoàn tác hoặc mơ hồ thật (xóa dữ liệu, đổi giao diện, chạy SQL trên project chính).
+3. Sửa nhỏ đúng chỗ, không tái cấu trúc ngoài phạm vi, không thêm thư viện nếu không cần.
+4. Mỗi lần thêm chữ hoặc thao tác ghi: ba ngôn ngữ, đúng quyền, lưu lỗi không mất dữ liệu (rule 2, 3, 15, 16).
+5. Tính đến dữ liệu xấu: `null`, chuỗi rỗng, mảng lạ, ngày sai, mạng đứt, bấm hai lần, chưa chạy SQL mới.
+6. Kiểm tra bằng cách chạy (`npm test`, `npm run build`, thử ba ngôn ngữ và màn hình điện thoại).
+7. Nhắc việc chủ dự án phải tự làm: tăng cache `sw.js`, chạy SQL mới, thêm biến môi trường, thêm Tết năm sau.
+8. Báo cáo tiếng Việt, ngắn, trung thực: đã sửa gì, kiểm tra thế nào, chưa kiểm tra được gì, bước tiếp theo.
+
+"Xong" nghĩa là: test và build qua; Console sạch; đủ ba ngôn ngữ; đúng quyền; lưu lỗi không mất dữ liệu; không có khóa hay dữ liệu cá nhân trong file; file giao đi đã đối chiếu.
+
+## Những cái bẫy đã gặp
+
+- `.trim()` trên `null` làm văng cửa sổ chiến dịch: luôn ép về chuỗi trước.
+- Lưu chiến dịch bằng `clubConfig` cũ trong bộ nhớ từng ghi đè cấu hình người khác vừa lưu; phải đọc bản mới nhất, chỉ thay phần của mình, chỉ cập nhật giao diện sau khi lưu xong.
+- RLS chặn `update` hoặc `delete` thì trả 0 dòng, không có lỗi: dùng `.select('id')` rồi kiểm tra.
+- `required` của trình duyệt không báo ở tab đang ẩn (bấm Lưu mà im lặng): dùng `noValidate` và tự kiểm tra. `type="number"` không nhận "1.500.000": dùng `parseMoneyInput`.
+- Ảnh Facebook hết hạn: chép sang Cloudinary khi lưu. Đổi `socialPostKey` hay làm `normalizeSourceUrl` cắt mất tham số định danh sẽ làm mất tim và bình luận.
+- `content-visibility` làm hỏng lightbox `fixed`; đừng dùng cho thẻ chứa popup.
+- Màu gõ cứng không đổi theo mùa và làm tụt tương phản. Bảng mùa lệch ba nơi, hoặc thêm Tết mới mà quên sửa bài kiểm thử "chưa khai báo Tết 2028", làm CI đỏ.
+- Quên tăng cache `sw.js` thì điện thoại vẫn thấy giao diện cũ. Nhúng miền mới bị CSP chặn: thêm vào `frame-src` hoặc `connect-src` ở `vercel.json` (xin phép chủ dự án).
+- Giao file LF vào chỗ CRLF làm `git diff` báo đổi cả file. Bản làm việc tạm có thể cũ hơn bản thật.
+- Cron 15 phút có thể bị gói Vercel từ chối: kiểm tra gói trước khi trách mã. Trigger trên `transactions` không bao giờ được làm hỏng đồng bộ sao kê.
+- `window.confirm`, `alert`, `prompt` bị i18n bọc lại: dùng `dialog.js`. Hộp thoại thông báo nằm trên cửa sổ chỉnh sửa: đóng thông báo ("Đã hiểu") rồi mới thao tác tiếp.
+
+## Phụ lục. Danh sách kiểm tra trước khi đẩy
+
+- [ ] `npm test` xanh, `npm run build` qua.
+- [ ] Chữ mới đủ `vi`, `en`, `zh`; thao tác ghi mới có RLS hoặc RPC kiểm quyền và `.select('id')`; lưu lỗi giữ nội dung; `null` không làm văng; chưa chạy SQL mới web vẫn chạy.
+- [ ] Không có khóa, mật khẩu, email thật, `.env*`, mã số học sinh (`git diff --cached`); không đổi cam/trắng, `vercel.json`, `api/sync-statement.js`, `api/chat.js`, cổng bot.
+- [ ] Màu dùng lớp `brand`/`orange`; xem thử `?theme=xmas` và `?theme=tet`; giữ kiểu xuống dòng; chỉ đẩy file đã đổi.
+- [ ] Tăng cache `sw.js` nếu phát hành lớn; nhắc SQL mới; nhắc thêm Tết năm sau; commit không có dòng ghi công AI; nói rõ điều chưa kiểm tra được.
