@@ -80,7 +80,7 @@ export default function TotpCodeStep({ factorId, userId, onVerified, onCancel, c
   return (
     <div className={className}>
       <div className="flex justify-center">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#FF6B2C]">
+        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-brand">
           <Smartphone className="h-6 w-6" aria-hidden="true" />
         </span>
       </div>
@@ -110,7 +110,7 @@ export default function TotpCodeStep({ factorId, userId, onVerified, onCancel, c
         type="button"
         onClick={() => verify(code)}
         disabled={code.length !== OTP_LENGTH || verifying || locked > 0}
-        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF9A5A] to-[#F2561D] px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-soft to-brand-deep px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {verifying && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         {tr('Xác thực', 'Verify', '验证')}
@@ -118,7 +118,7 @@ export default function TotpCodeStep({ factorId, userId, onVerified, onCancel, c
 
       {onCancel && (
         <p className="mt-4 text-center text-xs text-slate-500">
-          <button type="button" onClick={onCancel} className="font-bold text-slate-600 hover:text-[#FF6B2C]">
+          <button type="button" onClick={onCancel} className="font-bold text-slate-600 hover:text-brand">
             {cancelLabel || tr('Đăng xuất', 'Sign out', '退出登录')}
           </button>
         </p>

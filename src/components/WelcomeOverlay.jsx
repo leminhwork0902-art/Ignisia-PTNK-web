@@ -16,6 +16,7 @@ export default function WelcomeOverlay({ user, onClose }) {
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm"
       role="dialog"
+      aria-label="Chào mừng"
       aria-modal="true"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();

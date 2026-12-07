@@ -217,7 +217,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
   };
 
   const field =
-    'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]';
+    'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-brand';
 
   return (
     <div
@@ -236,7 +236,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
               ? tr('Sửa bài đăng', 'Edit post', '编辑帖子')
               : tr('Thêm bài đăng mới', 'Add a new post', '添加新帖子')}
           </h3>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100">
+          <button aria-label="Đóng" type="button" onClick={onClose} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -326,7 +326,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 disabled={busy === 'upload'}
-                className="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-400 hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+                className="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-500 hover:border-brand hover:text-brand"
               >
                 {busy === 'upload' ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}
               </button>
@@ -358,7 +358,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
                     setAddUrl('');
                   }
                 }}
-                className="shrink-0 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+                className="shrink-0 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:border-brand hover:text-brand"
               >
                 {tr('Thêm', 'Add', '添加')}
               </button>
@@ -408,7 +408,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
           <button
             type="submit"
             disabled={busy === 'save'}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B2C] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#e85a1d] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-hover disabled:opacity-60"
           >
             {busy === 'save' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {tr('Lưu bài', 'Save post', '保存帖子')}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
+import { seasonLogo } from '../lib/season';
 import { isTurnstileEnabled, mountTurnstile } from '../lib/turnstile';
 import { useTr } from '../lib/tr';
 
@@ -78,18 +79,21 @@ export default function BotGate({ children }) {
 
   if (!open) return children;
 
+  // LƯU Ý: bố cục dưới đây phải GIỐNG HỆT màn chờ #ig-splash trong index.html (cùng class, cùng kích thước)
+  // để từ màn chờ sang màn kiểm tra không bị nháy. Sửa bên này thì sửa luôn bên index.html.
   return (
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-br from-orange-50 via-white to-orange-50 p-6 text-center">
-      <img
-        src={CLUB_CONFIG.logo}
-        alt="IGNISIA PTNK"
-        width="80"
-        height="80"
-        className="h-20 w-20 rounded-full object-cover shadow-md ring-4 ring-orange-100"
+      <div
+        role="img"
+        aria-label="IGNISIA PTNK"
+        style={{ backgroundImage: `url(${seasonLogo(CLUB_CONFIG.logo)})` }}
+        className="h-20 w-20 rounded-full bg-cover bg-center shadow-md ring-4 ring-orange-100"
       />
       <p className="mt-4 text-lg font-extrabold tracking-tight text-slate-900">IGNISIA PTNK</p>
-      <p className="mt-1 flex items-center gap-2 text-sm text-slate-600">
-        {status !== 'interactive' && <Loader2 className="h-4 w-4 animate-spin text-[#FF6B2C]" aria-hidden="true" />}
+      <div className="mt-3 flex h-5 items-center justify-center">
+        {status !== 'interactive' && <Loader2 className="h-5 w-5 animate-spin text-brand" aria-hidden="true" />}
+      </div>
+      <p className="ig-fade-in mt-2 min-h-[1.25rem] text-sm text-slate-600" role="status" aria-live="polite">
         {status === 'interactive'
           ? tr('Vui lòng xác nhận bạn là người thật.', 'Please confirm that you are human.', '请确认您是真人。')
           : tr('Đang kiểm tra bảo mật nhanh...', 'Running a quick security check...', '正在进行快速安全检查...')}

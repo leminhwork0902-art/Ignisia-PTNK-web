@@ -94,7 +94,7 @@ export default function HeroSection({
       subtitle: `${campaignsCount} ${t('hero.cardCampSub')}`,
       desc: t('hero.cardCampDesc'),
       icon: Sparkles,
-      accent: 'bg-orange-50 text-[#FF6B2C] ring-1 ring-orange-200/60',
+      accent: 'bg-orange-50 text-brand ring-1 ring-orange-200/60',
     },
     {
       key: 'statement',
@@ -132,15 +132,15 @@ export default function HeroSection({
         <div className="grid items-center gap-10 lg:grid-cols-12">
           {/* Left Copy */}
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-orange-200/90 bg-white/95 px-3.5 py-1.5 text-xs font-bold text-[#FF6B2C] shadow-xs">
-              <Flame className="h-4 w-4 fill-[#FF6B2C] text-[#FF6B2C]" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-orange-200/90 bg-white/95 px-3.5 py-1.5 text-xs font-bold text-brand shadow-xs">
+              <Flame className="h-4 w-4 fill-brand text-brand" aria-hidden="true" />
               <span>
                 {t('hero.clubPrefix')} {clubConfig.name} • {clubConfig.generation}
               </span>
             </div>
             <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl">
               {t('hero.titleBefore')}{' '}
-              <span className="bg-gradient-to-r from-[#FF6B2C] to-amber-500 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-brand to-glow-500 bg-clip-text text-transparent">
                 {t('hero.titleHighlight')}
               </span>{' '}
               {t('hero.titleAfter')}
@@ -152,7 +152,7 @@ export default function HeroSection({
               <button
                 type="button"
                 onClick={() => onOpenDonate(null)}
-                className="inline-flex items-center gap-2 rounded-2xl bg-[#FF6B2C] px-6 py-3.5 text-sm font-bold text-white shadow-md shadow-orange-200/80 transition hover:bg-[#e85a1d] active:scale-95"
+                className="inline-flex items-center gap-2 rounded-2xl bg-brand px-6 py-3.5 text-sm font-bold text-white shadow-md shadow-orange-200/80 transition hover:bg-brand-hover active:scale-95"
               >
                 <HeartHandshake className="h-5 w-5" aria-hidden="true" />
                 <span>{t('hero.ctaDonate')}</span>
@@ -160,7 +160,7 @@ export default function HeroSection({
               <button
                 type="button"
                 onClick={() => onNavigatePage && onNavigatePage('statement')}
-                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-700 shadow-2xs transition hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-700 shadow-2xs transition hover:border-brand hover:text-brand"
               >
                 <ShieldCheck className="h-5 w-5 text-emerald-500" aria-hidden="true" />
                 <span>{t('hero.ctaStatement')}</span>
@@ -170,35 +170,35 @@ export default function HeroSection({
                 onClick={onOpenSidePanel}
                 className="inline-flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-slate-100/90 px-4 py-3.5 text-sm font-bold text-slate-700 transition hover:bg-slate-200/70"
               >
-                <PanelLeftOpen className="h-4 w-4 text-[#FF6B2C]" aria-hidden="true" />
+                <PanelLeftOpen className="h-4 w-4 text-brand" aria-hidden="true" />
                 <span>{t('hero.ctaMenu')}</span>
               </button>
             </div>
 
             {/* Verified Fund Account Pill */}
             <div className="mt-6 inline-flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/90 bg-white px-4 py-2.5 text-xs text-slate-600 shadow-2xs">
-              <span className="inline-flex items-center gap-1 font-bold text-emerald-600">
+              <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 <span>{t('hero.accountLabel')}</span>
               </span>
               <span className="font-bold text-slate-900">{clubConfig.fundAccount.owner}</span>
-              <span className="text-slate-300">|</span>
-              <span className="font-mono font-extrabold text-[#FF6B2C]">
+              <span className="text-slate-300" aria-hidden="true">|</span>
+              <span className="font-mono font-extrabold text-brand">
                 {clubConfig.fundAccount.accountNumber}
               </span>
-              <span className="rounded-md bg-pink-50 px-2 py-0.5 font-semibold text-pink-600">
+              <span className="rounded-md bg-pink-50 px-2 py-0.5 font-semibold text-pink-700">
                 {clubConfig.fundAccount.bank}
               </span>
               <button
                 type="button"
                 onClick={handleCopyAccount}
-                className="ml-0.5 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
+                className="ml-0.5 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-brand"
                 title={t('hero.copyAccount')}
               >
                 {copiedAccount ? (
                   <>
-                    <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                    <span className="text-emerald-600">{t('hero.copied')}</span>
+                    <Check className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+                    <span className="text-emerald-700">{t('hero.copied')}</span>
                   </>
                 ) : (
                   <>
@@ -231,7 +231,7 @@ export default function HeroSection({
                     height="40"
                     loading="lazy"
                     decoding="async"
-                    className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-[#FF6B2C]/30"
+                    className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-brand/30"
                   />
                   <div>
                     <p className="text-sm font-bold text-slate-900">
@@ -270,11 +270,11 @@ export default function HeroSection({
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 {t('hero.statIn')}
               </span>
-              <span className="rounded-xl bg-emerald-50 p-2 text-emerald-600">
+              <span className="rounded-xl bg-emerald-50 p-2 text-emerald-700">
                 <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
-            <p className="mt-2.5 text-2xl font-extrabold tabular-nums text-emerald-600">
+            <p className="mt-2.5 text-2xl font-extrabold tabular-nums text-emerald-700">
               {formatVND(animatedTotalIn)}
             </p>
             <p className="mt-1 text-xs text-slate-500">
@@ -302,16 +302,16 @@ export default function HeroSection({
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 {t('hero.statBalance')}
               </span>
-              <span className="rounded-xl bg-orange-50 p-2 text-[#FF6B2C]">
+              <span className="rounded-xl bg-orange-50 p-2 text-brand">
                 <Wallet className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
-            <p className="mt-2.5 text-2xl font-extrabold tabular-nums text-[#FF6B2C]">
+            <p className="mt-2.5 text-2xl font-extrabold tabular-nums text-brand">
               {formatVND(animatedBalance)}
             </p>
             <p className="mt-1 text-xs text-slate-500">{t('hero.statBalanceSub')}</p>
           </div>
-          <div className="rounded-2xl bg-gradient-to-br from-[#FF6B2C] to-orange-500 p-5 text-white shadow-md shadow-orange-200/60">
+          <div className="rounded-2xl bg-gradient-to-br from-brand to-orange-500 p-5 text-white shadow-md shadow-orange-200/60">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-orange-100">
                 {t('hero.statTransparency')}
@@ -346,14 +346,14 @@ export default function HeroSection({
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <ArrowRight
-                      className="h-4 w-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-[#FF6B2C]"
+                      className="h-4 w-4 text-slate-500 transition group-hover:translate-x-1 group-hover:text-brand"
                       aria-hidden="true"
                     />
                   </div>
-                  <h3 className="mt-4 text-base font-extrabold text-slate-900 group-hover:text-[#FF6B2C]">
+                  <h3 className="mt-4 text-base font-extrabold text-slate-900 group-hover:text-brand">
                     {item.title}
                   </h3>
-                  <p className="mt-0.5 text-xs font-bold text-[#FF6B2C]">{item.subtitle}</p>
+                  <p className="mt-0.5 text-xs font-bold text-brand">{item.subtitle}</p>
                   <p className="mt-2 text-xs leading-relaxed text-slate-500">{item.desc}</p>
                 </button>
               );

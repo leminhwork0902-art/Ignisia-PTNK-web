@@ -95,7 +95,7 @@ export default function TotpSettingsCard() {
   return (
     <div className="border-b border-slate-100 pb-5">
       <div className="flex flex-wrap items-center gap-2">
-        <ShieldCheck className="h-4 w-4 text-[#F2561D]" aria-hidden="true" />
+        <ShieldCheck className="h-4 w-4 text-brand-deep" aria-hidden="true" />
         <p className="text-sm font-semibold text-slate-800">{tr('Xác thực bằng ứng dụng (TOTP)', 'Authenticator app (TOTP)', '验证器应用（TOTP）')}</p>
         {status && (
           <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${on ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
@@ -146,7 +146,7 @@ export default function TotpSettingsCard() {
               height="176"
               className="h-44 w-44 rounded-xl border border-slate-200 bg-white p-2"
             />
-            <button type="button" onClick={() => setShowSecret((v) => !v)} className="mt-2 text-xs font-semibold text-[#F2561D] hover:underline">
+            <button type="button" onClick={() => setShowSecret((v) => !v)} className="mt-2 text-xs font-semibold text-brand-deep hover:underline">
               {showSecret ? tr('Ẩn khóa nhập thủ công', 'Hide manual key', '隐藏手动密钥') : tr('Hiện khóa nhập thủ công', 'Show manual key', '显示手动密钥')}
             </button>
             {showSecret && (
@@ -169,12 +169,12 @@ export default function TotpSettingsCard() {
                 type="button"
                 onClick={confirm}
                 disabled={busy || code.length !== OTP_LENGTH}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF9A5A] to-[#F2561D] px-5 py-3 text-xs font-extrabold text-white disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-soft to-brand-deep px-5 py-3 text-xs font-extrabold text-white disabled:opacity-50"
               >
                 {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                 {tr('Xác nhận và bật', 'Confirm and turn on', '确认并开启')}
               </button>
-              <button type="button" onClick={cancel} disabled={busy} className="rounded-xl px-4 py-3 text-xs font-bold text-slate-500 hover:text-[#F2561D]">
+              <button type="button" onClick={cancel} disabled={busy} className="rounded-xl px-4 py-3 text-xs font-bold text-slate-500 hover:text-brand-deep">
                 {tr('Hủy', 'Cancel', '取消')}
               </button>
             </div>
@@ -185,7 +185,7 @@ export default function TotpSettingsCard() {
       {status && on && !enroll && (
         <div className="mt-3">
           {!confirmOff ? (
-            <button type="button" onClick={() => setConfirmOff(true)} className="text-xs font-semibold text-[#F2561D] hover:underline">
+            <button type="button" onClick={() => setConfirmOff(true)} className="text-xs font-semibold text-brand-deep hover:underline">
               {tr('Tắt xác thực bằng ứng dụng', 'Turn off authenticator app', '关闭验证器应用')}
             </button>
           ) : (

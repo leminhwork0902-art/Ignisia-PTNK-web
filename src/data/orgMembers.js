@@ -59,9 +59,9 @@ export function getRoleVisual(role = 'Member') {
     return {
       label: 'Head • Trưởng ban',
       cardBorder: 'border-orange-300 ring-1 ring-orange-200/60',
-      topBar: 'from-[#FF6B2C] to-amber-500',
-      badge: 'bg-orange-100 text-[#d94e14] border-orange-300',
-      avatarRing: 'ring-[#FF6B2C]',
+      topBar: 'from-brand to-glow-500',
+      badge: 'bg-orange-100 text-brand-burn border-orange-300',
+      avatarRing: 'ring-brand',
       rankOrder: 3,
     };
   }

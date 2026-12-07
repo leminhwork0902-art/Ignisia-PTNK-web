@@ -41,7 +41,7 @@ export default function Avatar({ src, name = '', size = 36, className = '', onCl
       <span
         aria-hidden="true"
         style={{ ...style, fontSize: Math.max(11, Math.round(size * 0.42)) }}
-        className={`flex items-center justify-center rounded-full bg-[#FF6B2C] font-extrabold text-white ${innerClass}`}
+        className={`flex items-center justify-center rounded-full bg-brand font-extrabold text-white ${innerClass}`}
       >
         {letter}
       </span>
@@ -54,7 +54,7 @@ export default function Avatar({ src, name = '', size = 36, className = '', onCl
         onClick={onClick}
         aria-label={label || undefined}
         title={label || undefined}
-        className={`shrink-0 rounded-full outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#FF6B2C] ${wrapperMargin}`}
+        className={`shrink-0 rounded-full outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand ${wrapperMargin}`}
       >
         {inner}
       </button>

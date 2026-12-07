@@ -150,7 +150,7 @@ export default function CampaignSection({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-[#FF6B2C]">
+            <span className="text-xs font-bold uppercase tracking-widest text-brand">
               Hoạt động gây quỹ công khai
             </span>
             <h2 className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
@@ -167,7 +167,7 @@ export default function CampaignSection({
                 className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs ${
                   addLocked
                     ? 'border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
-                    : 'bg-[#FF6B2C] text-white hover:bg-[#e85a1d]'
+                    : 'bg-brand text-white hover:bg-brand-hover'
                 }`}
               >
                 {addLocked ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -181,9 +181,9 @@ export default function CampaignSection({
                   title="Sao chép mã nguồn để dán vào src/data/campaigns.js"
                 >
                   {copiedCode ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <Check className="h-3.5 w-3.5 text-emerald-700" />
                   ) : (
-                    <Code2 className="h-3.5 w-3.5 text-[#FF6B2C]" />
+                    <Code2 className="h-3.5 w-3.5 text-brand" />
                   )}
                   <span>{copiedCode ? 'Đã chép campaigns.js' : 'Xuất code campaigns.js'}</span>
                 </button>
@@ -200,7 +200,7 @@ export default function CampaignSection({
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
                 sectionTab === 'project'
                   ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#FF6B2C]'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-brand'
               }`}
             >
               <Heart className="h-3.5 w-3.5" />
@@ -212,7 +212,7 @@ export default function CampaignSection({
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
                 sectionTab === 'merch_workshop'
                   ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#FF6B2C]'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-brand'
               }`}
             >
               <ShoppingBag className="h-3.5 w-3.5" />
@@ -238,8 +238,8 @@ export default function CampaignSection({
                 onClick={() => setStatusFilter(st.id)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   statusFilter === st.id
-                    ? 'bg-[#FF6B2C] text-white shadow-2xs'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:border-[#FF6B2C] hover:text-[#FF6B2C]'
+                    ? 'bg-brand text-white shadow-2xs'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:border-brand hover:text-brand'
                 }`}
               >
                 {st.label}
@@ -257,7 +257,7 @@ export default function CampaignSection({
                 onClick={() => setSelectedCat(cat)}
                 className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
                   selectedCat === cat
-                    ? 'bg-orange-100 text-[#FF6B2C]'
+                    ? 'bg-orange-100 text-brand'
                     : 'bg-white text-slate-500 hover:bg-slate-100'
                 }`}
               >
@@ -269,7 +269,7 @@ export default function CampaignSection({
 
         {filtered.length === 0 ? (
           <div className="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#FF6B2C]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-brand">
               {sectionTab === 'merch_workshop' ? (
                 <ShoppingBag className="h-6 w-6" />
               ) : (
@@ -289,7 +289,7 @@ export default function CampaignSection({
               <button
                 type="button"
                 onClick={() => onOpenDonate(null)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#FF6B2C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#e85a1d]"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-hover"
               >
                 <Heart className="h-4 w-4 fill-white" />
                 <span>Ủng hộ Quỹ chung IGNISIA</span>
@@ -301,7 +301,7 @@ export default function CampaignSection({
                   className={`inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-bold ${
                     addLocked
                       ? 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
-                      : 'border-[#FF6B2C] bg-orange-50 text-[#FF6B2C] hover:bg-orange-100'
+                      : 'border-brand bg-orange-50 text-brand hover:bg-orange-100'
                   }`}
                 >
                   {addLocked ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -379,7 +379,7 @@ export default function CampaignSection({
                             className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800 shadow-sm"
                             title="Chiến dịch đã công bố Hồ sơ nghiệm thu & Thư cảm ơn"
                           >
-                            <Award className="h-3 w-3 text-emerald-600" />
+                            <Award className="h-3 w-3 text-emerald-700" />
                             <span>Đã nghiệm thu</span>
                           </span>
                         )}
@@ -393,7 +393,7 @@ export default function CampaignSection({
                             type="button"
                             onClick={() => onEditCampaign(camp)}
                             className={`rounded-full bg-white/95 p-2 shadow-md transition ${
-                              addLocked ? 'text-slate-400' : 'text-slate-700 hover:bg-orange-50 hover:text-[#FF6B2C]'
+                              addLocked ? 'text-slate-500' : 'text-slate-700 hover:bg-orange-50 hover:text-brand'
                             }`}
                             title={
                               addLocked
@@ -410,7 +410,7 @@ export default function CampaignSection({
                               type="button"
                               onClick={() => onDeleteCampaign(camp.id)}
                               className={`rounded-full bg-white/95 p-2 shadow-md transition ${
-                                deleteMode === 'locked' ? 'text-slate-400' : 'text-slate-700 hover:bg-red-50 hover:text-red-600'
+                                deleteMode === 'locked' ? 'text-slate-500' : 'text-slate-700 hover:bg-red-50 hover:text-red-600'
                               }`}
                               title={
                                 deleteMode === 'locked'
@@ -436,7 +436,7 @@ export default function CampaignSection({
                               className={`h-full rounded-full transition-all duration-500 ${
                                 ended
                                   ? 'bg-emerald-400'
-                                  : 'bg-gradient-to-r from-amber-300 via-[#FF6B2C] to-rose-500'
+                                  : 'bg-gradient-to-r from-glow-300 via-brand to-rose-500'
                               }`}
                               style={{ width: `${pct}%` }}
                             />
@@ -457,7 +457,7 @@ export default function CampaignSection({
                               e.stopPropagation();
                               onOpenDonate(camp);
                             }}
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#FF6B2C] shadow-md transition hover:scale-105 hover:bg-orange-50 active:scale-95"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-md transition hover:scale-105 hover:bg-orange-50 active:scale-95"
                             title={`Ủng hộ ${camp.title}`}
                             aria-label={`Ủng hộ ${camp.title}`}
                           >
@@ -467,7 +467,7 @@ export default function CampaignSection({
                       </div>
                     </div>
                     <div className="px-1 pt-3.5">
-                      <div className="flex items-center gap-2 text-[11px] font-bold text-[#FF6B2C]">
+                      <div className="flex items-center gap-2 text-[11px] font-bold text-brand">
                         <span>{camp.category}</span>
                         {camp.code && (
                           <span className="rounded bg-orange-50 px-1.5 py-0.5 font-mono text-[10px]">
@@ -481,12 +481,12 @@ export default function CampaignSection({
                           </span>
                         )}
                       </div>
-                      <h3 className="mt-1 line-clamp-2 text-lg font-extrabold leading-snug text-slate-900 transition group-hover:text-[#FF6B2C]">
+                      <h3 className="mt-1 line-clamp-2 text-lg font-extrabold leading-snug text-slate-900 transition group-hover:text-brand">
                         {camp.title}
                       </h3>
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                         <span className="inline-flex items-center gap-1 font-medium">
-                          <Users className="h-3.5 w-3.5 text-[#FF6B2C]" />
+                          <Users className="h-3.5 w-3.5 text-brand" />
                           {camp.supporters || 0} lượt ủng hộ •{' '}
                           {accepted
                             ? 'Đã nghiệm thu'
@@ -494,7 +494,7 @@ export default function CampaignSection({
                               ? 'Đã tổng kết'
                               : `Còn ${camp.daysLeft} ngày`}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#FF6B2C]">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-brand">
                           <HeartButton type="campaign" id={camp.id} variant="chip" />
                           {onOpenMap && hasMapPlace(camp, 'campaign') ? (
                             <button
@@ -527,7 +527,7 @@ export default function CampaignSection({
                 <button
                   type="button"
                   onClick={() => setVisibleCount((prev) => prev + 9)}
-                  className="rounded-full border border-orange-200 bg-white px-6 py-2.5 text-xs font-bold text-[#FF6B2C] shadow-2xs transition hover:bg-orange-50"
+                  className="rounded-full border border-orange-200 bg-white px-6 py-2.5 text-xs font-bold text-brand shadow-2xs transition hover:bg-orange-50"
                 >
                   Xem thêm ({filtered.length - visibleCount} mục nữa)
                 </button>

@@ -58,11 +58,11 @@ export default function UserMenu({ currentUser, onNavigatePage, onLogout }) {
         aria-expanded={open}
         title={currentUser.fullName}
         aria-label={currentUser.fullName}
-        className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-2 pr-2.5 text-xs font-bold text-slate-800 hover:border-[#FF6B2C] lg:pr-3.5 xl:pr-2.5 2xl:pr-3.5"
+        className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-2 pr-2.5 text-xs font-bold text-slate-800 hover:border-brand 2xl:pr-3.5"
       >
         <Avatar src={currentUser.avatarUrl} name={currentUser.fullName} size={24} />
-        <span className="hidden max-w-[120px] truncate lg:inline xl:hidden 2xl:inline">{currentUser.fullName}</span>
-        <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <span className="hidden max-w-[120px] truncate 2xl:inline">{currentUser.fullName}</span>
+        <ChevronDown className={`h-3.5 w-3.5 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
         <div
@@ -78,7 +78,7 @@ export default function UserMenu({ currentUser, onNavigatePage, onLogout }) {
                 role="menuitem"
                 onClick={it.onClick}
                 className={`flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm font-medium transition hover:bg-orange-50 ${
-                  it.danger ? 'border-t border-slate-100 text-slate-600 hover:text-red-600' : 'text-slate-700 hover:text-[#FF6B2C]'
+                  it.danger ? 'border-t border-slate-100 text-slate-600 hover:text-red-600' : 'text-slate-700 hover:text-brand'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />

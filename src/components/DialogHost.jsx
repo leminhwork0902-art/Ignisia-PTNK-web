@@ -6,10 +6,10 @@ import { translateNow } from '../lib/i18n';
 import { useTr } from '../lib/tr';
 
 const TONES = {
-  default: { icon: Info, ring: 'bg-orange-50 text-[#FF6B2C]', btn: 'bg-[#FF6B2C] hover:bg-[#e85a1d]' },
-  info: { icon: Info, ring: 'bg-orange-50 text-[#FF6B2C]', btn: 'bg-[#FF6B2C] hover:bg-[#e85a1d]' },
+  default: { icon: Info, ring: 'bg-orange-50 text-brand', btn: 'bg-brand hover:bg-brand-hover' },
+  info: { icon: Info, ring: 'bg-orange-50 text-brand', btn: 'bg-brand hover:bg-brand-hover' },
   success: { icon: CheckCircle2, ring: 'bg-emerald-50 text-emerald-600', btn: 'bg-emerald-600 hover:bg-emerald-700' },
-  warning: { icon: AlertTriangle, ring: 'bg-amber-50 text-amber-600', btn: 'bg-[#FF6B2C] hover:bg-[#e85a1d]' },
+  warning: { icon: AlertTriangle, ring: 'bg-amber-50 text-amber-600', btn: 'bg-brand hover:bg-brand-hover' },
   danger: { icon: AlertTriangle, ring: 'bg-red-50 text-red-600', btn: 'bg-red-600 hover:bg-red-700' },
   error: { icon: XCircle, ring: 'bg-red-50 text-red-600', btn: 'bg-red-600 hover:bg-red-700' },
 };
@@ -110,7 +110,7 @@ export default function DialogHost() {
                 onChange={(e) => setText(e.target.value)}
                 placeholder={current.placeholder}
                 rows={3}
-                className="w-full resize-none rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none focus:border-[#FF6B2C]"
+                className="w-full resize-none rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none focus:border-brand"
               />
             ) : (
               <input
@@ -120,7 +120,7 @@ export default function DialogHost() {
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && submit()}
                 placeholder={current.placeholder}
-                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none focus:border-[#FF6B2C]"
+                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none focus:border-brand"
               />
             )}
           </div>

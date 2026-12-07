@@ -102,7 +102,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
       >
         <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-100 text-[#FF6B2C]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-100 text-brand">
               <UserPlus className="h-5 w-5" />
             </div>
             <div>
@@ -124,7 +124,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />
           </button>
@@ -148,7 +148,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
           <div className="flex items-center justify-between gap-4 rounded-2xl border border-orange-200/80 bg-orange-50/50 p-4">
             <div className="flex items-start gap-2.5">
               {form.isPublic ? (
-                <Eye className="mt-0.5 h-4 w-4 shrink-0 text-[#FF6B2C]" />
+                <Eye className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
               ) : (
                 <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
               )}
@@ -165,10 +165,11 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
             <button
               type="button"
               role="switch"
+              aria-label="Công khai"
               aria-checked={form.isPublic}
               onClick={() => setForm((prev) => ({ ...prev, isPublic: !prev.isPublic }))}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
-                form.isPublic ? 'bg-[#FF6B2C]' : 'bg-slate-300'
+                form.isPublic ? 'bg-brand' : 'bg-slate-300'
               }`}
             >
               <span
@@ -199,9 +200,9 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
                   value={form.avatarUrl}
                   onChange={(e) => setForm({ ...form, avatarUrl: e.target.value })}
                   placeholder="https://... (để trống sẽ dùng Logo IGNISIA)"
-                  className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
+                  className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-brand"
                 />
-                <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-bold text-[#FF6B2C] hover:bg-orange-100">
+                <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-bold text-brand hover:bg-orange-100">
                   {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
                   <span>{uploading ? tr('Đang tải ảnh...', 'Uploading...', '上传中…') : tr('Chọn ảnh', 'Choose photo', '选择照片')}</span>
                   <input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploading} className="hidden" />
@@ -219,7 +220,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                 placeholder="VD: Lê Minh"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
               />
             </div>
             <div>
@@ -231,7 +232,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
                 value={form.studentId}
                 onChange={(e) => setForm({ ...form, studentId: e.target.value })}
                 placeholder="VD: 250123"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
               />
             </div>
             <div>
@@ -239,7 +240,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
               <select
                 value={form.department}
                 onChange={(e) => setForm({ ...form, department: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-brand"
               >
                 {DEPARTMENT_ORDER.filter((d) => d !== 'ALL').map((dept) => (
                   <option key={dept} value={dept}>
@@ -255,7 +256,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
               <select
                 value={form.role}
                 onChange={(e) => setForm({ ...form, role: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-brand"
               >
                 {ROLE_OPTIONS.map((r) => (
                   <option key={r} value={r}>
@@ -271,7 +272,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
                 value={form.gradeSchool}
                 onChange={(e) => setForm({ ...form, gradeSchool: e.target.value })}
                 placeholder="VD: 11 Toán"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
               />
             </div>
             <div>
@@ -281,7 +282,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
                 value={form.facebookUrl}
                 onChange={(e) => setForm({ ...form, facebookUrl: e.target.value })}
                 placeholder="https://www.facebook.com/..."
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
               />
             </div>
           </div>
@@ -295,14 +296,14 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
               value={form.bio}
               onChange={(e) => setForm({ ...form, bio: e.target.value })}
               placeholder="Giới thiệu ngắn gọn về công việc, sở thích hoặc đóng góp của thành viên..."
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-brand"
             />
           </div>
 
           {canEditEmail && (
             <div>
               <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                <Mail className="h-3.5 w-3.5 text-[#FF6B2C]" />
+                <Mail className="h-3.5 w-3.5 text-brand" />
                 <span>{tr('Email đăng nhập của thành viên (riêng tư)', 'Member’s sign-in email (private)', '成员登录邮箱（不公开）')}</span>
               </label>
               <input
@@ -311,7 +312,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 placeholder="ten@gmail.com"
                 autoComplete="off"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-brand"
               />
               <p className="mt-1 text-[11px] text-slate-500">
                 {tr(
@@ -325,7 +326,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
 
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-              <Award className="h-3.5 w-3.5 text-[#FF6B2C]" />
+              <Award className="h-3.5 w-3.5 text-brand" />
               <span>Thành tích / Dấu ấn nổi bật</span>
             </label>
             <textarea
@@ -333,7 +334,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
               value={form.achievements}
               onChange={(e) => setForm({ ...form, achievements: e.target.value })}
               placeholder="VD: Trưởng Web Developer, Giải thưởng học thuật, Đóng góp chiến dịch..."
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-[#FF6B2C]"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-brand"
             />
           </div>
 
@@ -348,7 +349,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
             <button
               type="submit"
               disabled={uploading}
-              className="inline-flex items-center gap-2 rounded-full bg-[#FF6B2C] px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 hover:bg-[#e85a1d] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 hover:bg-brand-hover disabled:opacity-60"
             >
               {proposeMode ? <Send className="h-4 w-4" /> : <Save className="h-4 w-4" />}
               <span>{proposeMode ? tr('Gửi đề xuất', 'Send proposal', '提交提案') : tr('Lưu thông tin', 'Save', '保存')}</span>

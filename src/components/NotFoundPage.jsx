@@ -13,10 +13,10 @@ export default function NotFoundPage({ onNavigatePage, onOpenSearch }) {
   ];
   return (
     <section className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
-      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-orange-50 text-[#FF6B2C]">
+      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-orange-50 text-brand">
         <Compass className="h-8 w-8" aria-hidden="true" />
       </span>
-      <p className="mt-5 text-xs font-extrabold uppercase tracking-widest text-[#FF6B2C]">404</p>
+      <p className="mt-5 text-xs font-extrabold uppercase tracking-widest text-brand">404</p>
       <h1 className="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
         {tr('Trang này không có ở đây', 'This page is not here', '这个页面不存在')}
       </h1>
@@ -31,7 +31,7 @@ export default function NotFoundPage({ onNavigatePage, onOpenSearch }) {
         <button
           type="button"
           onClick={() => onNavigatePage('home')}
-          className="inline-flex items-center gap-2 rounded-full bg-[#FF6B2C] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#e85a1d]"
+          className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover"
         >
           <Home className="h-4 w-4" aria-hidden="true" />
           {tr('Về trang chủ', 'Back to home', '返回首页')}
@@ -39,7 +39,7 @@ export default function NotFoundPage({ onNavigatePage, onOpenSearch }) {
         <button
           type="button"
           onClick={onOpenSearch}
-          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:border-brand hover:text-brand"
         >
           <Search className="h-4 w-4" aria-hidden="true" />
           {tr('Tìm trên website', 'Search the site', '搜索网站')}
@@ -51,7 +51,7 @@ export default function NotFoundPage({ onNavigatePage, onOpenSearch }) {
             key={l.page}
             type="button"
             onClick={() => onNavigatePage(l.page)}
-            className="rounded-full border border-orange-200 bg-orange-50/60 px-4 py-2 text-xs font-bold text-[#E2501A] transition hover:bg-orange-100"
+            className="rounded-full border border-orange-200 bg-orange-50/60 px-4 py-2 text-xs font-bold text-brand-ember transition hover:bg-orange-100"
           >
             {l.label}
           </button>

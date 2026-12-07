@@ -181,7 +181,7 @@ export default function SocialComposer({ clubConfig, onPosted, focusSignal = 0, 
               `Share something with everyone, as ${clubConfig.name}...`,
               `以 ${clubConfig.name} 的名义与大家分享点什么...`
             )}
-            className="w-full resize-y rounded-2xl bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-800 outline-none ring-1 ring-transparent transition placeholder:text-slate-400 focus:bg-white focus:ring-[#FF6B2C]/60"
+            className="w-full resize-y rounded-2xl bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-800 outline-none ring-1 ring-transparent transition placeholder:text-slate-500 focus:bg-white focus:ring-brand/60"
           />
 
           {images.length > 0 && (
@@ -212,7 +212,7 @@ export default function SocialComposer({ clubConfig, onPosted, focusSignal = 0, 
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 disabled={busy !== '' || images.length >= COMPOSER_MAX_IMAGES}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-[#FF6B2C] hover:text-[#FF6B2C] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-brand hover:text-brand disabled:opacity-50"
               >
                 {busy === 'upload' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}
                 <span>{tr('Thêm ảnh', 'Add photos', '添加图片')}</span>
@@ -228,21 +228,21 @@ export default function SocialComposer({ clubConfig, onPosted, focusSignal = 0, 
                   e.target.value = '';
                 }}
               />
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-500">
                 {text.length}/{COMPOSER_MAX_TEXT}
               </span>
             </div>
             <button
               type="submit"
               disabled={!canPost}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B2C] px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#e85a1d] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy === 'post' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {pendingMode ? tr('Gửi chờ duyệt', 'Send for approval', '提交审核') : tr('Đăng bài', 'Post', '发布')}
             </button>
           </div>
 
-          <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
             {tr(
               'Bài hiện công khai ở mục “Tin từ CLB”. Dán ảnh bằng Ctrl+V cũng được.',
               'The post is public in the “Club news” section. You can also paste images with Ctrl+V.',

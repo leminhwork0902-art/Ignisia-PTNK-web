@@ -84,6 +84,10 @@ export default (c) => ({
             text: 'Your question is sent through the website’s server to an AI service (Groq) to produce an answer. The website does not save chats in the club’s database. So please do not type passwords, OTP codes or personal details into the chat.',
           },
           {
+            title: 'Work log (club members only)',
+            text: 'When a club member opens the "Work on task / Submit task" window, the system records when you opened and left it, how long you worked, your "finished / not yet" choice with an optional one-line note, submissions, review results and changes to document links. It does not record what you type inside Google Docs or Sheets. Members see only their own log; department heads, the Executive Board and the Web Developer team see the logs of the tasks they manage. Individual log lines cannot be edited or deleted from the website.',
+          },
+          {
             title: 'Technical data and anti-bot',
             text: 'Cloudflare Turnstile checks that you are a real person. Infrastructure providers may keep technical logs (IP address, access time) to run the service and prevent abuse. Your browser remembers your language, your sign-in session and which notifications you have read.',
           },

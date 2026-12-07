@@ -58,7 +58,7 @@ export default function ShareMenu({ post, clubName = 'IGNISIA PTNK' }) {
   };
 
   const itemCls =
-    'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 transition hover:bg-orange-50 hover:text-[#FF6B2C]';
+    'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 transition hover:bg-orange-50 hover:text-brand';
 
   return (
     <div ref={wrapRef} className="relative">
@@ -68,7 +68,7 @@ export default function ShareMenu({ post, clubName = 'IGNISIA PTNK' }) {
         aria-haspopup="menu"
         aria-expanded={open}
         className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-bold transition ${
-          open ? 'bg-orange-50 text-[#FF6B2C]' : 'text-slate-600 hover:bg-slate-50 hover:text-[#FF6B2C]'
+          open ? 'bg-orange-50 text-brand' : 'text-slate-600 hover:bg-slate-50 hover:text-brand'
         }`}
       >
         <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -95,7 +95,7 @@ export default function ShareMenu({ post, clubName = 'IGNISIA PTNK' }) {
           )}
           <button type="button" role="menuitem" onClick={doCopy} className={itemCls}>
             {copied ? (
-              <Check className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <Check className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
             ) : (
               <Link2 className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
             )}

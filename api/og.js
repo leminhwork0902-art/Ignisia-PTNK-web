@@ -2,6 +2,15 @@ import { createClient } from '@supabase/supabase-js';
 
 const SITE_ORIGIN = 'https://ignisia-ptnk-web.vercel.app';
 const DEFAULT_IMAGE = `${SITE_ORIGIN}/images/banner-ignisia.jpg`;
+const XMAS_IMAGE = `${SITE_ORIGIN}/images/xmas/og-xmas.jpg`;
+
+// Mùa Noel: từ 1/12 đến hết 24/1 năm sau, theo giờ Việt Nam. Đổi ngày thì đổi cả src/lib/season.js và public/theme-boot.js.
+function isNoelSeasonVn(now = new Date()) {
+  const vn = new Date(now.getTime() + 7 * 3600 * 1000);
+  const m = vn.getUTCMonth() + 1;
+  const d = vn.getUTCDate();
+  return m === 12 || (m === 1 && d <= 24);
+}
 
 const STATIC_ROUTE_META = {
   '/': {
@@ -78,7 +87,7 @@ export default async function handler(req, res) {
   const lowerPath = cleanPath.toLowerCase();
 
   let meta = STATIC_ROUTE_META[lowerPath] || STATIC_ROUTE_META['/'];
-  let imageUrl = DEFAULT_IMAGE;
+  let imageUrl = isNoelSeasonVn() ? XMAS_IMAGE : DEFAULT_IMAGE;
   const canonicalUrl = `${SITE_ORIGIN}${cleanPath}`;
 
   if (lowerPath.startsWith('/chien-dich/')) {

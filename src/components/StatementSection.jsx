@@ -162,7 +162,7 @@ export default function StatementSection({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-600">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700">
               <ShieldCheck className="h-4 w-4" />
               <span>{t('stmt.badge')}</span>
             </div>
@@ -195,7 +195,7 @@ export default function StatementSection({
               type="button"
               onClick={onRefresh}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-[#FF6B2C] hover:text-[#FF6B2C] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-brand hover:text-brand disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>{t('stmt.refresh')}</span>
@@ -254,19 +254,20 @@ export default function StatementSection({
         {/* Tìm kiếm & Lọc */}
         <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative max-w-md flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('stmt.searchPlaceholder')}
-              className="w-full rounded-full border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm text-slate-800 outline-none transition focus:border-[#FF6B2C] focus:bg-white"
+              className="w-full rounded-full border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm text-slate-800 outline-none transition focus:border-brand focus:bg-white"
             />
             {query && (
               <button
+                aria-label="Đóng"
                 type="button"
                 onClick={() => setQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-700"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -295,7 +296,7 @@ export default function StatementSection({
               <select
                 value={campaignFilter}
                 onChange={(e) => setCampaignFilter(e.target.value)}
-                className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 outline-none focus:border-[#FF6B2C]"
+                className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 outline-none focus:border-brand"
               >
                 {campaigns.map((c) => (
                   <option key={c} value={c}>
@@ -308,7 +309,7 @@ export default function StatementSection({
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3.5 py-2 text-xs font-bold text-[#FF6B2C] transition hover:bg-orange-100"
+                className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3.5 py-2 text-xs font-bold text-brand transition hover:bg-orange-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>{t('stmt.reset')}</span>
@@ -323,7 +324,7 @@ export default function StatementSection({
             <span className="text-xs font-semibold text-slate-500">
               {t('stmt.summaryIn')} ({filteredStats.inCount})
             </span>
-            <span className="text-sm font-extrabold tabular-nums text-emerald-600">
+            <span className="text-sm font-extrabold tabular-nums text-emerald-700">
               +{formatVND(filteredStats.totalIn)}
             </span>
           </div>
@@ -339,7 +340,7 @@ export default function StatementSection({
             <span className="text-xs font-semibold text-slate-500">
               {t('stmt.summaryDiff')} ({filtered.length})
             </span>
-            <span className="text-sm font-extrabold tabular-nums text-[#FF6B2C]">
+            <span className="text-sm font-extrabold tabular-nums text-brand">
               {formatVND(filteredStats.balance)}
             </span>
           </div>
@@ -374,12 +375,12 @@ export default function StatementSection({
                       <tr key={tx.id} className="transition hover:bg-orange-50/30">
                         <td className="whitespace-nowrap px-4 py-3.5">
                           <div className="font-semibold text-slate-800">{tx.date}</div>
-                          <div className="font-mono text-[11px] text-slate-400">{tx.id}</div>
+                          <div className="font-mono text-[11px] text-slate-500">{tx.id}</div>
                         </td>
                         <td className="px-4 py-3.5 font-bold text-slate-800">{tx.sender}</td>
                         <td className="max-w-xs px-4 py-3.5 text-slate-600">{tx.note}</td>
                         <td className="whitespace-nowrap px-4 py-3.5">
-                          <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-[#FF6B2C]">
+                          <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-brand">
                             {tx.campaign}
                           </span>
                         </td>
@@ -394,13 +395,13 @@ export default function StatementSection({
                               <span>{t('stmt.viewReceipt')}</span>
                             </button>
                           ) : (
-                            <span className="text-xs text-slate-400">—</span>
+                            <span className="text-xs text-slate-500">—</span>
                           )}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3.5 text-right">
                           <span
                             className={`inline-flex items-center gap-1 font-extrabold tabular-nums ${
-                              isIn ? 'text-emerald-600' : 'text-rose-600'
+                              isIn ? 'text-emerald-700' : 'text-rose-600'
                             }`}
                           >
                             {isIn ? (
@@ -424,7 +425,7 @@ export default function StatementSection({
               <button
                 type="button"
                 onClick={() => setVisibleCount((c) => c + 10)}
-                className="rounded-full border border-orange-200 bg-white px-5 py-2 text-xs font-bold text-[#FF6B2C] transition hover:bg-orange-50"
+                className="rounded-full border border-orange-200 bg-white px-5 py-2 text-xs font-bold text-brand transition hover:bg-orange-50"
               >
                 {t('stmt.loadMore')} ({filtered.length - visibleCount})
               </button>
@@ -457,15 +458,16 @@ export default function StatementSection({
                   href={safeUrl(previewTx.receipt)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1.5 text-xs font-bold text-[#FF6B2C] hover:bg-orange-100"
+                  className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1.5 text-xs font-bold text-brand hover:bg-orange-100"
                 >
                   <span>{t('stmt.openNewTab')}</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
                 <button
+                  aria-label="Đóng"
                   type="button"
                   onClick={() => setPreviewTx(null)}
-                  className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -481,7 +483,7 @@ export default function StatementSection({
                 />
               ) : (
                 <div className="mx-auto flex max-w-sm flex-col items-center rounded-2xl border border-slate-200 bg-white p-6">
-                  <div className="rounded-2xl bg-orange-50 p-3 text-[#FF6B2C]">
+                  <div className="rounded-2xl bg-orange-50 p-3 text-brand">
                     <FileText className="h-7 w-7" />
                   </div>
                   <p className="mt-3 text-sm font-bold text-slate-800">
@@ -494,7 +496,7 @@ export default function StatementSection({
                     href={safeUrl(previewTx.receipt)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#FF6B2C] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#e85a1d]"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-brand-hover"
                   >
                     <span>{t('stmt.openDrive')}</span>
                     <ExternalLink className="h-3.5 w-3.5" />

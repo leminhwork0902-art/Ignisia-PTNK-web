@@ -91,7 +91,7 @@ export default function DonateModal({
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-[#FF6B2C]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-brand">
               <HeartHandshake className="h-6 w-6" />
             </div>
             <div>
@@ -109,7 +109,7 @@ export default function DonateModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />
           </button>
@@ -153,18 +153,18 @@ export default function DonateModal({
               <div className="mt-2.5 flex items-center justify-between gap-2">
                 <div>
                   <p className="text-slate-500">Số tài khoản / Mã quỹ</p>
-                  <p className="font-mono text-sm font-extrabold text-[#FF6B2C]">
+                  <p className="font-mono text-sm font-extrabold text-brand">
                     {clubConfig.fundAccount.accountNumber}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopy(clubConfig.fundAccount.accountNumber, 'acc')}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:border-brand hover:text-brand"
                 >
                   {copiedField === 'acc' ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      <Check className="h-3.5 w-3.5 text-emerald-700" />
                       <span>Đã chép</span>
                     </>
                   ) : (
@@ -194,7 +194,7 @@ export default function DonateModal({
                     onClick={() => setSelectedAmount(amt)}
                     className={`rounded-xl border py-2 text-xs font-extrabold transition ${
                       selectedAmount === amt
-                        ? 'border-[#FF6B2C] bg-orange-50 text-[#FF6B2C]'
+                        ? 'border-brand bg-orange-50 text-brand'
                         : 'border-slate-200 bg-white text-slate-700 hover:border-orange-200'
                     }`}
                   >
@@ -214,7 +214,7 @@ export default function DonateModal({
                 value={donorName}
                 onChange={(e) => setDonorName(e.target.value)}
                 placeholder="VD: NGUYEN VAN A 11 TOAN"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#FF6B2C]"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-brand"
               />
             </div>
 
@@ -222,13 +222,13 @@ export default function DonateModal({
             <div className="rounded-2xl border border-orange-200 bg-orange-50/70 p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700">
-                  <Sparkles className="h-3.5 w-3.5 text-[#FF6B2C]" />
+                  <Sparkles className="h-3.5 w-3.5 text-brand" />
                   Nội dung chuyển khoản:
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopy(fullSyntax, 'syntax')}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#FF6B2C] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#e85a1d]"
+                  className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1 text-[11px] font-bold text-white hover:bg-brand-hover"
                 >
                   {copiedField === 'syntax' ? (
                     <>
@@ -261,7 +261,7 @@ export default function DonateModal({
                   `Sign in to have your donor code filled into the transfer note and earn contribution points (1 point per ${VND_PER_POINT.toLocaleString('en-US')} VND, up to ${MAX_POINTS_PER_DONATION} points per donation).`,
                   `登录后，您的捐赠码会自动填入转账备注并获得贡献积分（每 ${VND_PER_POINT.toLocaleString('en-US')} 越南盾 1 分，每笔最多 ${MAX_POINTS_PER_DONATION} 分）。`
                 )}{' '}
-                <button type="button" onClick={() => requestLogin('login')} className="font-extrabold text-[#F2561D] hover:underline">
+                <button type="button" onClick={() => requestLogin('login')} className="font-extrabold text-brand-deep hover:underline">
                   {tr('Đăng nhập', 'Sign in', '登录')}
                 </button>
               </p>

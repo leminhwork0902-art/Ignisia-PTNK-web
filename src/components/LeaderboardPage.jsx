@@ -45,7 +45,7 @@ function Row({ row, tr }) {
       {named ? (
         <Avatar src={row.avatar_url} name={row.name} size={40} />
       ) : (
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400" aria-hidden="true">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500" aria-hidden="true">
           <UserRound className="h-5 w-5" />
         </span>
       )}
@@ -53,7 +53,7 @@ function Row({ row, tr }) {
         <p className="truncate text-sm font-extrabold text-slate-900">
           {named ? row.name : tr('Chiến sĩ ẩn danh', 'Anonymous warrior', '匿名战士')}
           {row.is_me && (
-            <span className="ml-2 rounded-full bg-[#FF6B2C] px-2 py-0.5 align-middle text-[10px] font-extrabold text-white">{tr('Bạn', 'You', '你')}</span>
+            <span className="ml-2 rounded-full bg-brand px-2 py-0.5 align-middle text-[10px] font-extrabold text-white">{tr('Bạn', 'You', '你')}</span>
           )}
         </p>
         {row.username ? <p className="truncate text-xs text-slate-500">@{row.username}</p> : null}
@@ -65,16 +65,16 @@ function Row({ row, tr }) {
         ) : null}
       </div>
       <p className="shrink-0 text-right">
-        <span className="text-lg font-extrabold tabular-nums text-[#F2561D]">{row.points}</span>
+        <span className="text-lg font-extrabold tabular-nums text-brand-deep">{row.points}</span>
         <span className="ml-1 text-xs font-semibold text-slate-500">{tr('điểm', 'pts', '分')}</span>
       </p>
     </>
   );
   const cls = `flex items-center gap-3 rounded-2xl border px-3.5 py-3 ${
-    row.is_me ? 'border-[#FF6B2C] bg-orange-50/80' : row.rank <= 3 ? 'border-orange-100 bg-orange-50/40' : 'border-slate-200/80 bg-white'
+    row.is_me ? 'border-brand bg-orange-50/80' : row.rank <= 3 ? 'border-orange-100 bg-orange-50/40' : 'border-slate-200/80 bg-white'
   }`;
   return openable ? (
-    <button type="button" onClick={() => goToProfile(row.username)} className={`${cls} w-full transition hover:border-[#FF6B2C]`}>
+    <button type="button" onClick={() => goToProfile(row.username)} className={`${cls} w-full transition hover:border-brand`}>
       {body}
     </button>
   ) : (
@@ -167,7 +167,7 @@ function AdminPanel({ tr }) {
             required
             maxLength={60}
             placeholder="IGNA1B2C3"
-            className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal outline-none focus:border-[#FF6B2C]"
+            className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal outline-none focus:border-brand"
           />
         </label>
         <label className="text-xs font-bold text-slate-700">
@@ -177,7 +177,7 @@ function AdminPanel({ tr }) {
             onChange={(e) => setNote(e.target.value)}
             maxLength={200}
             placeholder={tr('VD: ủng hộ 200.000đ, quên ghi mã', 'e.g. donated 200,000 VND, forgot the code', '例：捐赠 200,000 越南盾，忘记写码')}
-            className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal outline-none focus:border-[#FF6B2C]"
+            className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal outline-none focus:border-brand"
           />
         </label>
         <label className="text-xs font-bold text-slate-700">
@@ -191,7 +191,7 @@ function AdminPanel({ tr }) {
             max={1000}
             step={1}
             placeholder="20"
-            className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal outline-none focus:border-[#FF6B2C]"
+            className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal outline-none focus:border-brand"
           />
         </label>
         <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
@@ -199,7 +199,7 @@ function AdminPanel({ tr }) {
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
             {tr('Ghi điểm', 'Record points', '记录积分')}
           </button>
-          <button type="button" onClick={rescan} disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C] disabled:opacity-60">
+          <button type="button" onClick={rescan} disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:border-brand hover:text-brand disabled:opacity-60">
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             {tr('Quét lại sao kê', 'Rescan statement', '重新扫描账目')}
           </button>
@@ -232,9 +232,9 @@ function AdminPanel({ tr }) {
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className={`font-extrabold tabular-nums ${r.points < 0 ? 'text-red-600' : 'text-[#F2561D]'}`}>{r.points > 0 ? `+${r.points}` : r.points}</span>
+                <span className={`font-extrabold tabular-nums ${r.points < 0 ? 'text-red-600' : 'text-brand-deep'}`}>{r.points > 0 ? `+${r.points}` : r.points}</span>
                 {r.kind === 'manual' && (
-                  <button type="button" onClick={() => remove(r.id)} disabled={busy} aria-label={tr('Xóa', 'Delete', '删除')} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50">
+                  <button type="button" onClick={() => remove(r.id)} disabled={busy} aria-label={tr('Xóa', 'Delete', '删除')} className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -299,9 +299,9 @@ export default function LeaderboardPage({ currentUser, isAdmin, onNavigatePage }
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6">
-      <div className="rounded-3xl bg-gradient-to-br from-[#FFE3CF] to-[#FFD2B3] p-5 sm:p-6">
+      <div className="rounded-3xl bg-gradient-to-br from-brand-peach to-brand-apricot p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="rounded-2xl bg-white/70 p-2.5 text-[#FF6B2C]">
+          <span className="rounded-2xl bg-white/70 p-2.5 text-brand">
             <Trophy className="h-6 w-6" aria-hidden="true" />
           </span>
           <div>
@@ -326,13 +326,13 @@ export default function LeaderboardPage({ currentUser, isAdmin, onNavigatePage }
               role="tab"
               aria-selected={period === p}
               onClick={() => setPeriod(p)}
-              className={`rounded-full px-4 py-1.5 text-xs font-extrabold transition ${period === p ? 'bg-[#FF6B2C] text-white' : 'text-slate-600 hover:text-[#F2561D]'}`}
+              className={`rounded-full px-4 py-1.5 text-xs font-extrabold transition ${period === p ? 'bg-brand text-white' : 'text-slate-600 hover:text-brand-deep'}`}
             >
               {labels[p]}
             </button>
           ))}
         </div>
-        {state.loading && <Loader2 className="h-4 w-4 animate-spin text-slate-400" aria-label={tr('Đang tải', 'Loading', '加载中')} />}
+        {state.loading && <Loader2 className="h-4 w-4 animate-spin text-slate-500" aria-label={tr('Đang tải', 'Loading', '加载中')} />}
       </div>
       {periodNote && <p className="-mt-2 text-xs text-slate-500">{periodNote}</p>}
 
@@ -341,7 +341,7 @@ export default function LeaderboardPage({ currentUser, isAdmin, onNavigatePage }
           <p className="text-xs font-semibold text-slate-700">
             {tr('Đăng nhập để bắt đầu tích điểm và xem hạng của bạn.', 'Sign in to start earning points and see your rank.', '登录后开始积分并查看您的名次。')}
           </p>
-          <button type="button" onClick={() => requestLogin('login')} className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B2C] px-5 py-2 text-xs font-extrabold text-white hover:bg-[#e85a1d]">
+          <button type="button" onClick={() => requestLogin('login')} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2 text-xs font-extrabold text-white hover:bg-brand-hover">
             <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
             {tr('Đăng nhập', 'Sign in', '登录')}
           </button>
@@ -352,7 +352,7 @@ export default function LeaderboardPage({ currentUser, isAdmin, onNavigatePage }
 
       {!state.error && data && rows.length === 0 && (
         <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center">
-          <Flame className="mx-auto h-8 w-8 text-[#FF6B2C]" aria-hidden="true" />
+          <Flame className="mx-auto h-8 w-8 text-brand" aria-hidden="true" />
           <p className="mt-2 text-sm font-bold text-slate-800">{tr('Chưa có ai có điểm trong khoảng này.', 'No one has points in this range yet.', '此时间段内还没有人获得积分。')}</p>
           <p className="mt-1 text-xs text-slate-500">{tr('Hãy là người đầu tiên!', 'Be the first!', '成为第一个吧！')}</p>
         </div>
@@ -369,7 +369,7 @@ export default function LeaderboardPage({ currentUser, isAdmin, onNavigatePage }
       )}
 
       {currentUser && me && !meInList && (
-        <div className="rounded-2xl border border-[#FF6B2C] bg-orange-50/80 p-4 text-sm text-slate-800">
+        <div className="rounded-2xl border border-brand bg-orange-50/80 p-4 text-sm text-slate-800">
           {tr(
             `Hạng của bạn: #${me.rank} với ${me.points} điểm.`,
             `Your rank: #${me.rank} with ${me.points} points.`,
@@ -384,7 +384,7 @@ export default function LeaderboardPage({ currentUser, isAdmin, onNavigatePage }
       )}
 
       {currentUser && onNavigatePage && (
-        <button type="button" onClick={() => onNavigatePage('profile')} className="text-xs font-bold text-[#F2561D] hover:underline">
+        <button type="button" onClick={() => onNavigatePage('profile')} className="text-xs font-bold text-brand-deep hover:underline">
           {tr('Xem lịch hoạt động và bật công khai điểm của bạn', 'See your activity calendar and make your points public', '查看您的活动日历并公开您的积分')}
         </button>
       )}

@@ -70,7 +70,7 @@ export default function OtpInput({ value, onChange, disabled = false, autoFocus 
           onChange={(e) => onInput(i, e)}
           onKeyDown={(e) => onKeyDown(i, e)}
           onFocus={(e) => e.target.select()}
-          className={`h-12 w-10 rounded-xl border bg-white text-center text-xl font-extrabold text-slate-900 outline-none transition focus:border-[#FF6B2C] focus:ring-2 focus:ring-orange-100 sm:h-14 sm:w-12 ${
+          className={`h-12 w-10 rounded-xl border bg-white text-center text-xl font-extrabold text-slate-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-orange-100 sm:h-14 sm:w-12 ${
             hasError ? 'border-red-300' : 'border-slate-200'
           }`}
         />

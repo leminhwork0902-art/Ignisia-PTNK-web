@@ -54,7 +54,7 @@ const DEFAULT_INSTAGRAM_HANDMADE = 'https://www.instagram.com/ignisia.handmade_'
 const DEFAULT_EMAIL = 'ignisia@ptnk.edu.vn';
 
 const CHIP =
-  'inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-[#FF6B2C] hover:text-[#FF6B2C]';
+  'inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-brand hover:text-brand';
 
 /** Các nút liên hệ thêm ở chân trang: Instagram, Instagram handmade, Email. Đặt cạnh nút Facebook và TikTok sẵn có. */
 export function FooterContactLinks({ clubConfig }) {

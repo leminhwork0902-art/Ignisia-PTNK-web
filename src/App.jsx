@@ -10,6 +10,7 @@ import CampaignSection from './components/CampaignSection';
 import ClubScheduleSection from './components/ClubScheduleSection';
 import Footer from './components/Footer';
 import { CLUB_CONFIG } from './data/clubConfig';
+import { applySeasonTheme } from './lib/season';
 import { MOCK_TRANSACTIONS } from './data/mockTransactions';
 import { formatVnTime, getCampaignDaysLeft, useVnToday } from './lib/time';
 import DialogHost from './components/DialogHost';
@@ -345,6 +346,8 @@ export default function App() {
     }
     return mergeClubConfig(CLUB_CONFIG, null);
   });
+  // Cấu hình chỉ để HIỂN THỊ: mùa Noel đổi logo và banner sang ảnh Giáng sinh. Việc lưu cấu hình luôn dùng bản gốc clubConfig.
+  const displayClubConfig = useMemo(() => applySeasonTheme(clubConfig), [clubConfig]);
 
   const [transactions, setTransactions] = useState(MOCK_TRANSACTIONS);
   const [isLive, setIsLive] = useState(false);
@@ -1910,7 +1913,7 @@ export default function App() {
     <EditAccessProvider tier={tier} accessInfo={accessInfo}>
     <div className="flex min-h-screen flex-col bg-white">
       <Navbar
-        clubConfig={clubConfig}
+        clubConfig={displayClubConfig}
         currentUser={viewer}
         accessInfo={accessInfo}
         tier={tier}
@@ -1931,7 +1934,7 @@ export default function App() {
       />
 
       <SidePanel
-        clubConfig={clubConfig}
+        clubConfig={displayClubConfig}
         isOpen={sidePanelOpen}
         onClose={() => setSidePanelOpen(false)}
         currentUser={viewer}
@@ -1958,7 +1961,7 @@ export default function App() {
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
               <button
                 onClick={() => navigateToPage('home')}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-brand"
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span>Quay lại Tổng quan</span>
@@ -1966,7 +1969,7 @@ export default function App() {
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <span>Tổng quan</span>
                 <span>/</span>
-                <span className="font-bold text-[#FF6B2C]">
+                <span className="font-bold text-brand">
                   {activePage === 'campaigns' && campaignSubTab === 'schedule'
                     ? 'Thời khóa biểu câu lạc bộ'
                     : PAGE_TITLES[activePage]}
@@ -1981,7 +1984,7 @@ export default function App() {
         {activePage === 'home' && (
           <>
             <HeroSection
-              clubConfig={clubConfig}
+              clubConfig={displayClubConfig}
               stats={stats}
               campaignsCount={campaigns.length}
               transactionsCount={transactions.length}
@@ -2002,7 +2005,7 @@ export default function App() {
             />
             <CharityMapSection
               featuredHome
-              clubConfig={clubConfig}
+              clubConfig={displayClubConfig}
               campaigns={campaigns}
               scheduleItems={scheduleWithAddress}
               editMode={editMode('hub')}
@@ -2019,7 +2022,7 @@ export default function App() {
         {activePage === 'campaigns' && (
           <div className="bg-slate-50/40">
             <SubPageClubHeader
-              clubConfig={clubConfig}
+              clubConfig={displayClubConfig}
               sectionLabel={
                 campaignSubTab === 'schedule'
                   ? 'Thời khóa biểu câu lạc bộ'
@@ -2039,8 +2042,8 @@ export default function App() {
                   }}
                   className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
                     campaignSubTab === 'list'
-                      ? 'bg-[#FF6B2C] text-white shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-[#FF6B2C]'
+                      ? 'bg-brand text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-brand'
                   }`}
                 >
                   <HeartHandshake className="h-4 w-4" />
@@ -2056,8 +2059,8 @@ export default function App() {
                   }}
                   className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
                     campaignSubTab === 'schedule'
-                      ? 'bg-[#FF6B2C] text-white shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-[#FF6B2C]'
+                      ? 'bg-brand text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-brand'
                   }`}
                 >
                   <CalendarDays className="h-4 w-4" />
@@ -2077,7 +2080,7 @@ export default function App() {
               />
             ) : (
               <CampaignSection
-                clubConfig={clubConfig}
+                clubConfig={displayClubConfig}
                 campaigns={campaigns}
                 editMode={editMode('campaign')}
                 onOpenDonate={openDonate}
@@ -2095,12 +2098,12 @@ export default function App() {
         {activePage === 'map' && (
           <div>
             <SubPageClubHeader
-              clubConfig={clubConfig}
+              clubConfig={displayClubConfig}
               sectionLabel="Bản đồ thiện nguyện"
               sectionSubtitle="Vị trí các chiến dịch, mái ấm và điểm tiếp nhận quyên góp của IGNISIA PTNK trên Google Maps"
             />
             <CharityMapSection
-              clubConfig={clubConfig}
+              clubConfig={displayClubConfig}
               campaigns={campaigns}
               scheduleItems={scheduleWithAddress}
               editMode={editMode('hub')}
@@ -2118,7 +2121,7 @@ export default function App() {
         {activePage === 'statement' && (
           <div>
             <SubPageClubHeader
-              clubConfig={clubConfig}
+              clubConfig={displayClubConfig}
               sectionLabel="Sao kê thu chi"
               sectionSubtitle="Mọi khoản thu, chi và chứng từ giải ngân, cập nhật từ Google Sheets mỗi 15 phút"
             />
@@ -2138,13 +2141,13 @@ export default function App() {
         {activePage === 'social' && (
           <div>
             <SubPageClubHeader
-              clubConfig={clubConfig}
+              clubConfig={displayClubConfig}
               sectionLabel="Bảng tin và hoạt động"
               sectionSubtitle="Ảnh, bài viết fanpage và video từ các chuyến đi thiện nguyện của IGNISIA PTNK"
             />
             <Suspense fallback={<PageSectionSkeleton />}>
               <SocialFeedSection
-                clubConfig={clubConfig}
+                clubConfig={displayClubConfig}
                 activeTab={socialTab}
                 onChangeTab={setSocialTab}
                 isAdmin={isAdmin}
@@ -2160,7 +2163,7 @@ export default function App() {
         {activePage === 'about' && (
           <Suspense fallback={<PageSectionSkeleton />}>
             <AboutOrgPage
-              clubConfig={clubConfig}
+              clubConfig={displayClubConfig}
               members={visiblePublicMembers}
               memberEditMode={editMode('member')}
               settingsEditMode={editMode('settings')}
@@ -2181,13 +2184,13 @@ export default function App() {
         {activePage === 'intro' && (
           <div>
             <SubPageClubHeader
-              clubConfig={clubConfig}
+              clubConfig={displayClubConfig}
               sectionLabel="Giới thiệu câu lạc bộ"
               sectionSubtitle="Câu chuyện, sứ mệnh và những con người của IGNISIA PTNK"
             />
             <Suspense fallback={<PageSectionSkeleton />}>
               <IntroPage
-                clubConfig={clubConfig}
+                clubConfig={displayClubConfig}
                 onNavigatePage={navigateToPage}
                 onOpenDonate={openDonate}
               />
@@ -2198,7 +2201,7 @@ export default function App() {
         {activePage === 'leaderboard' && (
           <div>
             <SubPageClubHeader
-              clubConfig={clubConfig}
+              clubConfig={displayClubConfig}
               sectionLabel="Bảng xếp hạng"
               sectionSubtitle="Điểm đóng góp của các chiến sĩ IGNISIA PTNK"
             />
@@ -2217,7 +2220,7 @@ export default function App() {
             <ProfilePage
               view={activePage}
               currentUser={viewer}
-              clubConfig={clubConfig}
+              clubConfig={displayClubConfig}
               transactions={transactions}
               campaigns={campaigns}
               onNavigatePage={navigateToPage}
@@ -2229,7 +2232,7 @@ export default function App() {
         {activePage === 'internal' && accessInfo.isClubMember && (
           <Suspense fallback={<PageSectionSkeleton />}>
             <InternalWorkspaceSection
-              clubConfig={clubConfig}
+              clubConfig={displayClubConfig}
               currentUser={viewer}
               accessInfo={accessInfo}
               tier={tier}
@@ -2253,13 +2256,13 @@ export default function App() {
         )}
       </main>
 
-      <Footer clubConfig={clubConfig} onNavigatePage={navigateToPage} onOpenLegal={setLegalTab} onOpenDonate={openDonate} />
+      <Footer clubConfig={displayClubConfig} onNavigatePage={navigateToPage} onOpenLegal={setLegalTab} onOpenDonate={openDonate} />
 
       <Suspense fallback={null}>
         {selectedCampaignDetail && (
           <CampaignDetailModal
             campaign={selectedCampaignDetail}
-            clubConfig={clubConfig}
+            clubConfig={displayClubConfig}
             transactions={transactions}
             currentUser={viewer}
             tier={tier}
@@ -2272,7 +2275,7 @@ export default function App() {
         )}
         {donateState.open && (
           <DonateModal
-            clubConfig={clubConfig}
+            clubConfig={displayClubConfig}
             currentUser={viewer}
             isOpen={donateState.open}
             campaign={donateState.campaign}
@@ -2337,7 +2340,7 @@ export default function App() {
             activeTab={legalTab}
             onTabChange={setLegalTab}
             onClose={() => setLegalTab(null)}
-            clubConfig={clubConfig}
+            clubConfig={displayClubConfig}
           />
         )}
         <SearchPalette
@@ -2355,7 +2358,7 @@ export default function App() {
           isOpen={chatOpen}
           onToggle={setChatOpen}
           campaigns={campaigns}
-          clubConfig={clubConfig}
+          clubConfig={displayClubConfig}
           stats={stats}
           scheduleItems={scheduleWithAddress}
           orgMembers={visiblePublicMembers}

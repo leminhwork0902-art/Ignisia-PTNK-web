@@ -34,7 +34,7 @@ export default class ErrorBoundary extends React.Component {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-5 rounded-full bg-[#FF6B2C] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#E85A1C]"
+            className="mt-5 rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-hover"
           >
             {translateNow('Tải lại trang')}
           </button>

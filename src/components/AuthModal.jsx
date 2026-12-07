@@ -24,6 +24,7 @@ import { otpErrorMessage, passwordStepOfLogin } from '../lib/authOtp';
 import { getTotpStatus, needsTotp } from '../lib/authTotp';
 import { clearOAuthWelcome, markOAuthWelcome } from '../lib/loginWelcome';
 import { goToPath } from '../lib/profileApi';
+import { seasonLogo } from '../lib/season';
 import { isCaptchaError } from '../lib/turnstile';
 import { useTr } from '../lib/tr';
 import BrandWordmark from '../lib/brand';
@@ -61,11 +62,11 @@ function CharityJarIllustration() {
     <svg viewBox="0 0 320 320" className="mx-auto h-64 w-64 drop-shadow-lg" aria-hidden="true">
       <defs>
         <radialGradient id="sunGlow" cx="50%" cy="52%" r="50%">
-          <stop offset="0%" stopColor="#FFF7ED" stopOpacity="0.65" />
-          <stop offset="100%" stopColor="#FF7B39" stopOpacity="0" />
+          <stop offset="0%" style={{ stopColor: 'rgb(var(--o-50))', stopOpacity: 0.65 }} />
+          <stop offset="100%" style={{ stopColor: 'rgb(var(--brand-light))', stopOpacity: 0 }} />
         </radialGradient>
         <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FF6B2C" />
+          <stop offset="0%" style={{ stopColor: 'rgb(var(--brand))' }} />
           <stop offset="100%" stopColor="#E11D48" />
         </linearGradient>
       </defs>
@@ -118,11 +119,11 @@ function CharityJarIllustration() {
       />
       <path
         d="M72 232 C72 256 105 276 146 276 L146 262 C116 262 94 248 92 228 Z"
-        fill="#FED7AA"
+        style={{ fill: 'rgb(var(--o-200))' }}
       />
       <path
         d="M248 232 C248 256 215 276 174 276 L174 262 C204 262 226 248 228 228 Z"
-        fill="#FED7AA"
+        style={{ fill: 'rgb(var(--o-200))' }}
       />
     </svg>
   );
@@ -442,10 +443,10 @@ export default function AuthModal({
         className="relative grid max-h-[95vh] w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid-cols-12"
       >
         {/* CỘT TRÁI */}
-        <div className="relative hidden flex-col justify-between bg-gradient-to-br from-[#FF9A5A] via-[#FF7B39] to-[#F2561D] p-8 text-white md:col-span-5 md:flex">
+        <div className="relative hidden flex-col justify-between bg-gradient-to-br from-brand-soft via-brand-light to-brand-deep p-8 text-white md:col-span-5 md:flex">
           <div className="flex items-center gap-2.5">
             <img
-              src={CLUB_CONFIG.logo}
+              src={seasonLogo(CLUB_CONFIG.logo)}
               alt="IGNISIA PTNK"
               className="h-10 w-10 rounded-full border-2 border-white/80 object-cover shadow-xs"
             />
@@ -473,7 +474,7 @@ export default function AuthModal({
           <button
             type="button"
             onClick={closeModal}
-            className="absolute right-4 top-4 rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="absolute right-4 top-4 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
             aria-label="Đóng"
           >
             <X className="h-5 w-5" />
@@ -484,9 +485,9 @@ export default function AuthModal({
               <button
                 type="button"
                 onClick={closeModal}
-                className="inline-flex items-center gap-1.5 rounded-full border border-orange-100 bg-orange-50/60 px-4 py-1.5 text-xs font-bold text-slate-600 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-orange-100 bg-orange-50/60 px-4 py-1.5 text-xs font-bold text-slate-600 transition hover:border-orange-200 hover:bg-orange-50 hover:text-brand"
               >
-                <Home className="h-3.5 w-3.5 text-[#FF6B2C]" />
+                <Home className="h-3.5 w-3.5 text-brand" />
                 <span>Trang chủ</span>
               </button>
             </div>
@@ -502,7 +503,7 @@ export default function AuthModal({
             )}
 
             {redirectToCreate && otpStage !== 'welcome' && (
-              <p className="mt-1 text-xs font-medium text-[#FF6B2C]">
+              <p className="mt-1 text-xs font-medium text-brand">
                 Đăng nhập tài khoản Ban Điều Hành / Thành viên CLB để tiếp tục
               </p>
             )}
@@ -515,7 +516,7 @@ export default function AuthModal({
             )}
             {notice && (
               <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
                 <span>{notice}</span>
               </div>
             )}
@@ -586,7 +587,7 @@ export default function AuthModal({
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     placeholder="Nhập địa chỉ email"
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-[#FF6B2C] focus:ring-2 focus:ring-orange-100"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-brand focus:ring-2 focus:ring-orange-100"
                   />
                 </div>
                 <div>
@@ -598,12 +599,12 @@ export default function AuthModal({
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="Nhập mật khẩu"
-                      className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-4 pr-11 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-[#FF6B2C] focus:ring-2 focus:ring-orange-100"
+                      className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-4 pr-11 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-brand focus:ring-2 focus:ring-orange-100"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600"
                       aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                     >
                       {showPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
@@ -618,7 +619,7 @@ export default function AuthModal({
                       setError('');
                       setNotice('');
                     }}
-                    className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-[#FF6B2C] hover:underline"
+                    className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-brand hover:underline"
                   >
                     Quên mật khẩu
                   </button>
@@ -626,14 +627,14 @@ export default function AuthModal({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-full bg-gradient-to-r from-[#FF7B39] to-[#F2561D] py-3.5 text-sm font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95 active:scale-[0.99] disabled:opacity-50"
+                  className="w-full rounded-full bg-gradient-to-r from-brand-light to-brand-deep py-3.5 text-sm font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95 active:scale-[0.99] disabled:opacity-50"
                 >
                   {loading ? 'Đang xác thực...' : 'Đăng nhập'}
                 </button>
 
                 <div className="relative my-3 flex items-center justify-center">
                   <span className="h-px w-full bg-slate-200" />
-                  <span className="bg-white px-3 text-[11px] font-semibold text-slate-400">
+                  <span className="bg-white px-3 text-[11px] font-semibold text-slate-500">
                     hoặc
                   </span>
                   <span className="h-px w-full bg-slate-200" />
@@ -658,17 +659,17 @@ export default function AuthModal({
                       setError('');
                       setNotice('');
                     }}
-                    className="font-extrabold text-[#FF6B2C] hover:underline"
+                    className="font-extrabold text-brand hover:underline"
                   >
                     Đăng ký ngay
                   </button>
                 </p>
-                <p className="text-center text-[11px] leading-relaxed text-slate-400">
+                <p className="text-center text-[11px] leading-relaxed text-slate-500">
                   {tr('Bằng việc tiếp tục, bạn đã đồng ý với', 'By continuing, you agree to the', '继续即表示您同意')}{gap}
                   <button
                     type="button"
                     onClick={() => setLegalTab('terms')}
-                    className="font-semibold text-[#FF6B2C] hover:underline"
+                    className="font-semibold text-brand hover:underline"
                   >
                     {tr('Điều khoản sử dụng', 'Terms of Use', '使用条款')}
                   </button>{gap}
@@ -676,7 +677,7 @@ export default function AuthModal({
                   <button
                     type="button"
                     onClick={() => setLegalTab('privacy')}
-                    className="font-semibold text-[#FF6B2C] hover:underline"
+                    className="font-semibold text-brand hover:underline"
                   >
                     {tr('Chính sách quyền riêng tư', 'Privacy Policy', '隐私政策')}
                   </button>
@@ -690,28 +691,28 @@ export default function AuthModal({
                 <div>
                   <label className="block text-xs font-bold text-slate-700">Họ và tên *</label>
                   <div className="relative mt-1">
-                    <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                     <input
                       type="text"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="VD: Nguyễn Văn A"
-                      className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#FF6B2C]"
+                      className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-brand"
                     />
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700">Email *</label>
                   <div className="relative mt-1">
-                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                     <input
                       type="email"
                       required
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
                       placeholder="Nhập địa chỉ email (Gmail)"
-                      className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#FF6B2C]"
+                      className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-brand"
                     />
                   </div>
                 </div>
@@ -720,13 +721,13 @@ export default function AuthModal({
                     Lớp / Đơn vị (hoặc Ban nếu là thành viên CLB)
                   </label>
                   <div className="relative mt-1">
-                    <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                     <input
                       type="text"
                       value={phoneOrUnit}
                       onChange={(e) => setPhoneOrUnit(e.target.value)}
                       placeholder="VD: 11 Toán PTNK - Ban PR"
-                      className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#FF6B2C]"
+                      className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-brand"
                     />
                   </div>
                 </div>
@@ -739,14 +740,14 @@ export default function AuthModal({
                         required
                         checked={agreeLegal}
                         onChange={(e) => setAgreeLegal(e.target.checked)}
-                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-[#FF6B2C]"
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-brand"
                       />
                       <span>
                         {tr('Mình đã đọc và đồng ý với', 'I have read and agree to the', '我已阅读并同意')}{gap}
                         <button
                           type="button"
                           onClick={() => setLegalTab('terms')}
-                          className="font-bold text-[#FF6B2C] hover:underline"
+                          className="font-bold text-brand hover:underline"
                         >
                           {tr('Điều khoản sử dụng', 'Terms of Use', '使用条款')}
                         </button>{gap}
@@ -754,7 +755,7 @@ export default function AuthModal({
                         <button
                           type="button"
                           onClick={() => setLegalTab('privacy')}
-                          className="font-bold text-[#FF6B2C] hover:underline"
+                          className="font-bold text-brand hover:underline"
                         >
                           {tr('Chính sách quyền riêng tư', 'Privacy Policy', '隐私政策')}
                         </button>
@@ -775,7 +776,7 @@ export default function AuthModal({
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
                       placeholder="Tối thiểu 6 ký tự"
-                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
                     />
                   </div>
                   <div>
@@ -789,14 +790,14 @@ export default function AuthModal({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Nhập lại mật khẩu"
-                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-[#FF6B2C]"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
                     />
                   </div>
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="mt-2 w-full rounded-full bg-gradient-to-r from-[#FF7B39] to-[#F2561D] py-3 text-sm font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95 disabled:opacity-50"
+                  className="mt-2 w-full rounded-full bg-gradient-to-r from-brand-light to-brand-deep py-3 text-sm font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95 disabled:opacity-50"
                 >
                   {loading ? 'Đang tạo tài khoản...' : 'Đăng ký ngay'}
                 </button>
@@ -809,7 +810,7 @@ export default function AuthModal({
                       setError('');
                       setNotice('');
                     }}
-                    className="font-extrabold text-[#FF6B2C] hover:underline"
+                    className="font-extrabold text-brand hover:underline"
                   >
                     Đăng nhập
                   </button>
@@ -825,21 +826,21 @@ export default function AuthModal({
                 <div>
                   <label className="block text-xs font-bold text-slate-700">Email</label>
                   <div className="relative mt-1.5">
-                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                     <input
                       type="email"
                       required
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       placeholder="Nhập địa chỉ email"
-                      className="w-full rounded-xl border border-slate-200 py-3 pl-10 pr-4 text-sm outline-none focus:border-[#FF6B2C]"
+                      className="w-full rounded-xl border border-slate-200 py-3 pl-10 pr-4 text-sm outline-none focus:border-brand"
                     />
                   </div>
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-full bg-gradient-to-r from-[#FF7B39] to-[#F2561D] py-3 text-sm font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95 disabled:opacity-50"
+                  className="w-full rounded-full bg-gradient-to-r from-brand-light to-brand-deep py-3 text-sm font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95 disabled:opacity-50"
                 >
                   {loading ? 'Đang gửi...' : 'Gửi link khôi phục mật khẩu'}
                 </button>
@@ -851,7 +852,7 @@ export default function AuthModal({
                       setError('');
                       setNotice('');
                     }}
-                    className="font-bold text-[#FF6B2C] hover:underline"
+                    className="font-bold text-brand hover:underline"
                   >
                     ← Quay lại Đăng nhập
                   </button>

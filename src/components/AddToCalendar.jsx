@@ -45,7 +45,7 @@ export default function AddToCalendar({ event, compact = false, className = '' }
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-white font-bold text-[#E2501A] transition hover:bg-orange-50 ${
+        className={`inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-white font-bold text-brand-ember transition hover:bg-orange-50 ${
           compact ? 'px-3 py-1.5 text-[11px]' : 'px-4 py-2 text-xs'
         }`}
       >
@@ -54,7 +54,7 @@ export default function AddToCalendar({ event, compact = false, className = '' }
       </button>
       {open && (
         <div role="menu" className="absolute left-0 top-full z-30 mt-1.5 w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl">
-          <button type="button" role="menuitem" onClick={onIcs} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-[#FF6B2C]">
+          <button type="button" role="menuitem" onClick={onIcs} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-brand">
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{tr('Tải tệp .ics (Apple, Outlook)', 'Download .ics (Apple, Outlook)', '下载 .ics（Apple、Outlook）')}</span>
           </button>
@@ -64,7 +64,7 @@ export default function AddToCalendar({ event, compact = false, className = '' }
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setOpen(false)}
-            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-[#FF6B2C]"
+            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-brand"
           >
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Google Calendar</span>

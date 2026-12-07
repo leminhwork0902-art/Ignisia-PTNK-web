@@ -19,7 +19,7 @@ export default function CampaignEngagement({ campaign }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-[#FF6B2C]" aria-hidden="true" />
+            <Users className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
             <b className="text-slate-900">{supporters}</b>
             {tr('lượt ủng hộ', supporters === 1 ? 'donation' : 'donations', '次捐赠')}
           </span>

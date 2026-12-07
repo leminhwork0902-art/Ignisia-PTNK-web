@@ -102,17 +102,17 @@ export function CampaignSharePanel({ campaign, onOpenMap }) {
   };
 
   const btn =
-    'inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]';
+    'inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-brand';
 
   return (
     <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5" data-testid="campaign-share">
       <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
-        <Share2 className="h-3.5 w-3.5 text-[#FF6B2C]" aria-hidden="true" />
+        <Share2 className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
         {tr('Chia sẻ chiến dịch này', 'Share this campaign', '分享此项目')}
       </p>
       <div className="mt-2.5 flex flex-wrap gap-2">
         <button type="button" onClick={copy} className={btn}>
-          {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Link2 className="h-3.5 w-3.5" />}
+          {copied ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Link2 className="h-3.5 w-3.5" />}
           <span>{copied ? tr('Đã chép link', 'Link copied', '链接已复制') : tr('Chép liên kết', 'Copy link', '复制链接')}</span>
         </button>
         <a href={facebookShareHref(link)} target="_blank" rel="noopener noreferrer" className={btn}>
@@ -132,7 +132,7 @@ export function CampaignSharePanel({ campaign, onOpenMap }) {
         {calEvent && <AddToCalendar compact event={calEvent} />}
         {onOpenMap && hasMapPlace(campaign, 'campaign') && (
           <button type="button" onClick={() => onOpenMap({ campaignId: campaign.id })} className={btn}>
-            <MapPin className="h-3.5 w-3.5 text-[#FF6B2C]" />
+            <MapPin className="h-3.5 w-3.5 text-brand" />
             <span>{tr('Xem trên bản đồ', 'View on the map', '在地图上查看')}</span>
           </button>
         )}
@@ -148,7 +148,7 @@ export function CampaignSharePanel({ campaign, onOpenMap }) {
             <a
               href={qr}
               download={`ignisia-qr-${toCampaignSlug(campaign) || 'chien-dich'}.svg`}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:border-orange-200 hover:text-[#FF6B2C]"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:border-orange-200 hover:text-brand"
             >
               <Download className="h-3 w-3" aria-hidden="true" />
               {tr('Tải mã QR (.svg)', 'Download QR (.svg)', '下载二维码 (.svg)')}
@@ -352,7 +352,7 @@ export function CampaignVolunteerPanel({ campaign, currentUser, tier, isEnded, o
                   <span className="min-w-0">
                     <strong className="block truncate text-slate-900">{row.display_name || tr('Thành viên', 'Member', '成员')}</strong>
                     {row.note && <span className="block truncate text-[11px] text-slate-500">{row.note}</span>}
-                    <span className="text-[10px] font-semibold uppercase text-slate-400">{row.status}</span>
+                    <span className="text-[10px] font-semibold uppercase text-slate-500">{row.status}</span>
                   </span>
                   <span className="flex shrink-0 gap-1.5">
                     {row.status !== 'confirmed' && row.status !== 'cancelled' && (
@@ -414,7 +414,7 @@ export function CampaignPhotoSubmit({ campaign, onSubmitPhoto }) {
   return (
     <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3.5" data-testid="campaign-photo-submit">
       <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
-        <Camera className="h-3.5 w-3.5 text-[#FF6B2C]" aria-hidden="true" />
+        <Camera className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
         {tr('Gửi ảnh hậu trường', 'Send behind-the-scenes photos', '提交幕后照片')}
       </p>
       <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
@@ -432,14 +432,14 @@ export function CampaignPhotoSubmit({ campaign, onSubmitPhoto }) {
         onChange={(e) => setCaption(e.target.value)}
         maxLength={140}
         placeholder={tr('Chú thích ngắn (không bắt buộc)', 'Short caption (optional)', '简短说明（选填）')}
-        className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#FF6B2C]"
+        className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-brand"
       />
       <input ref={fileRef} type="file" accept="image/*" multiple onChange={onPick} className="hidden" />
       <button
         type="button"
         disabled={busy}
         onClick={() => fileRef.current?.click()}
-        className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-bold text-[#FF6B2C] hover:bg-orange-100 disabled:opacity-60"
+        className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-bold text-brand hover:bg-orange-100 disabled:opacity-60"
       >
         {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
         <Camera className="h-3.5 w-3.5" aria-hidden="true" />

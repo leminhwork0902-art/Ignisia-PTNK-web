@@ -12,7 +12,7 @@ export default function SubPageClubHeader({
     <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
       <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
         {/* Thumbnail ảnh bìa CLB */}
-        <div className="relative h-36 w-full overflow-hidden bg-gradient-to-r from-[#FF6B2C] via-orange-500 to-amber-400 sm:h-48 md:h-56">
+        <div className="relative h-36 w-full overflow-hidden bg-gradient-to-r from-brand via-orange-500 to-glow-400 sm:h-48 md:h-56">
           <img
             src={clubConfig.banner}
             alt={`${clubConfig.name} Banner`}
@@ -32,7 +32,7 @@ export default function SubPageClubHeader({
 
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-[#FF6B2C]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-brand">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   <BrandWordmark size="sm" />
                 </span>
@@ -53,7 +53,7 @@ export default function SubPageClubHeader({
 
               <h1 className="mt-1.5 flex flex-wrap items-center gap-1.5 text-lg font-extrabold text-slate-900 sm:text-xl">
                 <span>{clubConfig.fullName}</span>
-                <CheckCircle2 className="h-5 w-5 shrink-0 fill-[#FF6B2C] text-white" />
+                <CheckCircle2 className="h-5 w-5 shrink-0 fill-brand text-white" />
               </h1>
 
               <p className="mt-0.5 text-xs text-slate-500">

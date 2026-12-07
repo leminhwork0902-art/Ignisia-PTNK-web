@@ -45,12 +45,12 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
                   height="44"
                   loading="lazy"
                   decoding="async"
-                  className="h-11 w-11 rounded-2xl object-cover ring-2 ring-[#FF6B2C]"
+                  className="h-11 w-11 rounded-2xl object-cover ring-2 ring-brand"
                 />
                 <div>
                   <p className="flex flex-wrap items-center gap-2">
                     <BrandWordmark size="md" onDark />
-                    <span className="text-xs font-bold text-[#FF6B2C]">{clubConfig.generation}</span>
+                    <span className="text-xs font-bold text-brand-on-dark">{clubConfig.generation}</span>
                   </p>
                   <p className="mt-1 text-xs text-slate-400">{clubConfig.slogan}</p>
                 </div>
@@ -66,13 +66,13 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
               </h2>
               <ul className="mt-3 space-y-2 text-xs">
                 <li>
-                  <a href="/" onClick={(e) => handleNav(e, { page: 'home' })} className="hover:text-[#FF6B2C]">
+                  <a href="/" onClick={(e) => handleNav(e, { page: 'home' })} className="hover:text-brand">
                     {tr('Tổng quan', 'Overview', '总览')}
                   </a>
                 </li>
                 {quickLinks.map((it) => (
                   <li key={it.id}>
-                    <a href={it.href || '#'} onClick={(e) => handleNav(e, it)} className="hover:text-[#FF6B2C]">
+                    <a href={it.href || '#'} onClick={(e) => handleNav(e, it)} className="hover:text-brand">
                       {it.label}
                     </a>
                   </li>
@@ -100,7 +100,7 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
                     href={safeUrl(clubConfig.socials.facebook)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-brand hover:text-brand"
                   >
                     <FacebookIcon className="h-3.5 w-3.5" />
                     <span>Facebook</span>
@@ -112,7 +112,7 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
                     href={safeUrl(clubConfig.socials.tiktok)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-brand hover:text-brand"
                   >
                     <TikTokIcon className="h-3.5 w-3.5" />
                     <span>TikTok</span>
@@ -133,8 +133,8 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
               return (
                 <React.Fragment key={l.tab}>
                   {i > 0 && <span className="text-slate-700" aria-hidden="true">•</span>}
-                  <button type="button" onClick={() => openLegal(l.tab)} className="inline-flex items-center gap-1.5 transition hover:text-[#FF6B2C]">
-                    <Icon className="h-3.5 w-3.5 text-[#FF6B2C]" aria-hidden="true" />
+                  <button type="button" onClick={() => openLegal(l.tab)} className="inline-flex items-center gap-1.5 transition hover:text-brand">
+                    <Icon className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
                     <span>{l.label}</span>
                   </button>
                 </React.Fragment>
@@ -142,15 +142,15 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
             })}
           </nav>
 
-          <div className="mt-5 flex flex-col items-center justify-between gap-2 border-t border-slate-800 pt-5 text-xs text-slate-500 sm:flex-row">
+          <div className="mt-5 flex flex-col items-center justify-between gap-2 border-t border-slate-800 pt-5 text-xs text-slate-400 sm:flex-row">
             <p className="flex items-center gap-1.5">
-              <Flame className="h-4 w-4 text-[#FF6B2C]" aria-hidden="true" />
+              <Flame className="h-4 w-4 text-brand" aria-hidden="true" />
               <span>
                 © {getVnYear()} {clubConfig.fullName}
               </span>
             </p>
             <p className="flex items-center gap-1 text-slate-400">
-              <HeartHandshake className="h-3.5 w-3.5 text-[#FF6B2C]" aria-hidden="true" />
+              <HeartHandshake className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
               <span>{tr('Thiện nguyện và sao kê công khai', 'Charity with public statements', '公益与公开收支明细')}</span>
             </p>
           </div>

@@ -155,7 +155,7 @@ export default function AuthOtpStep({ email, onVerified, onBack, getCaptchaToken
   return (
     <div className="mt-5">
       <div className="flex justify-center">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#FF6B2C]">
+        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-brand">
           <ShieldCheck className="h-6 w-6" aria-hidden="true" />
         </span>
       </div>
@@ -186,7 +186,7 @@ export default function AuthOtpStep({ email, onVerified, onBack, getCaptchaToken
           type="button"
           onClick={pasteFromClipboard}
           disabled={verifying || locked > 0}
-          className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50/70 px-4 py-1.5 text-xs font-bold text-[#FF6B2C] transition hover:bg-orange-100 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50/70 px-4 py-1.5 text-xs font-bold text-brand transition hover:bg-orange-100 disabled:opacity-60"
         >
           <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
           {tr('Dán mã', 'Paste code', '粘贴验证码')}
@@ -198,10 +198,10 @@ export default function AuthOtpStep({ email, onVerified, onBack, getCaptchaToken
         {left > 0 ? (
           <span>
             {tr('Gửi lại sau', 'Resend in', '重新发送倒计时')}{' '}
-            <b className="font-extrabold tabular-nums text-[#FF6B2C]">{mmss(left)}</b>
+            <b className="font-extrabold tabular-nums text-brand">{mmss(left)}</b>
           </span>
         ) : (
-          <button type="button" onClick={resend} disabled={resending} className="font-extrabold text-[#FF6B2C] hover:underline disabled:opacity-60">
+          <button type="button" onClick={resend} disabled={resending} className="font-extrabold text-brand hover:underline disabled:opacity-60">
             {resending ? tr('Đang gửi...', 'Sending...', '发送中...') : tr('Gửi lại', 'Resend', '重新发送')}
           </button>
         )}
@@ -211,14 +211,14 @@ export default function AuthOtpStep({ email, onVerified, onBack, getCaptchaToken
         type="button"
         onClick={() => verify(code)}
         disabled={code.length !== OTP_LENGTH || verifying || locked > 0}
-        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF9A5A] to-[#F2561D] px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-soft to-brand-deep px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {verifying && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         {tr('Xác thực', 'Verify', '验证')}
       </button>
 
       <p className="mt-4 text-center text-xs text-slate-500">
-        <button type="button" onClick={onBack} className="font-bold text-slate-600 hover:text-[#FF6B2C]">
+        <button type="button" onClick={onBack} className="font-bold text-slate-600 hover:text-brand">
           {tr('Quay lại đăng nhập', 'Back to sign in', '返回登录')}
         </button>
       </p>

@@ -42,7 +42,7 @@ function Inline({ text }) {
       return (
         <code
           key={i}
-          className="rounded bg-orange-50 px-1 py-0.5 font-mono text-[0.92em] font-semibold text-[#E2501A]"
+          className="rounded bg-orange-50 px-1 py-0.5 font-mono text-[0.92em] font-semibold text-brand-ember"
         >
           {part.slice(2, -2)}
         </code>
@@ -59,7 +59,7 @@ function ContactBlock({ ui, clubConfig }) {
     <div className="flex flex-wrap items-center gap-2 pt-1">
       <a
         href={`mailto:${email}`}
-        className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FF7B39] to-[#F2561D] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-95"
+        className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-brand-light to-brand-deep px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-95"
       >
         <Mail className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{ui.email}</span>
@@ -69,13 +69,13 @@ function ContactBlock({ ui, clubConfig }) {
           href={safeUrl(facebook)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-white px-4 py-2 text-xs font-bold text-[#F2561D] transition hover:bg-orange-50"
+          className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-white px-4 py-2 text-xs font-bold text-brand-deep transition hover:bg-orange-50"
         >
           <span>{ui.fanpage}</span>
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       )}
-      <span className="w-full select-all text-[11px] font-semibold text-slate-400 sm:w-auto">{email}</span>
+      <span className="w-full select-all text-[11px] font-semibold text-slate-500 sm:w-auto">{email}</span>
     </div>
   );
 }
@@ -99,7 +99,7 @@ function Block({ block, ui, clubConfig, onGoto }) {
     case 'note':
       return (
         <div className="flex items-start gap-2.5 rounded-2xl border border-orange-200 bg-orange-50/70 px-3.5 py-3 text-slate-700">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#FF6B2C]" aria-hidden="true" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
           <p className="font-medium">
             <Inline text={block.text} />
           </p>
@@ -110,7 +110,7 @@ function Block({ block, ui, clubConfig, onGoto }) {
         <ul className="space-y-2">
           {block.items.map((item, i) => (
             <li key={i} className="flex gap-2.5">
-              <span className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF6B2C]" aria-hidden="true" />
+              <span className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
               <span>
                 <Inline text={item} />
               </span>
@@ -124,7 +124,7 @@ function Block({ block, ui, clubConfig, onGoto }) {
           {block.items.map((item, i) => (
             <li key={i} className="flex gap-2.5">
               <span
-                className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#FF6B2C] text-[11px] font-extrabold text-white"
+                className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-[11px] font-extrabold text-white"
                 aria-hidden="true"
               >
                 {i + 1}
@@ -160,7 +160,7 @@ function Block({ block, ui, clubConfig, onGoto }) {
               <summary className="flex cursor-pointer list-none items-start justify-between gap-3 px-3.5 py-3 text-[13px] font-bold text-slate-800 marker:content-none [&::-webkit-details-marker]:hidden">
                 <span>{item.q}</span>
                 <ChevronDown
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#FF6B2C] transition-transform group-open:rotate-180"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-brand transition-transform group-open:rotate-180"
                   aria-hidden="true"
                 />
               </summary>
@@ -178,7 +178,7 @@ function Block({ block, ui, clubConfig, onGoto }) {
         <button
           type="button"
           onClick={() => onGoto(block.tab)}
-          className="inline-flex items-center gap-1 pt-1 text-xs font-bold text-[#F2561D] hover:underline"
+          className="inline-flex items-center gap-1 pt-1 text-xs font-bold text-brand-deep hover:underline"
         >
           <span>{block.text}</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -274,7 +274,7 @@ export default function PolicyDialog({
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
           <div className="flex items-start gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-50 text-[#FF6B2C]">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-50 text-brand">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
@@ -289,7 +289,7 @@ export default function PolicyDialog({
           <button
             type="button"
             onClick={() => onClose?.()}
-            className="rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
             aria-label={ui.close}
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -320,8 +320,8 @@ export default function PolicyDialog({
                 onClick={() => goto(id)}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   active
-                    ? 'bg-[#FF6B2C] text-white shadow-sm'
-                    : 'bg-white text-slate-600 hover:bg-orange-50 hover:text-[#FF6B2C]'
+                    ? 'bg-brand text-white shadow-sm'
+                    : 'bg-white text-slate-600 hover:bg-orange-50 hover:text-brand'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -343,7 +343,7 @@ export default function PolicyDialog({
           ))}
         </div>
 
-        <div className="shrink-0 border-t border-slate-100 bg-slate-50 px-5 py-2.5 text-[11px] leading-snug text-slate-400 sm:px-6">
+        <div className="shrink-0 border-t border-slate-100 bg-slate-50 px-5 py-2.5 text-[11px] leading-snug text-slate-500 sm:px-6">
           <span className="font-semibold text-slate-500">{ui.updated}</span>
           <span> · {ui.disclaimer}</span>
         </div>

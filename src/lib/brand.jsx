@@ -31,7 +31,7 @@ export default function BrandWordmark({ size = 'md', logo = true, onDark = false
   const inner = (
     <span className={`inline-flex items-center gap-1.5 font-extrabold leading-none tracking-tight ${s.text} ${className}`}>
       <span>
-        <span className="text-[#FF6B2C]">Ignisia</span>
+        <span className="text-brand">Ignisia</span>
         <span style={{ color: PTNK_BLUE }}>.ptnk</span>
       </span>
       {logo && (

@@ -67,7 +67,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
           <button
             type="button"
             onClick={() => onNavigatePage && onNavigatePage('campaigns', 'list')}
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-[#FF6B2C]"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-brand"
           >
             <span>{tr('Xem tất cả', 'View all', '查看全部')}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -101,7 +101,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
             <button
               type="button"
               onClick={goAll}
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-[#FF6B2C]"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-brand"
             >
               <span>{tr('Xem tất cả', 'View all', '查看全部')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -183,7 +183,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
                       className={`h-full rounded-full ${
                         isCampaignEnded(current)
                           ? 'bg-emerald-400'
-                          : 'bg-gradient-to-r from-amber-300 via-[#FF6B2C] to-rose-500'
+                          : 'bg-gradient-to-r from-glow-300 via-brand to-rose-500'
                       }`}
                       style={{ width: `${pctOf(current)}%` }}
                     />
@@ -203,7 +203,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
                       e.stopPropagation();
                       onOpenDonate && onOpenDonate(current);
                     }}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#FF6B2C] shadow-md transition hover:scale-105 active:scale-95"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-md transition hover:scale-105 active:scale-95"
                     aria-label={tr('Ủng hộ chiến dịch này', 'Donate to this campaign', '支持这个项目')}
                     title={tr('Ủng hộ chiến dịch này', 'Donate to this campaign', '支持这个项目')}
                   >
@@ -214,7 +214,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
             </div>
 
             <div className="px-1 pt-3.5">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#FF6B2C]">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-brand">
                 <span>{current.category}</span>
                 {current.code && (
                   <span className="rounded bg-orange-50 px-1.5 py-0.5 font-mono text-[10px]">#{current.code}</span>
@@ -223,7 +223,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
               <h3 className="mt-1 text-lg font-extrabold leading-snug text-slate-900 sm:text-xl">{current.title}</h3>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                 <span className="inline-flex flex-wrap items-center gap-x-1.5 font-medium">
-                  <Users className="h-3.5 w-3.5 text-[#FF6B2C]" aria-hidden="true" />
+                  <Users className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
                   {tr(
                     `${current.supporters || 0} lượt ủng hộ`,
                     `${current.supporters || 0} donations`,
@@ -237,7 +237,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
                 <span className="inline-flex items-center gap-1">
                   <HeartButton type="campaign" id={current.id} variant="chip" />
                   {current.location && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#FF6B2C]">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-brand">
                       <MapPin className="h-3 w-3" aria-hidden="true" />
                       {current.location}
                     </span>
@@ -256,7 +256,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
                     aria-selected={i === index}
                     aria-label={s.title}
                     onClick={() => setIndex(i)}
-                    className={`h-1.5 rounded-full transition-all ${i === index ? 'w-6 bg-[#FF6B2C]' : 'w-1.5 bg-slate-300'}`}
+                    className={`h-1.5 rounded-full transition-all ${i === index ? 'w-6 bg-brand' : 'w-1.5 bg-slate-300'}`}
                   />
                 ))}
               </div>
@@ -269,13 +269,13 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
         <section aria-label={tr('Ấn phẩm và workshop nổi bật', 'Featured merch and workshops', '精选周边与工作坊')}>
           <div className="flex items-end justify-between gap-3">
             <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
-              <ShoppingBag className="h-5 w-5 text-[#FF6B2C]" aria-hidden="true" />
+              <ShoppingBag className="h-5 w-5 text-brand" aria-hidden="true" />
               {tr('Ấn phẩm và workshop nổi bật', 'Featured merch and workshops', '精选周边与工作坊')}
             </h2>
             <button
               type="button"
               onClick={goAll}
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-[#FF6B2C]"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-brand"
             >
               <span>{tr('Xem tất cả', 'View all', '查看全部')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -303,19 +303,19 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
                     </div>
                     <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/30">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-amber-300 via-[#FF6B2C] to-rose-500"
+                        className="h-full rounded-full bg-gradient-to-r from-glow-300 via-brand to-rose-500"
                         style={{ width: `${pctOf(c)}%` }}
                       />
                     </div>
                   </div>
                 </div>
                 <div className="px-1 pt-3">
-                  <h3 className="line-clamp-2 text-base font-extrabold leading-snug text-slate-900 transition group-hover:text-[#FF6B2C]">
+                  <h3 className="line-clamp-2 text-base font-extrabold leading-snug text-slate-900 transition group-hover:text-brand">
                     {c.title}
                   </h3>
                   <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-slate-500">
                     <span className="inline-flex items-center gap-1 font-medium">
-                      <Users className="h-3.5 w-3.5 text-[#FF6B2C]" aria-hidden="true" />
+                      <Users className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
                       {tr(
                         `${c.supporters || 0} lượt ủng hộ`,
                         `${c.supporters || 0} donations`,

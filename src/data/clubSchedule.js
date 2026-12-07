@@ -35,9 +35,9 @@ export function getStatusBadge(status = 'upcoming') {
   }
   return {
     label: 'Sắp diễn ra',
-    badge: 'bg-orange-100 text-[#d94e14] border-orange-300',
-    pill: 'bg-orange-50 text-[#d94e14] border-orange-200 hover:bg-orange-100',
-    dot: 'bg-[#FF6B2C]',
+    badge: 'bg-orange-100 text-brand-burn border-orange-300',
+    pill: 'bg-orange-50 text-brand-burn border-orange-200 hover:bg-orange-100',
+    dot: 'bg-brand',
   };
 }
 

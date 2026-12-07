@@ -69,7 +69,7 @@ function SignInGate({ tr }) {
         <button
           type="button"
           onClick={() => requestLogin('login')}
-          className="mt-5 rounded-full bg-[#FF6B2C] px-6 py-2.5 text-xs font-extrabold text-white hover:bg-[#e85a1d]"
+          className="mt-5 rounded-full bg-brand px-6 py-2.5 text-xs font-extrabold text-white hover:bg-brand-hover"
         >
           {tr('Đăng nhập', 'Sign in', '登录')}
         </button>
@@ -200,7 +200,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
       <button
         type="button"
         onClick={onClubFollow}
-        className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${clubFollowing ? 'bg-slate-100 text-slate-600' : 'bg-orange-50 text-[#F2561D] hover:bg-orange-100'}`}
+        className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${clubFollowing ? 'bg-slate-100 text-slate-600' : 'bg-orange-50 text-brand-deep hover:bg-orange-100'}`}
       >
         {clubFollowing ? tr('Đang theo dõi', 'Following', '已关注') : tr('Theo dõi', 'Follow', '关注')}
       </button>
@@ -239,7 +239,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
                 <button
                   type="button"
                   onClick={() => onNavigatePage && onNavigatePage('profileedit')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFA24C] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#ff9433]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-sun px-4 py-2.5 text-xs font-extrabold text-white hover:bg-brand-sun-hover"
                 >
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                   {tr('Chỉnh sửa thông tin', 'Edit profile', '编辑资料')}
@@ -249,7 +249,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
                   type="button"
                   onClick={onFollow}
                   disabled={busy}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold ${following ? 'bg-slate-100 text-slate-700' : 'bg-[#FFA24C] text-white hover:bg-[#ff9433]'}`}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold ${following ? 'bg-slate-100 text-slate-700' : 'bg-brand-sun text-white hover:bg-brand-sun-hover'}`}
                 >
                   {following ? <Check className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />}
                   {following ? tr('Đang theo dõi', 'Following', '已关注') : tr('Theo dõi', 'Follow', '关注')}
@@ -260,7 +260,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
                 onClick={share}
                 title={tr('Sao chép link trang cá nhân', 'Copy profile link', '复制主页链接')}
                 aria-label={tr('Sao chép link trang cá nhân', 'Copy profile link', '复制主页链接')}
-                className="rounded-xl bg-emerald-50 p-2.5 text-emerald-600 hover:bg-emerald-100"
+                className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700 hover:bg-emerald-100"
               >
                 {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
               </button>
@@ -270,7 +270,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
           {links.length > 0 && (
             <div className="mt-3 flex gap-2">
               {links.map(([u, Icon, name]) => (
-                <a key={name} href={safeHttpUrl(u)} target="_blank" rel="noopener noreferrer" aria-label={name} className="rounded-full border border-slate-200 p-2 text-slate-600 hover:border-[#FF6B2C] hover:text-[#FF6B2C]">
+                <a key={name} href={safeHttpUrl(u)} target="_blank" rel="noopener noreferrer" aria-label={name} className="rounded-full border border-slate-200 p-2 text-slate-600 hover:border-brand hover:text-brand">
                   <Icon className="h-4 w-4" />
                 </a>
               ))}
@@ -285,7 +285,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`shrink-0 border-b-2 px-3.5 py-3.5 text-sm font-bold transition ${tab === id ? 'border-[#FFA24C] text-[#F2561D]' : 'border-transparent text-slate-600 hover:text-[#F2561D]'}`}
+              className={`shrink-0 border-b-2 px-3.5 py-3.5 text-sm font-bold transition ${tab === id ? 'border-brand-sun text-brand-deep' : 'border-transparent text-slate-600 hover:text-brand-deep'}`}
             >
               {label}
             </button>
@@ -297,7 +297,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
         <div className="min-h-[14rem] rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
           {tab === 'activity' && (
             activity === null ? (
-              <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+              <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
             ) : activity.length === 0 ? (
               <p className="text-sm text-slate-500">{tr('Chưa có hoạt động nào.', 'No activity yet.', '暂无动态。')}</p>
             ) : (
@@ -324,7 +324,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
                 const Icon = b.icon;
                 return (
                   <li key={i} className={`flex items-center gap-3 rounded-2xl border p-3.5 ${b.on ? 'border-orange-200 bg-orange-50/60' : 'border-slate-200 bg-slate-50 opacity-60'}`}>
-                    <span className={`rounded-xl p-2 ${b.on ? 'bg-[#FF6B2C] text-white' : 'bg-slate-200 text-slate-500'}`}>
+                    <span className={`rounded-xl p-2 ${b.on ? 'bg-brand text-white' : 'bg-slate-200 text-slate-500'}`}>
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <span className="text-sm font-bold text-slate-800">{b.label}</span>
@@ -343,7 +343,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
                   {campaigns
                     .filter((c) => donations.campaignIds.has(c.id))
                     .map((c) => (
-                      <button key={c.id} type="button" onClick={() => goToPath(`/chien-dich/${slugOf(c)}`)} className="flex items-center gap-3 rounded-2xl border border-slate-200 p-2.5 text-left hover:border-[#FF6B2C]">
+                      <button key={c.id} type="button" onClick={() => goToPath(`/chien-dich/${slugOf(c)}`)} className="flex items-center gap-3 rounded-2xl border border-slate-200 p-2.5 text-left hover:border-brand">
                         <img src={optimizeCloudinaryUrl(c.image, 'f_auto,q_auto,w_160')} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
                         <span className="line-clamp-2 text-sm font-bold text-slate-800">{c.title}</span>
                       </button>
@@ -361,7 +361,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
                 <p className="text-sm text-slate-700">
                   {tr(`${donations.list.length} lượt ủng hộ, tổng ${formatVnd(donations.total)}.`, `${donations.list.length} donations, ${formatVnd(donations.total)} in total.`, `共 ${donations.list.length} 次捐赠，合计 ${formatVnd(donations.total)}。`)}
                 </p>
-                <button type="button" onClick={() => onNavigatePage && onNavigatePage('mysupport')} className="mt-3 rounded-full bg-[#FF6B2C] px-5 py-2 text-xs font-bold text-white hover:bg-[#e85a1d]">
+                <button type="button" onClick={() => onNavigatePage && onNavigatePage('mysupport')} className="mt-3 rounded-full bg-brand px-5 py-2 text-xs font-bold text-white hover:bg-brand-hover">
                   {tr('Xem chi tiết Ủng hộ của tôi', 'See My donations', '查看“我的捐赠”')}
                 </button>
               </div>
@@ -376,10 +376,10 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
             ) : (
               <div className="text-sm text-slate-500">
                 <p className="flex items-center gap-2">
-                  <PartyPopper className="h-4 w-4 text-[#FF6B2C]" aria-hidden="true" />
+                  <PartyPopper className="h-4 w-4 text-brand" aria-hidden="true" />
                   {tr('Lịch sử thiện nguyện được giữ riêng tư.', 'Volunteer history is private.', '志愿历史为私密。')}
                 </p>
-                <button type="button" onClick={() => onNavigatePage && onNavigatePage('campaigns', 'schedule')} className="mt-3 text-xs font-bold text-[#F2561D] hover:underline">
+                <button type="button" onClick={() => onNavigatePage && onNavigatePage('campaigns', 'schedule')} className="mt-3 text-xs font-bold text-brand-deep hover:underline">
                   {tr('Xem lịch hoạt động của câu lạc bộ', 'See the club schedule', '查看社团活动日程')}
                 </button>
               </div>
@@ -390,7 +390,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
         {isOwn && (
           <aside className="space-y-5">
             <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs">
-              <div className="rounded-2xl bg-gradient-to-br from-[#FFA24C] to-[#FF7B39] p-5 text-white">
+              <div className="rounded-2xl bg-gradient-to-br from-brand-sun to-brand-light p-5 text-white">
                 <p className="text-xs font-semibold">{tr('Đã ủng hộ và đồng hành', 'Donated and walked with us', '已捐赠并同行')}</p>
                 <p className="mt-1 text-2xl font-extrabold tabular-nums">{formatVnd(donations.total)}</p>
               </div>
@@ -419,7 +419,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
                 {followTab === 'club' ? (
                   clubRow
                 ) : people.length === 0 ? (
-                  <p className="py-4 text-center text-xs text-slate-400">{tr('Không có nội dung hiển thị', 'Nothing to show', '暂无内容')}</p>
+                  <p className="py-4 text-center text-xs text-slate-500">{tr('Không có nội dung hiển thị', 'Nothing to show', '暂无内容')}</p>
                 ) : (
                   people.map((p) => (
                     <button key={p.target_id} type="button" onClick={() => p.username && goToProfile(p.username)} className="flex w-full items-center gap-2.5 py-2 text-left">
@@ -487,7 +487,7 @@ export default function ProfilePage({
     if (other.loading || (!other.data && !other.error)) {
       return (
         <div className="flex justify-center py-20">
-          <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+          <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
         </div>
       );
     }
@@ -512,7 +512,7 @@ export default function ProfilePage({
   if (mine.loading && !mine.profile) {
     return (
       <div className="flex justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
       </div>
     );
   }

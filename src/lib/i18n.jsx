@@ -750,6 +750,9 @@ const AUTO_PHRASES = {
   'Chỉnh sửa': { en: 'Edit', zh: '编辑' },
   'Xóa': { en: 'Delete', zh: '删除' },
   'Thêm': { en: 'Add', zh: '添加' },
+  'Xem ảnh': { en: 'View photo', zh: '查看照片' },
+  'Xem video': { en: 'Watch video', zh: '观看视频' },
+  'Chào mừng': { en: 'Welcome', zh: '欢迎' },
   'Thành tích & Đóng góp': { en: 'Achievements & Contributions', zh: '成就与贡献' },
   'Thành tích / Dấu ấn nổi bật': {
     en: 'Notable Achievements & Highlights',

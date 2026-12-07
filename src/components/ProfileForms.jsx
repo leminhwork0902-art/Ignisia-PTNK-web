@@ -12,9 +12,9 @@ import { safeHttpUrl } from '../lib/socialUtil';
 import { formatVnd, useTr } from '../lib/tr';
 
 const INPUT =
-  'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-[#FF6B2C] focus:ring-2 focus:ring-orange-100';
+  'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-brand focus:ring-2 focus:ring-orange-100';
 const BTN =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF9A5A] to-[#F2561D] px-10 py-3 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-soft to-brand-deep px-10 py-3 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60';
 
 function Field({ label, required, children }) {
   return (
@@ -121,7 +121,7 @@ export function ProfileEditForm({ currentUser, profile, onSaved }) {
       <div className="flex justify-center">
         <label className="group relative cursor-pointer">
           <Avatar src={form.avatar_url} name={form.display_name} size={132} className="ring-4 ring-orange-100" />
-          <span className="absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-700 shadow-md transition group-hover:text-[#FF6B2C]">
+          <span className="absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-700 shadow-md transition group-hover:text-brand">
             {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" aria-hidden="true" />}
           </span>
           <input
@@ -230,7 +230,7 @@ function SettingRow({ title, value, actionLabel, onAction, open, children }) {
         {title} {value && <span className="ml-1 font-normal text-slate-500 break-all">{value}</span>}
       </p>
       {actionLabel && (
-        <button type="button" onClick={onAction} className="mt-1 text-xs font-semibold text-[#F2561D] hover:underline">
+        <button type="button" onClick={onAction} className="mt-1 text-xs font-semibold text-brand-deep hover:underline">
           {actionLabel}
         </button>
       )}
@@ -377,7 +377,7 @@ export function AccountSettings({ currentUser, profile, onProfileChange }) {
           <p className="text-sm font-semibold text-slate-800">{tr('Phương thức đăng nhập', 'Sign-in method', '登录方式')}</p>
           <div className="mt-2 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
             <span>Email</span>
-            <span aria-hidden="true" className="relative inline-block h-5 w-9 rounded-full bg-[#F2561D]">
+            <span aria-hidden="true" className="relative inline-block h-5 w-9 rounded-full bg-brand-deep">
               <span className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full bg-white" />
             </span>
           </div>
@@ -469,17 +469,17 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
       <h2 className="text-xl font-extrabold text-slate-900">{tr('Ủng hộ của tôi', 'My donations', '我的捐赠')}</h2>
 
-      <div className="rounded-3xl bg-gradient-to-br from-[#FFE3CF] to-[#FFD2B3] p-5">
+      <div className="rounded-3xl bg-gradient-to-br from-brand-peach to-brand-apricot p-5">
         <p className="text-sm font-extrabold text-slate-900">{tr('Đã ủng hộ và đồng hành', 'Donated and walked with us', '已捐赠并同行')}</p>
-        <p className="mt-1 text-3xl font-extrabold tabular-nums text-[#F2561D]">{formatVnd(total)}</p>
+        <p className="mt-1 text-3xl font-extrabold tabular-nums text-brand-deep">{formatVnd(total)}</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-white/70 p-4">
-            <HandHeart className="h-5 w-5 text-[#FF6B2C]" aria-hidden="true" />
+            <HandHeart className="h-5 w-5 text-brand" aria-hidden="true" />
             <p className="mt-2 text-xl font-extrabold tabular-nums text-slate-900">{list.length}</p>
             <p className="text-xs text-slate-600">{tr('Lượt ủng hộ', 'Donations', '捐赠次数')}</p>
           </div>
           <div className="rounded-2xl bg-white/70 p-4">
-            <PartyPopper className="h-5 w-5 text-[#FF6B2C]" aria-hidden="true" />
+            <PartyPopper className="h-5 w-5 text-brand" aria-hidden="true" />
             <p className="mt-2 text-xl font-extrabold tabular-nums text-slate-900">{campaignCount}</p>
             <p className="text-xs text-slate-600">{tr('Chiến dịch', 'Campaigns', '项目')}</p>
           </div>
@@ -492,7 +492,7 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
           <code className="rounded-xl bg-slate-100 px-4 py-2 font-mono text-lg font-bold tracking-wider text-slate-900" translate="no">
             {code || '...'}
           </code>
-          <button type="button" onClick={copy} disabled={!code} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C] disabled:opacity-50">
+          <button type="button" onClick={copy} disabled={!code} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:border-brand hover:text-brand disabled:opacity-50">
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? tr('Đã sao chép', 'Copied', '已复制') : tr('Sao chép', 'Copy', '复制')}
           </button>
@@ -504,7 +504,7 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
             '请在转账备注中写上此码（例如：IGNISIA UNG HO + 捐赠码），捐赠就会自动显示在这里。您也可以在个人资料中填写“转账时显示的姓名”。'
           )}
         </p>
-        <button type="button" onClick={() => onNavigatePage && onNavigatePage('profileedit')} className="mt-2 text-xs font-bold text-[#F2561D] hover:underline">
+        <button type="button" onClick={() => onNavigatePage && onNavigatePage('profileedit')} className="mt-2 text-xs font-bold text-brand-deep hover:underline">
           {tr('Chỉnh sửa thông tin cá nhân', 'Edit profile', '编辑个人信息')}
         </button>
       </div>
@@ -518,14 +518,14 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
               setPage(1);
             }}
             aria-label={tr('Trạng thái', 'Status', '状态')}
-            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-[#FF6B2C]"
+            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-brand"
           >
             <option value="all">{tr('Trạng thái: tất cả', 'Status: all', '状态：全部')}</option>
             <option value="active">{tr('Đang diễn ra', 'Ongoing', '进行中')}</option>
             <option value="ended">{tr('Đã kết thúc', 'Ended', '已结束')}</option>
           </select>
           <div className="relative min-w-[160px] flex-1">
-            <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FF6B2C]" aria-hidden="true" />
+            <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand" aria-hidden="true" />
             <input
               value={q}
               onChange={(e) => {
@@ -534,7 +534,7 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
               }}
               placeholder={tr('Tìm kiếm', 'Search', '搜索')}
               aria-label={tr('Tìm kiếm', 'Search', '搜索')}
-              className="w-full rounded-full border border-slate-200 bg-white py-2 pl-4 pr-10 text-xs text-slate-800 outline-none focus:border-[#FF6B2C]"
+              className="w-full rounded-full border border-slate-200 bg-white py-2 pl-4 pr-10 text-xs text-slate-800 outline-none focus:border-brand"
             />
           </div>
         </div>
@@ -550,7 +550,7 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
               <button
                 type="button"
                 onClick={() => onOpenDonate && onOpenDonate(null)}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#FF6B2C] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#e85a1d]"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-hover"
               >
                 <HandHeart className="h-4 w-4" aria-hidden="true" />
                 {tr('Ủng hộ ngay', 'Donate now', '立即捐赠')}
@@ -574,7 +574,7 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
                     <td className="px-2 py-3 font-bold text-slate-900">{r.campaign?.title || generalName}</td>
                     <td className="px-2 py-3 tabular-nums">
                       {r.count}
-                      <span className="ml-1.5 text-xs font-semibold text-emerald-600">+{formatVnd(r.sum)}</span>
+                      <span className="ml-1.5 text-xs font-semibold text-emerald-700">+{formatVnd(r.sum)}</span>
                     </td>
                     <td className="px-2 py-3 tabular-nums text-slate-600">{r.campaign?.goal ? formatVnd(r.campaign.goal) : '—'}</td>
                     <td className="px-2 py-3 tabular-nums text-slate-600">{r.campaign ? formatVnd(r.campaign.raised || 0) : '—'}</td>
@@ -588,10 +588,10 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
         {filtered.length > PAGE_SIZE && (
           <div className="mt-3 flex items-center justify-end gap-3 text-xs text-slate-500">
             <span className="tabular-nums">{curPage}/{pages}</span>
-            <button type="button" disabled={curPage <= 1} onClick={() => setPage(curPage - 1)} className="font-semibold hover:text-[#FF6B2C] disabled:opacity-40">
+            <button type="button" disabled={curPage <= 1} onClick={() => setPage(curPage - 1)} className="font-semibold hover:text-brand disabled:opacity-40">
               {tr('Trang trước', 'Previous', '上一页')}
             </button>
-            <button type="button" disabled={curPage >= pages} onClick={() => setPage(curPage + 1)} className="font-semibold hover:text-[#FF6B2C] disabled:opacity-40">
+            <button type="button" disabled={curPage >= pages} onClick={() => setPage(curPage + 1)} className="font-semibold hover:text-brand disabled:opacity-40">
               {tr('Trang sau', 'Next', '下一页')}
             </button>
           </div>

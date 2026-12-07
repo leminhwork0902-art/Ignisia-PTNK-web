@@ -94,22 +94,22 @@ export default function SearchPalette({ open, onClose, index, onSelect, onSearch
         onKeyDown={onKeyDown}
       >
         <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3.5">
-          <Search className="h-5 w-5 shrink-0 text-[#FF6B2C]" aria-hidden="true" />
+          <Search className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={tr('Tìm chiến dịch, lịch, nhân sự, trang…', 'Search campaigns, schedule, people, pages…', '搜索项目、日程、成员、页面…')}
-            className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+            className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-500"
             aria-label={tr('Từ khóa tìm kiếm', 'Search keyword', '搜索关键词')}
           />
-          <button type="button" onClick={onClose} aria-label={tr('Đóng', 'Close', '关闭')} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <button type="button" onClick={onClose} aria-label={tr('Đóng', 'Close', '关闭')} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700">
             <X className="h-4 w-4" />
           </button>
         </div>
         <div ref={listRef} className="max-h-[52vh] overflow-y-auto p-2" role="listbox">
           {!query.trim() ? (
-            <p className="px-4 py-8 text-center text-xs text-slate-400">
+            <p className="px-4 py-8 text-center text-xs text-slate-500">
               {tr('Gõ để tìm. Không cần gõ dấu tiếng Việt cũng được.', 'Start typing to search. Vietnamese accents are optional.', '开始输入即可搜索，越南语声调符号可省略。')}
             </p>
           ) : (
@@ -127,7 +127,7 @@ export default function SearchPalette({ open, onClose, index, onSelect, onSearch
                   onClick={() => choose(row)}
                   className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition ${active ? 'bg-orange-50' : 'hover:bg-slate-50'}`}
                 >
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-[#FF6B2C] text-white' : 'bg-orange-100/80 text-[#FF6B2C]'}`}>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-brand text-white' : 'bg-orange-100/80 text-brand'}`}>
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -135,18 +135,18 @@ export default function SearchPalette({ open, onClose, index, onSelect, onSearch
                     {row.subtitle && <span className="block truncate text-[11px] text-slate-500">{row.subtitle}</span>}
                   </span>
                   <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">{typeLabel[row.type]}</span>
-                  {active && <CornerDownLeft className="hidden h-3.5 w-3.5 shrink-0 text-slate-400 sm:block" aria-hidden="true" />}
+                  {active && <CornerDownLeft className="hidden h-3.5 w-3.5 shrink-0 text-slate-500 sm:block" aria-hidden="true" />}
                 </button>
               );
             })
           )}
           {query.trim() && results.length === 0 && (
-            <p className="px-4 pb-3 pt-1 text-center text-xs text-slate-400">
+            <p className="px-4 pb-3 pt-1 text-center text-xs text-slate-500">
               {tr('Chưa thấy kết quả khớp trong website.', 'No match found on the site.', '网站内没有匹配结果。')}
             </p>
           )}
         </div>
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-2 text-[10px] font-semibold text-slate-400">
+        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-2 text-[10px] font-semibold text-slate-500">
           <span>{tr('↑ ↓ chọn • Enter mở • Esc đóng', '↑ ↓ move • Enter open • Esc close', '↑ ↓ 选择 • Enter 打开 • Esc 关闭')}</span>
           <span>Ctrl K</span>
         </div>

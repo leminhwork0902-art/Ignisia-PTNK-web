@@ -299,7 +299,7 @@ export default function IgnisiaChatbot({
     <div className="fixed bottom-5 right-5 z-40">
       {isOpen ? (
         <div className="flex h-[500px] w-[350px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
-          <div className="flex items-center justify-between bg-[#FF6B2C] px-4 py-3.5 text-white">
+          <div className="flex items-center justify-between bg-brand px-4 py-3.5 text-white">
             <div className="flex items-center gap-2.5">
               <img
                 src={clubConfig.logo}
@@ -337,7 +337,7 @@ export default function IgnisiaChatbot({
                 <div
                   className={`max-w-[82%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-2xs ${
                     msg.role === 'user'
-                      ? 'rounded-br-sm bg-[#FF6B2C] font-medium text-white'
+                      ? 'rounded-br-sm bg-brand font-medium text-white'
                       : 'rounded-bl-sm border border-slate-200/80 bg-white text-slate-700'
                   }`}
                 >
@@ -347,7 +347,7 @@ export default function IgnisiaChatbot({
             ))}
             {loading && (
               <div className="flex justify-start">
-                <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-400">
+                <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-500">
                   Bé Lửa đang gõ... 🔥
                 </div>
               </div>
@@ -361,7 +361,7 @@ export default function IgnisiaChatbot({
                 key={q}
                 type="button"
                 onClick={() => sendMessage(q)}
-                className="shrink-0 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-[#FF6B2C] hover:bg-orange-100"
+                className="shrink-0 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-brand hover:bg-orange-100"
               >
                 {q}
               </button>
@@ -381,12 +381,12 @@ export default function IgnisiaChatbot({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Hỏi Bé Lửa về IGNISIA PTNK..."
-              className="flex-1 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs outline-none focus:border-[#FF6B2C] focus:bg-white"
+              className="flex-1 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs outline-none focus:border-brand focus:bg-white"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FF6B2C] text-white transition hover:bg-[#e85a1d] disabled:opacity-50"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand-hover disabled:opacity-50"
               aria-label="Gửi tin nhắn"
             >
               <Send className="h-4 w-4" />
@@ -396,7 +396,7 @@ export default function IgnisiaChatbot({
       ) : (
         <button
           onClick={() => onToggle(true)}
-          className="group flex items-center gap-2 rounded-full bg-[#FF6B2C] px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-300/60 transition hover:bg-[#e85a1d] hover:scale-105"
+          className="group flex items-center gap-2 rounded-full bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-300/60 transition hover:bg-brand-hover hover:scale-105"
         >
           <Flame className="h-5 w-5 fill-amber-200 text-amber-200 transition group-hover:rotate-12" />
           <span>Hỏi Bé Lửa AI</span>

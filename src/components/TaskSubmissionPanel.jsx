@@ -77,7 +77,7 @@ function ReviewForm({ sub, task, tr, onDone, onCancel }) {
         value={note}
         onChange={(e) => setNote(e.target.value)}
         placeholder={tr('Nhận xét cho người nộp (tùy chọn)', 'Feedback for the author (optional)', '给提交者的反馈（可选）')}
-        className="w-full resize-none rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
+        className="w-full resize-none rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-brand"
       />
       {decision === 'approved' && (
         <label className="flex items-center gap-2 text-[11px] font-bold text-slate-700">
@@ -88,7 +88,7 @@ function ReviewForm({ sub, task, tr, onDone, onCancel }) {
             max={50}
             value={points}
             onChange={(e) => setPoints(Math.max(0, Math.min(50, Number(e.target.value) || 0)))}
-            className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-xs outline-none focus:border-[#FF6B2C]"
+            className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-xs outline-none focus:border-brand"
           />
         </label>
       )}
@@ -97,7 +97,7 @@ function ReviewForm({ sub, task, tr, onDone, onCancel }) {
         <button type="button" onClick={onCancel} className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600">
           {tr('Hủy', 'Cancel', '取消')}
         </button>
-        <button type="submit" disabled={busy} className="inline-flex items-center gap-1 rounded-lg bg-[#FF6B2C] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#e85a1d] disabled:opacity-60">
+        <button type="submit" disabled={busy} className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1 text-[11px] font-extrabold text-white hover:bg-brand-hover disabled:opacity-60">
           {busy && <Loader2 className="h-3 w-3 animate-spin" />}
           {tr('Gửi kết quả', 'Send result', '提交结果')}
         </button>
@@ -164,7 +164,7 @@ export default function TaskSubmissionPanel({ task, canSubmit, canReview, onChan
         className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left font-extrabold text-slate-800"
       >
         <span className="inline-flex items-center gap-1.5">
-          <Send className="h-3.5 w-3.5 text-[#FF6B2C]" aria-hidden="true" />
+          <Send className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
           {tr('Bài nộp & duyệt', 'Submissions & review', '提交与审核')}
           {subs && subs.length > 0 ? ` (${subs.length})` : ''}
         </span>
@@ -173,7 +173,7 @@ export default function TaskSubmissionPanel({ task, canSubmit, canReview, onChan
 
       {open && (
         <div className="space-y-2 border-t border-slate-200 px-3 py-2.5">
-          {subs === null && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
+          {subs === null && <Loader2 className="h-4 w-4 animate-spin text-slate-500" />}
           {subs && subs.length === 0 && !error && (
             <p className="text-[11px] text-slate-500">{tr('Chưa có bài nộp nào.', 'No submissions yet.', '暂无提交。')}</p>
           )}
@@ -189,10 +189,10 @@ export default function TaskSubmissionPanel({ task, canSubmit, canReview, onChan
                     </span>
                     <StatusChip sub={s} tr={tr} />
                   </div>
-                  <p className="text-[10px] text-slate-400">{stamp(s.createdAt)}</p>
+                  <p className="text-[10px] text-slate-500">{stamp(s.createdAt)}</p>
                   {s.note && <p className="mt-1 rounded-lg bg-slate-50 px-2 py-1 text-[11px] text-slate-700">“{s.note}”</p>}
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]">
+                    <a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:border-brand hover:text-brand">
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
                       {tr('Mở link', 'Open link', '打开链接')}
                     </a>
@@ -207,7 +207,7 @@ export default function TaskSubmissionPanel({ task, canSubmit, canReview, onChan
                         disabled={blockedSelf}
                         title={blockedSelf ? tr('Bạn không thể tự duyệt bài của mình.', 'You cannot review your own work.', '不能审核自己的提交。') : ''}
                         onClick={() => setReviewing(s.id)}
-                        className="rounded-lg bg-[#FF6B2C] px-2.5 py-0.5 text-[11px] font-extrabold text-white hover:bg-[#e85a1d] disabled:cursor-not-allowed disabled:bg-slate-300"
+                        className="rounded-lg bg-brand px-2.5 py-0.5 text-[11px] font-extrabold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-slate-300"
                       >
                         {tr('Duyệt bài', 'Review', '审核')}
                       </button>
@@ -239,7 +239,7 @@ export default function TaskSubmissionPanel({ task, canSubmit, canReview, onChan
 
           {canSendNew && (
             <form onSubmit={submit} className="space-y-1.5 rounded-xl border border-orange-200 bg-orange-50/60 p-2.5" data-testid="submit-form">
-              <p className="font-extrabold text-[#C2410C]">
+              <p className="font-extrabold text-orange-700">
                 {latest && latest.status === 'changes_requested'
                   ? tr('Nộp lại bản đã sửa', 'Submit the revised version', '提交修改后的版本')
                   : tr('Nộp link sản phẩm', 'Submit your work link', '提交作品链接')}
@@ -250,7 +250,7 @@ export default function TaskSubmissionPanel({ task, canSubmit, canReview, onChan
                 value={form.url}
                 onChange={(e) => setForm({ ...form, url: e.target.value })}
                 placeholder={tr('Dán link Drive / Docs / Canva / Figma...', 'Paste a Drive / Docs / Canva / Figma link...', '粘贴 Drive / Docs / Canva / Figma 链接...')}
-                className="w-full rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
+                className="w-full rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-brand"
               />
               <input
                 type="text"
@@ -258,10 +258,10 @@ export default function TaskSubmissionPanel({ task, canSubmit, canReview, onChan
                 value={form.note}
                 onChange={(e) => setForm({ ...form, note: e.target.value })}
                 placeholder={tr('Ghi chú cho người duyệt (tùy chọn)', 'Note for the reviewer (optional)', '给审核人的备注（可选）')}
-                className="w-full rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#FF6B2C]"
+                className="w-full rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-brand"
               />
               <div className="flex justify-end">
-                <button type="submit" disabled={busy} className="inline-flex items-center gap-1 rounded-lg bg-[#FF6B2C] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#e85a1d] disabled:opacity-60">
+                <button type="submit" disabled={busy} className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1 text-[11px] font-extrabold text-white hover:bg-brand-hover disabled:opacity-60">
                   {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
                   {tr('Gửi nộp bài', 'Submit', '提交')}
                 </button>
@@ -306,7 +306,7 @@ export function PendingReviewQueue({ tasks, onFocusTask, reloadKey }) {
                 <span className="text-slate-500"> • {s.authorName} • {tr('lần', 'v', '第')} {s.version}</span>
               </span>
               {t && (
-                <button type="button" onClick={() => onFocusTask(t)} className="shrink-0 rounded-full bg-[#FF6B2C] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#e85a1d]">
+                <button type="button" onClick={() => onFocusTask(t)} className="shrink-0 rounded-full bg-brand px-3 py-1 text-[11px] font-extrabold text-white hover:bg-brand-hover">
                   {tr('Đi tới việc này', 'Go to this task', '前往该任务')}
                 </button>
               )}

@@ -67,6 +67,7 @@ function Lightbox({ images, start, onClose }) {
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4"
       onClick={onClose}
       role="dialog"
+      aria-label="Xem ảnh"
       aria-modal="true"
     >
       <button
@@ -124,6 +125,7 @@ function ImageGrid({ images, onOpen }) {
     <button
       key={`${src}-${idx}`}
       type="button"
+      aria-label="Xem ảnh"
       onClick={() => onOpen(idx)}
       className={`relative block overflow-hidden bg-slate-100 ${cls}`}
     >
@@ -138,7 +140,7 @@ function ImageGrid({ images, onOpen }) {
   );
   if (n === 1) {
     return (
-      <button type="button" onClick={() => onOpen(0)} className="block w-full overflow-hidden bg-slate-100">
+      <button type="button" aria-label="Xem ảnh" onClick={() => onOpen(0)} className="block w-full overflow-hidden bg-slate-100">
         <img
           src={optimizeCloudinaryUrl(list[0], 'f_auto,q_auto,w_1000')}
           alt=""
@@ -211,7 +213,7 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
     <article
       id={`bai-${post.key}`}
       className={`flex flex-col overflow-hidden rounded-3xl border bg-white shadow-xs transition ${
-        highlight ? 'border-[#FF6B2C] ring-2 ring-[#FF6B2C]/40' : 'border-slate-200/80'
+        highlight ? 'border-brand ring-2 ring-brand/40' : 'border-slate-200/80'
       }`}
     >
       {status !== 'published' && (
@@ -263,7 +265,7 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
             <p className="truncate text-sm font-extrabold text-slate-900">{post.author || clubConfig.name}</p>
             <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
               {isNative ? (
-                <Flame className="h-3 w-3 fill-[#FF6B2C] text-[#FF6B2C]" aria-hidden="true" />
+                <Flame className="h-3 w-3 fill-brand text-brand" aria-hidden="true" />
               ) : post.platform === 'tiktok' ? (
                 <TikTokIcon className="h-3 w-3" />
               ) : (
@@ -289,7 +291,7 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
             <button
               type="button"
               onClick={() => onDelete(post)}
-              className="rounded-full bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+              className="rounded-full bg-red-50 p-1.5 text-red-700 hover:bg-red-100"
               title={tr('Rút bài đang chờ duyệt', 'Withdraw this pending post', '撤回待审核的帖子')}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -308,7 +310,7 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
               <button
                 type="button"
                 onClick={() => onDelete(post)}
-                className="rounded-full bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+                className="rounded-full bg-red-50 p-1.5 text-red-700 hover:bg-red-100"
                 title={tr('Xóa bài', 'Delete', '删除')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -345,7 +347,7 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
-              className="mt-1 text-xs font-bold text-slate-500 hover:text-[#FF6B2C]"
+              className="mt-1 text-xs font-bold text-slate-500 hover:text-brand"
             >
               {expanded ? tr('Thu gọn', 'See less', '收起') : tr('Xem thêm', 'See more', '展开')}
             </button>
@@ -358,6 +360,7 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
           href={url || '#'}
           target="_blank"
           rel="noopener noreferrer"
+          aria-label="Xem video"
           className={`relative block overflow-hidden bg-black ${post.platform === 'tiktok' ? 'mx-auto aspect-[9/14] w-full max-w-sm' : 'aspect-video w-full'}`}
         >
           <img
@@ -368,8 +371,8 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
             className="h-full w-full object-cover opacity-90"
           />
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-[#FF6B2C] shadow-lg">
-              <Play className="ml-0.5 h-6 w-6 fill-[#FF6B2C]" />
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-brand shadow-lg">
+              <Play className="ml-0.5 h-6 w-6 fill-brand" />
             </span>
           </span>
         </a>
@@ -403,7 +406,7 @@ function PostCard({ post, clubConfig, isAdmin, canDeleteOwn = false, onEdit, onD
             onClick={() => setShowComments((v) => !v)}
             aria-expanded={showComments}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-bold transition ${
-              showComments ? 'bg-orange-50 text-[#FF6B2C]' : 'text-slate-600 hover:bg-slate-50 hover:text-[#FF6B2C]'
+              showComments ? 'bg-orange-50 text-brand' : 'text-slate-600 hover:bg-slate-50 hover:text-brand'
             }`}
           >
             <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -657,8 +660,8 @@ export default function SocialFeedV2({
       onClick={() => onChangeTab && onChangeTab(id)}
       className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-bold transition ${
         activeTab === id
-          ? 'bg-[#FF6B2C] text-white shadow-xs'
-          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-200 hover:text-[#FF6B2C]'
+          ? 'bg-brand text-white shadow-xs'
+          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-200 hover:text-brand'
       }`}
     >
       {icon}
@@ -675,8 +678,8 @@ export default function SocialFeedV2({
     <section id="mang-xa-hoi" className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
       <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:p-7">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-[#FF6B2C]">
-            <Flame className="h-3.5 w-3.5 fill-[#FF6B2C]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-brand">
+            <Flame className="h-3.5 w-3.5 fill-brand" />
             <span>{tr('Lưu trữ truyền thông chính thức', 'Official media archive', '官方媒体存档')}</span>
           </div>
           <h2 className="mt-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
@@ -705,7 +708,7 @@ export default function SocialFeedV2({
                   setComposeTick((t) => t + 1);
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#FF6B2C] bg-white px-4 py-2.5 text-xs font-bold text-[#FF6B2C] transition hover:bg-orange-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-brand bg-white px-4 py-2.5 text-xs font-bold text-brand transition hover:bg-orange-50"
             >
               <Pencil className="h-3.5 w-3.5" />
               <span>
@@ -828,7 +831,7 @@ export default function SocialFeedV2({
           <button
             type="button"
             onClick={() => setVisible((v) => ({ ...v, [activeTab]: (v[activeTab] || 6) + step }))}
-            className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-6 py-3 text-xs font-extrabold text-[#FF6B2C] shadow-xs transition hover:bg-orange-50"
+            className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-6 py-3 text-xs font-extrabold text-brand shadow-xs transition hover:bg-orange-50"
           >
             <span>
               {tr(`Xem thêm (còn ${list.length - shown.length} bài)`, `Show more (${list.length - shown.length} left)`, `查看更多（还有 ${list.length - shown.length} 篇）`)}

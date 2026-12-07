@@ -120,7 +120,7 @@ export default function ProposalsInbox({ tier, items = [], onClose, onRefresh, o
       <div role="dialog" aria-modal="true" aria-label={tr('Hộp thư đề xuất', 'Proposals inbox', '提案收件箱')} className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl">
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-50 text-[#FF6B2C]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-50 text-brand">
               <Inbox className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
@@ -132,7 +132,7 @@ export default function ProposalsInbox({ tier, items = [], onClose, onRefresh, o
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label={tr('Đóng', 'Close', '关闭')} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <button type="button" onClick={onClose} aria-label={tr('Đóng', 'Close', '关闭')} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -142,14 +142,14 @@ export default function ProposalsInbox({ tier, items = [], onClose, onRefresh, o
               key={id}
               type="button"
               onClick={() => setFilter(id)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${filter === id ? 'bg-[#FF6B2C] text-white' : 'bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-[#FF6B2C]'}`}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${filter === id ? 'bg-brand text-white' : 'bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-brand'}`}
             >
               {label} ({id === 'all' ? mine.length : mine.filter((p) => p.status === id).length})
             </button>
           ))}
         </div>
         <ul className="flex-1 space-y-3 overflow-y-auto p-5">
-          {list.length === 0 && <li className="py-10 text-center text-sm text-slate-400">{tr('Chưa có đề xuất nào ở mục này.', 'No proposals in this tab yet.', '此栏目暂无提案。')}</li>}
+          {list.length === 0 && <li className="py-10 text-center text-sm text-slate-500">{tr('Chưa có đề xuất nào ở mục này.', 'No proposals in this tab yet.', '此栏目暂无提案。')}</li>}
           {list.map((p) => {
             const [chipClass, chipLabel] = statusChip[p.status] || statusChip.pending;
             const busy = busyId === p.id;
@@ -157,8 +157,8 @@ export default function ProposalsInbox({ tier, items = [], onClose, onRefresh, o
               <li key={p.id} className="rounded-2xl border border-slate-200 bg-white p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${chipClass}`}>{chipLabel}</span>
-                  <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#E2501A]">{proposalKindLabel(p.kind, tr)}</span>
-                  <span className="text-[11px] text-slate-400">{timeAgo(p.created_at, tr)}</span>
+                  <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[10px] font-extrabold text-brand-ember">{proposalKindLabel(p.kind, tr)}</span>
+                  <span className="text-[11px] text-slate-500">{timeAgo(p.created_at, tr)}</span>
                 </div>
                 <p className="mt-2 text-sm font-bold text-slate-900">{p.summary || proposalKindLabel(p.kind, tr)}</p>
                 {isAdmin && (

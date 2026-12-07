@@ -62,7 +62,7 @@ export default function UpcomingEvents({ scheduleItems = [], campaigns = [], tod
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#FF6B2C]">{tr('Đừng bỏ lỡ', 'Don’t miss', '请勿错过')}</p>
+            <p className="text-[11px] font-extrabold uppercase tracking-widest text-brand">{tr('Đừng bỏ lỡ', 'Don’t miss', '请勿错过')}</p>
             <h2 id="upcoming-title" className="mt-1 text-xl font-extrabold text-slate-900 sm:text-2xl">
               {tr('Sắp diễn ra', 'Coming up', '即将举行')}
             </h2>
@@ -75,7 +75,7 @@ export default function UpcomingEvents({ scheduleItems = [], campaigns = [], tod
             return (
               <li key={ev.key} className="flex flex-col rounded-3xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-orange-200 hover:shadow-md">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-orange-50 text-[#FF6B2C]">
+                  <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-orange-50 text-brand">
                     <span className="text-lg font-extrabold leading-none">{fd.day}</span>
                     <span className="mt-0.5 text-[10px] font-bold uppercase">{fd.month}</span>
                   </div>
@@ -83,7 +83,7 @@ export default function UpcomingEvents({ scheduleItems = [], campaigns = [], tod
                     <button
                       type="button"
                       onClick={() => (ev.type === 'campaign' ? onOpenCampaign?.(ev.camp) : onOpenSchedule?.(ev.id))}
-                      className="line-clamp-2 text-left text-sm font-extrabold text-slate-900 hover:text-[#FF6B2C]"
+                      className="line-clamp-2 text-left text-sm font-extrabold text-slate-900 hover:text-brand"
                     >
                       {ev.title}
                     </button>
@@ -96,13 +96,13 @@ export default function UpcomingEvents({ scheduleItems = [], campaigns = [], tod
                 <div className="mt-3 space-y-1 text-[11px] text-slate-500">
                   {ev.startTime && (
                     <p className="flex items-center gap-1.5">
-                      <Clock className="h-3 w-3 shrink-0 text-[#FF6B2C]" aria-hidden="true" />
+                      <Clock className="h-3 w-3 shrink-0 text-brand" aria-hidden="true" />
                       <span>{ev.endTime ? `${ev.startTime} – ${ev.endTime}` : ev.startTime}</span>
                     </p>
                   )}
                   {ev.place && (
                     <p className="flex items-start gap-1.5">
-                      <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-[#FF6B2C]" aria-hidden="true" />
+                      <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-brand" aria-hidden="true" />
                       <span className="line-clamp-2">{ev.place}</span>
                     </p>
                   )}
@@ -116,7 +116,7 @@ export default function UpcomingEvents({ scheduleItems = [], campaigns = [], tod
                     <button
                       type="button"
                       onClick={() => onOpenMap(ev.type === 'campaign' ? { campaignId: ev.id } : { scheduleId: ev.id })}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-600 transition hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-600 transition hover:border-brand hover:text-brand"
                     >
                       <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                       {tr('Xem trên bản đồ', 'View on map', '在地图上查看')}

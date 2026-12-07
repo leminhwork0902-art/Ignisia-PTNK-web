@@ -4,6 +4,9 @@ import App from './App.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import BotGate from './components/BotGate.jsx';
 import { LanguageProvider } from './lib/i18n.jsx';
+import { seasonLogo } from './lib/season';
+import OfflineBanner from './components/OfflineBanner.jsx';
+import { installA11yForms } from './lib/a11yForms';
 import './index.css';
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
@@ -23,10 +26,12 @@ document.addEventListener(
     if (el.dataset.fallbackApplied === '1') return;
     if (/qr-momo/.test(el.currentSrc || el.src)) return; // không thay mã QR bằng ảnh khác
     el.dataset.fallbackApplied = '1';
-    el.src = '/images/logo-ignisia.jpg';
+    el.src = seasonLogo('/images/logo-ignisia.jpg');
   },
   true
 );
+
+installA11yForms();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -35,6 +40,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <BotGate>
           <App />
         </BotGate>
+        <OfflineBanner />
       </LanguageProvider>
     </ErrorBoundary>
   </React.StrictMode>

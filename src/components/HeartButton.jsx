@@ -30,7 +30,7 @@ export default function HeartButton({ type, id, variant = 'chip', className = ''
         aria-pressed={mine}
         title={title}
         className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-bold transition ${
-          mine ? 'bg-rose-50 text-rose-600' : 'text-slate-600 hover:bg-slate-50 hover:text-[#FF6B2C]'
+          mine ? 'bg-rose-50 text-rose-600' : 'text-slate-600 hover:bg-slate-50 hover:text-brand'
         } ${className}`}
       >
         <Heart className={`h-3.5 w-3.5 ${mine ? 'fill-rose-500' : ''}`} aria-hidden="true" />
@@ -47,7 +47,7 @@ export default function HeartButton({ type, id, variant = 'chip', className = ''
         onClick={onClick}
         aria-pressed={mine}
         className={`inline-flex items-center gap-1 text-[11px] font-bold transition ${
-          mine ? 'text-rose-600' : 'text-slate-500 hover:text-[#FF6B2C]'
+          mine ? 'text-rose-600' : 'text-slate-500 hover:text-brand'
         } ${className}`}
       >
         <span>{mine ? tr('Đã thả tim', 'Hearted', '已点赞') : tr('Thả tim', 'Heart', '点赞')}</span>

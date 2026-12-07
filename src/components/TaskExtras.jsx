@@ -34,7 +34,7 @@ export function DeadlineBadge({ task }) {
   const n = Math.abs(info.days);
   const cfg = {
     overdue: ['bg-rose-50 text-rose-700 border-rose-200', tr(`Quá hạn ${n} ngày`, `${n} day${n === 1 ? '' : 's'} overdue`, `已逾期 ${n} 天`)],
-    today: ['bg-orange-50 text-[#C2410C] border-orange-200', tr('Hạn hôm nay', 'Due today', '今天截止')],
+    today: ['bg-orange-50 text-orange-700 border-orange-200', tr('Hạn hôm nay', 'Due today', '今天截止')],
     soon: ['bg-amber-50 text-amber-800 border-amber-200', tr(`Còn ${n} ngày`, `${n} day${n === 1 ? '' : 's'} left`, `还剩 ${n} 天`)],
     ok: ['bg-slate-50 text-slate-600 border-slate-200', tr(`Còn ${n} ngày`, `${n} days left`, `还剩 ${n} 天`)],
   }[info.state];
@@ -54,10 +54,10 @@ export function ProgressBar({ task, useOverlay }) {
     <div className="mt-3" data-testid="task-progress">
       <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-slate-600">
         <span>{tr('Tiến độ checklist', 'Checklist progress', '清单进度')}</span>
-        <span className="text-[#FF6B2C]">{p.done}/{p.total} • {p.pct}%</span>
+        <span className="text-brand">{p.done}/{p.total} • {p.pct}%</span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={p.pct} aria-valuemin={0} aria-valuemax={100}>
-        <div className="h-full rounded-full bg-[#FF6B2C] transition-all" style={{ width: `${p.pct}%` }} />
+        <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${p.pct}%` }} />
       </div>
     </div>
   );
@@ -80,7 +80,7 @@ export function ViewSwitch({ value, onChange }) {
           onClick={() => onChange(id)}
           aria-pressed={value === id}
           data-view={id}
-          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${value === id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-[#FF6B2C]'}`}
+          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${value === id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-brand'}`}
         >
           <Icon className="h-3 w-3" aria-hidden="true" />
           {label}
@@ -97,8 +97,8 @@ function Row({ row }) {
       <td className="max-w-[160px] truncate py-1.5 pr-2 font-bold text-slate-800">{row.label}</td>
       <td className="px-2 text-center">{row.total}</td>
       <td className="px-2 text-center text-emerald-700">{row.done}</td>
-      <td className={`px-2 text-center ${row.overdue ? 'font-extrabold text-rose-600' : 'text-slate-400'}`}>{row.overdue}</td>
-      <td className="px-2 text-center text-[#C2410C]">{row.points}</td>
+      <td className={`px-2 text-center ${row.overdue ? 'font-extrabold text-rose-600' : 'text-slate-500'}`}>{row.overdue}</td>
+      <td className="px-2 text-center text-orange-700">{row.points}</td>
       <td className="w-24 pl-2">
         <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
           <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
@@ -123,7 +123,7 @@ export function TaskStatsPanel({ tasks, isManager, useOverlay }) {
 
   const head = (
     <thead>
-      <tr className="text-left text-[10px] font-bold uppercase tracking-wide text-slate-400">
+      <tr className="text-left text-[10px] font-bold uppercase tracking-wide text-slate-500">
         <th className="py-1 pr-2" />
         <th className="px-2 text-center">{tr('Việc', 'Tasks', '任务')}</th>
         <th className="px-2 text-center">{tr('Xong', 'Done', '完成')}</th>
@@ -137,12 +137,12 @@ export function TaskStatsPanel({ tasks, isManager, useOverlay }) {
   return (
     <div className="mt-4 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-5" data-testid="task-stats">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800 hover:text-[#FF6B2C]">
-          <BarChart3 className="h-4 w-4 text-[#FF6B2C]" aria-hidden="true" />
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800 hover:text-brand">
+          <BarChart3 className="h-4 w-4 text-brand" aria-hidden="true" />
           {open ? tr('Ẩn thống kê', 'Hide statistics', '隐藏统计') : tr('Xem thống kê theo ban và theo người', 'Show statistics by department and person', '查看按部门和个人的统计')}
         </button>
         {isManager && (
-          <button type="button" onClick={exportCsv} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]">
+          <button type="button" onClick={exportCsv} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:border-brand hover:text-brand">
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             {tr('Xuất CSV', 'Export CSV', '导出 CSV')}
           </button>
@@ -158,7 +158,7 @@ export function TaskStatsPanel({ tasks, isManager, useOverlay }) {
             <div>
               <p className="mb-1 font-extrabold text-slate-700">{tr('Theo người phụ trách', 'By assignee', '按负责人')}</p>
               <table className="w-full">{head}<tbody>{stats.byPerson.slice(0, 30).map((r) => <Row key={r.key} row={r} />)}</tbody></table>
-              {stats.byPerson.length === 0 && <p className="text-slate-400">{tr('Chưa có việc nào được giao cho ai.', 'No task has an assignee yet.', '暂无已分配的任务。')}</p>}
+              {stats.byPerson.length === 0 && <p className="text-slate-500">{tr('Chưa có việc nào được giao cho ai.', 'No task has an assignee yet.', '暂无已分配的任务。')}</p>}
             </div>
           )}
         </div>
@@ -183,7 +183,7 @@ function StatusSelect({ task, canMarkDone, onStatus }) {
       onChange={(e) => onStatus(task, e.target.value)}
       onClick={(e) => e.stopPropagation()}
       aria-label={tr('Đổi trạng thái', 'Change status', '更改状态')}
-      className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 outline-none focus:border-[#FF6B2C]"
+      className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 outline-none focus:border-brand"
     >
       <option value="todo">{tr('Cần làm', 'To do', '待办')}</option>
       <option value="in_progress">{tr('Đang thực hiện', 'In progress', '进行中')}</option>
@@ -205,7 +205,7 @@ export function TaskCompactViews({ view, tasks, canChangeStatus, canMarkDone, on
           {tasks.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-xs">
               <button type="button" onClick={() => onOpen(t)} className="min-w-0 flex-1 text-left">
-                <span className="block truncate text-sm font-extrabold text-slate-900 hover:text-[#FF6B2C]">{t.title}</span>
+                <span className="block truncate text-sm font-extrabold text-slate-900 hover:text-brand">{t.title}</span>
                 <span className="text-[11px] text-slate-500">{t.department} • {t.assigneeName}{t.dueDate ? ` • ${t.dueDate}` : ''}</span>
               </button>
               <DeadlineBadge task={t} />
@@ -235,8 +235,8 @@ export function TaskCompactViews({ view, tasks, canChangeStatus, canMarkDone, on
               {items.map((t) => (
                 <div key={t.id} className="rounded-2xl border border-slate-200 bg-white p-3 text-xs shadow-2xs">
                   <button type="button" onClick={() => onOpen(t)} className="block w-full text-left">
-                    <span className="block text-[11px] font-extrabold text-[#FF6B2C]">{t.department}</span>
-                    <span className="mt-0.5 block text-sm font-extrabold text-slate-900 hover:text-[#FF6B2C]">{t.title}</span>
+                    <span className="block text-[11px] font-extrabold text-brand">{t.department}</span>
+                    <span className="mt-0.5 block text-sm font-extrabold text-slate-900 hover:text-brand">{t.title}</span>
                     <span className="mt-0.5 block text-[11px] text-slate-500">{t.assigneeName}</span>
                   </button>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -250,7 +250,7 @@ export function TaskCompactViews({ view, tasks, canChangeStatus, canMarkDone, on
                   )}
                 </div>
               ))}
-              {items.length === 0 && <p className="px-1 py-2 text-[11px] text-slate-400">{tr('Trống', 'Empty', '空')}</p>}
+              {items.length === 0 && <p className="px-1 py-2 text-[11px] text-slate-500">{tr('Trống', 'Empty', '空')}</p>}
             </div>
           </div>
         );

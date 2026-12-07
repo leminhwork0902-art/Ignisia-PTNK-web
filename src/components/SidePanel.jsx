@@ -128,7 +128,7 @@ export default function SidePanel({
                 width="36"
                 height="36"
                 decoding="async"
-                className="h-9 w-9 rounded-full object-cover ring-2 ring-[#FF6B2C]/30"
+                className="h-9 w-9 rounded-full object-cover ring-2 ring-brand/30"
               />
               <BrandWordmark size="md" />
             </a>
@@ -148,12 +148,12 @@ export default function SidePanel({
                 onClose();
                 onOpenSearch?.('');
               }}
-              className="mt-2 flex w-full items-center justify-between rounded-full border border-slate-300 bg-white py-2.5 pl-5 pr-4 text-left text-sm text-slate-400 transition hover:border-[#FF6B2C]"
+              className="mt-2 flex w-full items-center justify-between rounded-full border border-slate-300 bg-white py-2.5 pl-5 pr-4 text-left text-sm text-slate-500 transition hover:border-brand"
             >
               <span>{tr('Tìm trên website…', 'Search the website…', '搜索网站…')}</span>
               <span className="flex items-center gap-2">
-                <kbd className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 text-[10px] font-bold text-slate-400 sm:inline">Ctrl K</kbd>
-                <Search className="h-5 w-5 text-[#FF6B2C]" aria-hidden="true" />
+                <kbd className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 text-[10px] font-bold text-slate-500 sm:inline">Ctrl K</kbd>
+                <Search className="h-5 w-5 text-brand" aria-hidden="true" />
               </span>
             </button>
 
@@ -164,7 +164,7 @@ export default function SidePanel({
                   onClose();
                   onOpenDonate?.(null);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#FF6B2C] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#e85a1d] active:scale-95"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover active:scale-95"
               >
                 <Heart className="h-4 w-4 fill-white" aria-hidden="true" />
                 {tr('Ủng hộ ngay', 'Donate now', '立即捐赠')}
@@ -172,9 +172,9 @@ export default function SidePanel({
               <button
                 type="button"
                 onClick={() => goToPage('home')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:border-brand hover:text-brand"
               >
-                <LayoutGrid className="h-4 w-4 text-[#FF6B2C]" aria-hidden="true" />
+                <LayoutGrid className="h-4 w-4 text-brand" aria-hidden="true" />
                 {tr('Tổng quan', 'Overview', '总览')}
               </button>
               {/* Khách và người chưa thuộc CLB không thấy nút chỉnh sửa. Thành viên thấy nút nhưng bị khóa. */}
@@ -185,7 +185,7 @@ export default function SidePanel({
                     onClose();
                     guard('campaign', () => onOpenCreateCampaign?.());
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2.5 text-xs font-bold text-[#E2501A] transition hover:bg-orange-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2.5 text-xs font-bold text-brand-ember transition hover:bg-orange-100"
                 >
                   {createMode === 'locked' ? <Lock className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
                   {createLabel}
@@ -201,15 +201,15 @@ export default function SidePanel({
                   className="flex w-full items-center justify-between text-left transition hover:opacity-90"
                 >
                   <span className="flex items-center gap-2.5">
-                    <FolderKanban className="h-5 w-5 text-[#FF6B2C]" aria-hidden="true" />
+                    <FolderKanban className="h-5 w-5 text-brand" aria-hidden="true" />
                     <span>
                       <span className="block text-xs font-extrabold text-slate-900">{tr('Không gian Nội bộ CLB', 'Club workspace', '社团内部空间')}</span>
-                      <span className="block text-[10px] font-semibold text-[#FF6B2C]">
+                      <span className="block text-[10px] font-semibold text-brand">
                         {tr('Drive tổng, bảng tin & công việc ban', 'Main Drive, feed & department tasks', '总云盘、公告栏与部门任务')}
                       </span>
                     </span>
                   </span>
-                  <span className="rounded-full bg-[#FF6B2C] px-2 py-0.5 text-[10px] font-extrabold text-white">{tr('Nội bộ', 'Internal', '内部')}</span>
+                  <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-extrabold text-white">{tr('Nội bộ', 'Internal', '内部')}</span>
                 </button>
                 <div className="mt-2.5 grid grid-cols-3 gap-1.5 border-t border-orange-200/70 pt-2.5">
                   {internalGroup.items.map((it) => {
@@ -220,9 +220,9 @@ export default function SidePanel({
                         key={it.id}
                         type="button"
                         onClick={() => goToPage(it.page, it.subTab)}
-                        className="flex flex-col items-center gap-1 rounded-xl bg-white/90 px-2 py-2 text-[10px] font-extrabold text-slate-700 shadow-2xs transition hover:bg-[#FF6B2C] hover:text-white"
+                        className="flex flex-col items-center gap-1 rounded-xl bg-white/90 px-2 py-2 text-[10px] font-extrabold text-slate-700 shadow-2xs transition hover:bg-brand hover:text-white"
                       >
-                        <Icon className="h-3.5 w-3.5 text-[#FF6B2C]" aria-hidden="true" />
+                        <Icon className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
                         <span>{short}</span>
                       </button>
                     );
@@ -242,11 +242,11 @@ export default function SidePanel({
                       onClick={() => setOpenSection((prev) => (prev === g.key ? null : g.key))}
                       aria-expanded={open}
                       className={`flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-[15px] font-semibold transition ${
-                        open ? 'bg-slate-100 text-[#FF6B2C]' : 'text-slate-800 hover:bg-slate-50'
+                        open ? 'bg-slate-100 text-brand' : 'text-slate-800 hover:bg-slate-50'
                       }`}
                     >
                       <span>{g.label}</span>
-                      {open ? <ChevronUp className="h-4 w-4 text-[#FF6B2C]" /> : <ChevronDown className="h-4 w-4 text-slate-500" />}
+                      {open ? <ChevronUp className="h-4 w-4 text-brand" /> : <ChevronDown className="h-4 w-4 text-slate-500" />}
                     </button>
                     {open && (
                       <div className="mt-1 space-y-0.5 px-1">
@@ -259,7 +259,7 @@ export default function SidePanel({
                               onClick={() => runItem(it)}
                               className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-orange-50"
                             >
-                              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#FF6B2C]" aria-hidden="true" />
+                              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
                               <span className="min-w-0">
                                 <span className="block text-sm font-semibold text-slate-800">{it.label}</span>
                                 <span className="block text-[11px] leading-snug text-slate-500">{it.desc}</span>
@@ -276,7 +276,7 @@ export default function SidePanel({
 
             {/* Pháp lý & Quyền dữ liệu: đủ cả 6 tab của hộp thoại pháp lý */}
             <div className="mt-5 border-t border-slate-100 pt-4">
-              <p className="flex items-center gap-1.5 px-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+              <p className="flex items-center gap-1.5 px-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                 <Scale className="h-3.5 w-3.5" aria-hidden="true" />
                 {tr('Pháp lý & Quyền dữ liệu', 'Legal & data rights', '法律与数据权利')}
               </p>
@@ -288,9 +288,9 @@ export default function SidePanel({
                       key={l.tab}
                       type="button"
                       onClick={() => openLegal(l.tab)}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-orange-50/70 hover:text-[#FF6B2C]"
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-orange-50/70 hover:text-brand"
                     >
-                      <Icon className="h-3.5 w-3.5 shrink-0 text-[#FF6B2C]" aria-hidden="true" />
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
                       <span>{l.label}</span>
                     </button>
                   );
@@ -308,7 +308,7 @@ export default function SidePanel({
                     aria-label={tr('Xem trang cá nhân', 'View profile', '查看个人主页')}
                     className="flex w-full items-center gap-2.5 rounded-xl text-left transition hover:opacity-80"
                   >
-                    <Avatar src={currentUser.avatarUrl} name={currentUser.fullName} size={40} className="ring-2 ring-[#FF6B2C]/30" />
+                    <Avatar src={currentUser.avatarUrl} name={currentUser.fullName} size={40} className="ring-2 ring-brand/30" />
                     <span className="min-w-0">
                       <span className="block truncate text-xs font-extrabold text-slate-900">{currentUser.fullName}</span>
                       <span className="block truncate text-[11px] text-slate-500">{currentUser.email}</span>
@@ -322,11 +322,11 @@ export default function SidePanel({
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
-                    <button type="button" onClick={goProfile} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]">
+                    <button type="button" onClick={goProfile} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-bold text-slate-700 hover:border-brand hover:text-brand">
                       <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
                       {tr('Trang cá nhân', 'Profile', '个人主页')}
                     </button>
-                    <button type="button" onClick={() => goToPage('profileedit')} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-bold text-slate-700 hover:border-[#FF6B2C] hover:text-[#FF6B2C]">
+                    <button type="button" onClick={() => goToPage('profileedit')} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-bold text-slate-700 hover:border-brand hover:text-brand">
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       {tr('Sửa hồ sơ', 'Edit profile', '编辑资料')}
                     </button>
@@ -338,12 +338,12 @@ export default function SidePanel({
                         onClose();
                         onOpenProposals();
                       }}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-[#E2501A] transition hover:bg-orange-100"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-brand-ember transition hover:bg-orange-100"
                     >
                       <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{isAdmin ? tr('Đề xuất chờ duyệt', 'Proposals to review', '待审核提案') : tr('Đề xuất của tôi', 'My proposals', '我的提案')}</span>
                       {isAdmin && pendingProposals > 0 && (
-                        <span className="rounded-full bg-red-500 px-1.5 text-[10px] font-extrabold text-white">{pendingProposals}</span>
+                        <span className="rounded-full bg-red-600 px-1.5 text-[10px] font-extrabold text-white">{pendingProposals}</span>
                       )}
                     </button>
                   )}
@@ -354,7 +354,7 @@ export default function SidePanel({
                         onClose();
                         onOpenClubSettings?.();
                       }}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-[#FF6B2C] transition hover:bg-orange-100"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-brand transition hover:bg-orange-100"
                     >
                       <Settings className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{tr('Cài đặt thông tin CLB', 'Club settings', '社团设置')}</span>
@@ -391,9 +391,9 @@ export default function SidePanel({
                       onClose();
                       onOpenAuth('register', false);
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-[#FF6B2C]"
+                    className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-brand"
                   >
-                    <Plus className="h-5 w-5 text-[#FF6B2C]" aria-hidden="true" />
+                    <Plus className="h-5 w-5 text-brand" aria-hidden="true" />
                     <span>{tr('Đăng ký tài khoản', 'Create account', '注册账号')}</span>
                   </button>
                 </div>

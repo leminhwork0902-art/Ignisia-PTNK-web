@@ -42,7 +42,7 @@ const CaptchaSlot = forwardRef(function CaptchaSlot({ action = 'auth' }, ref) {
       )}
       <div ref={holder} className="flex justify-center" />
       {status === 'failed' && (
-        <p className="text-center text-[11px] leading-relaxed text-slate-400">
+        <p className="text-center text-[11px] leading-relaxed text-slate-500">
           {tr(
             'Chưa tải được bước kiểm tra bảo mật (có thể do trình chặn quảng cáo hoặc mạng). Bạn vẫn có thể thử tiếp.',
             'The security check could not load (an ad blocker or the network may be the cause). You can still try to continue.',

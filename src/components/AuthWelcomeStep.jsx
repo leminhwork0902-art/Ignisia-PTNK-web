@@ -1,12 +1,12 @@
 import React, { useMemo } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
-import { MASCOT_NOEL_SRC, welcomeMascotKind } from '../lib/season';
+import { MASCOT_NOEL_SRC, seasonLogo, welcomeMascotKind } from '../lib/season';
 import { useTr } from '../lib/tr';
 
 /**
  * Lời chào sau mỗi lần đăng nhập mới.
- * - Từ 1/12 đến hết 6/1 (giờ Việt Nam): linh vật áo trắng mừng Giáng sinh.
+ * - Từ 1/12 đến hết 24/1 (giờ Việt Nam): linh vật áo trắng mừng Giáng sinh.
  * - Ngày thường: logo câu lạc bộ.
  * Có nút Cập nhật hồ sơ, nút "Để sau" và (khi showClose) nút X đóng nhanh.
  */
@@ -25,7 +25,7 @@ export default function AuthWelcomeStep({ user, onEditProfile, onSkip, showClose
           type="button"
           onClick={onSkip}
           aria-label={tr('Đóng', 'Close', '关闭')}
-          className="absolute -right-2 -top-2 rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          className="absolute -right-2 -top-2 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -44,7 +44,7 @@ export default function AuthWelcomeStep({ user, onEditProfile, onSkip, showClose
             />
           ) : (
             <img
-              src={CLUB_CONFIG.logo}
+              src={seasonLogo(CLUB_CONFIG.logo)}
               width="160"
               height="160"
               decoding="async"
@@ -52,7 +52,7 @@ export default function AuthWelcomeStep({ user, onEditProfile, onSkip, showClose
               className="animate-welcome-in h-32 w-32 rounded-full object-cover shadow-md ring-4 ring-orange-100"
             />
           )}
-          <Sparkles className="absolute -left-3 top-3 h-5 w-5 animate-pulse text-[#FF9A5A]" aria-hidden="true" />
+          <Sparkles className="absolute -left-3 top-3 h-5 w-5 animate-pulse text-brand-soft" aria-hidden="true" />
           <Sparkles className="absolute -right-3 bottom-6 h-4 w-4 animate-pulse text-pink-400" aria-hidden="true" />
         </div>
       </div>
@@ -61,7 +61,7 @@ export default function AuthWelcomeStep({ user, onEditProfile, onSkip, showClose
         {tr('Chào chiến sĩ!', 'Hello, warrior!', '你好，战士！')}
       </h3>
       {name && (
-        <p className="mx-auto mt-0.5 max-w-full truncate text-sm font-bold text-[#F2561D]" translate="no">
+        <p className="mx-auto mt-0.5 max-w-full truncate text-sm font-bold text-brand-deep" translate="no">
           {name}
         </p>
       )}
@@ -93,11 +93,11 @@ export default function AuthWelcomeStep({ user, onEditProfile, onSkip, showClose
         <button
           type="button"
           onClick={onEditProfile}
-          className="inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-[#FF9A5A] to-[#F2561D] px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95"
+          className="inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-brand-soft to-brand-deep px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95"
         >
           {tr('Cập nhật thông tin cá nhân', 'Update my profile', '完善个人信息')}
         </button>
-        <button type="button" onClick={onSkip} className="rounded-full px-5 py-2 text-xs font-bold text-slate-500 hover:text-[#FF6B2C]">
+        <button type="button" onClick={onSkip} className="rounded-full px-5 py-2 text-xs font-bold text-slate-500 hover:text-brand">
           {tr('Để sau, về trang web', 'Later, take me to the site', '稍后再说，返回网站')}
         </button>
       </div>

@@ -35,7 +35,7 @@ export default function MyMemberCard() {
   if (state.loading) {
     return (
       <div className="mt-6 flex justify-center py-6">
-        <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+        <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
       </div>
     );
   }
@@ -56,12 +56,12 @@ export default function MyMemberCard() {
     }
   };
 
-  const field = 'mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-[#FF6B2C]';
+  const field = 'mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-brand';
 
   return (
     <form onSubmit={submit} className="mx-auto mt-6 max-w-3xl rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6" data-testid="my-member-card">
       <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-        <UserSquare2 className="h-4 w-4 text-[#FF6B2C]" aria-hidden="true" />
+        <UserSquare2 className="h-4 w-4 text-brand" aria-hidden="true" />
         {tr('Thẻ giới thiệu của tôi trên trang Về chúng tôi', 'My card on the About page', '我在“关于我们”页面的名片')}
       </h2>
       <p className="mt-1 text-xs text-slate-500">
@@ -96,7 +96,7 @@ export default function MyMemberCard() {
             {tr('Đã lưu', 'Saved', '已保存')}
           </span>
         )}
-        <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B2C] px-5 py-2 text-xs font-bold text-white hover:bg-[#e85a1d] disabled:opacity-60">
+        <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2 text-xs font-bold text-white hover:bg-brand-hover disabled:opacity-60">
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           {tr('Lưu thẻ của tôi', 'Save my card', '保存我的名片')}
         </button>

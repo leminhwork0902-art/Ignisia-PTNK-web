@@ -2,6 +2,81 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * BẢNG MÀU THƯƠNG HIỆU (tailwind.config.js đọc các biến này).
+ * Mặc định là màu cam của câu lạc bộ. Mùa Giáng sinh, public/theme-boot.js gắn data-season="xmas"
+ * lên <html> trước khi trang vẽ, và toàn bộ giao diện chuyển sang tông hồng. Hết mùa tự về cam.
+ * Giá trị dạng "R G B" (không dấu phẩy) để dùng được độ trong suốt như bg-brand/30.
+ */
+:root {
+  --o-50: 255 247 237;
+  --o-100: 255 237 213;
+  --o-200: 254 215 170;
+  --o-300: 253 186 116;
+  --o-400: 251 146 60;
+  --o-500: 249 115 22;
+  --o-600: 234 88 12;
+  --o-700: 194 65 12;
+  --o-800: 154 52 18;
+  --o-900: 124 45 18;
+  --o-950: 67 20 7;
+  --brand: 255 107 44; /* #FF6B2C */
+  --brand-hover: 232 90 29; /* #E85A1D */
+  --brand-deep: 242 86 29; /* #F2561D */
+  --brand-light: 255 123 57; /* #FF7B39 */
+  --brand-soft: 255 154 90; /* #FF9A5A */
+  --brand-ember: 226 80 26; /* #E2501A */
+  --brand-burn: 217 78 20; /* #D94E14 */
+  --brand-sun: 255 162 76; /* #FFA24C */
+  --brand-sun-hover: 255 148 51; /* #FF9433 */
+  --brand-peach: 255 227 207; /* #FFE3CF */
+  --brand-apricot: 255 210 179; /* #FFD2B3 */
+  --brand-cream: 255 241 230; /* #FFF1E6 */
+  --brand-sand: 255 211 176; /* #FFD3B0 */
+  --brand-tangerine: 255 168 102; /* #FFA866 */
+  --brand-mandarin: 255 122 46; /* #FF7A2E */
+  --brand-rust: 217 72 15; /* #D9480F */
+  --brand-on-dark: 255 107 44; /* chữ nhấn trên nền tối (chân trang): ngoài mùa lễ = cam thương hiệu */
+  --glow-300: 252 211 77; /* amber-300 */
+  --glow-400: 251 191 36; /* amber-400 */
+  --glow-500: 245 158 11; /* amber-500 */
+}
+
+/* Mùa Giáng sinh: tông hồng lấy từ ảnh Springlebell. Nút và chữ nhấn dùng #C72A5C (chữ trắng trên nút đạt 5.4:1). */
+html[data-season='xmas'] {
+  --o-50: 255 245 246;
+  --o-100: 255 232 236;
+  --o-200: 255 208 218;
+  --o-300: 249 174 192;
+  --o-400: 236 125 152;
+  --o-500: 214 51 108;
+  --o-600: 199 42 92;
+  --o-700: 168 31 77;
+  --o-800: 138 26 65;
+  --o-900: 110 22 52;
+  --o-950: 74 14 36;
+  --brand: 199 42 92; /* #C72A5C */
+  --brand-hover: 168 31 77;
+  --brand-deep: 176 35 80;
+  --brand-light: 224 69 122;
+  --brand-soft: 240 122 155;
+  --brand-ember: 168 31 77;
+  --brand-burn: 168 31 77;
+  --brand-sun: 214 51 108;
+  --brand-sun-hover: 199 42 92;
+  --brand-peach: 255 224 231;
+  --brand-apricot: 255 200 212;
+  --brand-cream: 255 241 243;
+  --brand-sand: 255 201 212;
+  --brand-tangerine: 245 155 178;
+  --brand-mandarin: 216 70 122;
+  --brand-rust: 168 31 77;
+  --brand-on-dark: 255 143 174; /* hồng sáng: đạt 7:1 trên nền slate-900 */
+  --glow-300: 249 174 192;
+  --glow-400: 236 125 152;
+  --glow-500: 224 69 122;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -14,14 +89,14 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #fff7ed;
+  background: rgb(var(--o-50));
 }
 ::-webkit-scrollbar-thumb {
-  background: #fdba74;
+  background: rgb(var(--o-300));
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #f97316;
+  background: rgb(var(--o-500));
 }
 @keyframes ignisiaMascotPull {
   0% {
@@ -121,4 +196,49 @@
 }
 ::highlight(ignisia-orange) {
   color: #ff6b2c;
+}
+html[data-season='xmas'] ::highlight(ignisia-orange) {
+  color: #c72a5c;
+}
+
+/* Dòng chữ trạng thái ở cổng kiểm tra bảo mật hiện dần, không làm nhảy bố cục (BotGate.jsx) */
+@keyframes ignisiaGateFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.ig-fade-in {
+  animation: ignisiaGateFade 0.25s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ig-fade-in {
+    animation: none;
+  }
+}
+
+/* ---- Truy cập bàn phím và đọc chữ ----
+ * Vòng focus rõ ràng (chỉ hiện khi dùng bàn phím) cho nút, liên kết, tab, công tắc; ô nhập thì có viền sáng.
+ * Chữ gợi ý (placeholder) đậm hơn mặc định của trình duyệt để đạt tương phản 4.5:1 trên nền trắng. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[role='button']:focus-visible,
+[role='tab']:focus-visible,
+[role='switch']:focus-visible,
+[tabindex]:not([tabindex='-1']):focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: 2px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  box-shadow: 0 0 0 3px rgb(var(--brand) / 0.28);
+}
+input::placeholder,
+textarea::placeholder {
+  color: #64748b;
+  opacity: 1;
 }

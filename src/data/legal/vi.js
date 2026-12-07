@@ -85,6 +85,10 @@ export default (c) => ({
             text: 'Câu hỏi của bạn được gửi qua máy chủ của website tới dịch vụ AI (Groq) để tạo câu trả lời. Website không lưu cuộc trò chuyện vào cơ sở dữ liệu của CLB. Vì vậy đừng nhập mật khẩu, mã OTP hay thông tin cá nhân vào khung chat.',
           },
           {
+            title: 'Nhật ký làm việc (chỉ thành viên CLB)',
+            text: 'Khi thành viên CLB mở khung "Làm task / Nộp task", hệ thống ghi lại thời điểm mở và thoát, thời gian làm, lựa chọn "đã xong / chưa xong" cùng ghi chú một dòng (nếu có), việc nộp bài, kết quả duyệt và các lần đổi link tài liệu. Nhật ký không ghi nội dung bạn gõ trong Google Docs hay Sheets. Thành viên chỉ xem được nhật ký của mình; Trưởng/Phó ban, Ban điều hành và nhóm Web Developer xem được nhật ký của các task thuộc phạm vi mình quản lý. Website không cho sửa hay xóa từng dòng nhật ký.',
+          },
+          {
             title: 'Kỹ thuật và chống robot',
             text: 'Cloudflare Turnstile kiểm tra bạn là người thật. Các nhà cung cấp hạ tầng có thể ghi nhật ký kỹ thuật (địa chỉ IP, thời gian truy cập) để vận hành và chống lạm dụng. Trình duyệt của bạn nhớ ngôn ngữ, phiên đăng nhập và trạng thái đã đọc thông báo.',
           },

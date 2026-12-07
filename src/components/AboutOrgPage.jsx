@@ -110,7 +110,7 @@ export default function AboutOrgPage({
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <button
             onClick={onBackHome}
-            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
+            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-brand"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Quay lại Tổng quan</span>
@@ -118,7 +118,7 @@ export default function AboutOrgPage({
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <span>Tổng quan</span>
             <span>/</span>
-            <span className="font-bold text-[#FF6B2C]">
+            <span className="font-bold text-brand">
               Tổ chức &amp; Nhân sự {clubConfig.generation}
             </span>
           </div>
@@ -129,7 +129,7 @@ export default function AboutOrgPage({
       <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
         <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
           {/* Ảnh bìa thumbnail chính thức của CLB */}
-          <div className="relative h-48 w-full overflow-hidden bg-gradient-to-r from-[#FF6B2C] via-orange-500 to-amber-400 sm:h-64 md:h-72">
+          <div className="relative h-48 w-full overflow-hidden bg-gradient-to-r from-brand via-orange-500 to-glow-400 sm:h-64 md:h-72">
             <img
               src={optimizeCloudinaryUrl(clubConfig.banner, 'f_auto,q_auto,w_1200')}
               alt={`Ảnh bìa ${clubConfig.fullName}`}
@@ -156,7 +156,7 @@ export default function AboutOrgPage({
                 />
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-[11px] font-bold text-[#FF6B2C]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-[11px] font-bold text-brand">
                       <ShieldCheck className="h-3.5 w-3.5" />
                       <span>Tổ chức thiện nguyện học sinh PTNK</span>
                     </span>
@@ -169,7 +169,7 @@ export default function AboutOrgPage({
                   </div>
                   <h1 className="mt-2 flex flex-wrap items-center gap-2 text-xl font-extrabold leading-snug text-slate-900 sm:text-2xl lg:text-3xl">
                     <span>{clubConfig.fullName}</span>
-                    <CheckCircle2 className="h-6 w-6 shrink-0 fill-[#FF6B2C] text-white" />
+                    <CheckCircle2 className="h-6 w-6 shrink-0 fill-brand text-white" />
                   </h1>
                 </div>
               </div>
@@ -183,10 +183,10 @@ export default function AboutOrgPage({
                     className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-bold shadow-xs transition ${
                       settingsMode === 'locked'
                         ? 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-orange-200 hover:bg-orange-50 hover:text-brand'
                     }`}
                   >
-                    {settingsMode === 'locked' ? <Lock className="h-4 w-4" /> : <Settings className="h-4 w-4 text-[#FF6B2C]" />}
+                    {settingsMode === 'locked' ? <Lock className="h-4 w-4" /> : <Settings className="h-4 w-4 text-brand" />}
                     <span>{tr('Chỉnh sửa thông tin CLB', 'Edit club information', '编辑社团信息')}</span>
                   </button>
                 )}
@@ -212,7 +212,7 @@ export default function AboutOrgPage({
                 <button
                   type="button"
                   onClick={() => onOpenDonate(null)}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#FF6B2C] px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:bg-[#e85a1d]"
+                  className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:bg-brand-hover"
                 >
                   <HeartHandshake className="h-4 w-4" />
                   <span>Đồng hành &amp; Ủng hộ quỹ</span>
@@ -232,7 +232,7 @@ export default function AboutOrgPage({
                     className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
                       settingsMode === 'locked'
                         ? 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
-                        : 'border-orange-200 bg-orange-50/70 text-[#FF6B2C] hover:bg-orange-100'
+                        : 'border-orange-200 bg-orange-50/70 text-brand hover:bg-orange-100'
                     }`}
                   >
                     {settingsMode === 'locked' ? <Lock className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
@@ -244,7 +244,7 @@ export default function AboutOrgPage({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                    <Flame className="h-4 w-4 text-[#FF6B2C]" />
+                    <Flame className="h-4 w-4 text-brand" />
                     <span>
                       {clubConfig.aboutPillars?.missionTitle || `Sứ mệnh ${clubConfig.generation}`}
                     </span>
@@ -257,7 +257,7 @@ export default function AboutOrgPage({
 
                 <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                    <ShieldCheck className="h-4 w-4 text-[#FF6B2C]" />
+                    <ShieldCheck className="h-4 w-4 text-brand" />
                     <span>{clubConfig.aboutPillars?.transparencyTitle || 'Sao kê công khai'}</span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
@@ -268,7 +268,7 @@ export default function AboutOrgPage({
 
                 <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                    <Users className="h-4 w-4 text-[#FF6B2C]" />
+                    <Users className="h-4 w-4 text-brand" />
                     <span>{clubConfig.aboutPillars?.structureTitle || 'Cơ cấu tổ chức'}</span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
@@ -296,7 +296,7 @@ export default function AboutOrgPage({
             </div>
             <div className="flex flex-col gap-2.5 sm:flex-row">
               <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -306,13 +306,13 @@ export default function AboutOrgPage({
                       ? 'Tìm tên, MSHS, lớp, thành tích...'
                       : 'Tìm tên, lớp, ban, thành tích...'
                   }
-                  className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pr-4 pl-9 text-xs outline-none focus:border-[#FF6B2C] focus:bg-white sm:w-64"
+                  className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pr-4 pl-9 text-xs outline-none focus:border-brand focus:bg-white sm:w-64"
                 />
               </div>
               <select
                 value={selectedRole}
                 onChange={(e) => setSelectedRole(e.target.value)}
-                className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-[#FF6B2C]"
+                className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-brand"
               >
                 <option value="ALL">Tất cả chức vụ</option>
                 <option value="President">President (Chủ nhiệm)</option>
@@ -334,8 +334,8 @@ export default function AboutOrgPage({
                   onClick={() => setSelectedDept(dept)}
                   className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                     active
-                      ? 'bg-[#FF6B2C] text-white shadow-sm shadow-orange-200'
-                      : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]'
+                      ? 'bg-brand text-white shadow-sm shadow-orange-200'
+                      : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-orange-200 hover:bg-orange-50 hover:text-brand'
                   }`}
                 >
                   {dept === 'ALL' ? 'Tất cả' : dept} ({departmentCounts[dept] || 0})
@@ -357,7 +357,7 @@ export default function AboutOrgPage({
                 setSelectedDept('ALL');
                 setSelectedRole('ALL');
               }}
-              className="mt-3 rounded-full bg-orange-50 px-4 py-2 text-xs font-bold text-[#FF6B2C] hover:bg-orange-100"
+              className="mt-3 rounded-full bg-orange-50 px-4 py-2 text-xs font-bold text-brand hover:bg-orange-100"
             >
               Xóa bộ lọc
             </button>
@@ -378,7 +378,7 @@ export default function AboutOrgPage({
                   key={member.id}
                   id={`member-${member.id}`}
                   className={`group relative flex flex-col overflow-hidden rounded-3xl border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${visual.cardBorder} ${
-                    flashId === member.id ? 'ring-4 ring-[#FF6B2C]/50' : ''
+                    flashId === member.id ? 'ring-4 ring-brand/50' : ''
                   }`}
                 >
                   <div className={`h-2 w-full bg-gradient-to-r ${visual.topBar}`} />
@@ -401,8 +401,8 @@ export default function AboutOrgPage({
                               title={memberMode === 'locked' ? lockedTitle : undefined}
                               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
                                 memberMode === 'locked'
-                                  ? 'border-slate-200 bg-slate-100 text-slate-400'
-                                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]'
+                                  ? 'border-slate-200 bg-slate-100 text-slate-500'
+                                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-200 hover:bg-orange-50 hover:text-brand'
                               }`}
                             >
                               {memberMode === 'locked' ? <Lock className="h-3 w-3" /> : <Edit3 className="h-3 w-3" />}
@@ -415,8 +415,8 @@ export default function AboutOrgPage({
                                 title={memberDeleteMode === 'locked' ? lockedTitle : undefined}
                                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
                                   memberDeleteMode === 'locked'
-                                    ? 'border-slate-200 bg-slate-100 text-slate-400'
-                                    : 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100'
+                                    ? 'border-slate-200 bg-slate-100 text-slate-500'
+                                    : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
                                 }`}
                               >
                                 {memberDeleteMode === 'locked' ? <Lock className="h-3 w-3" /> : <Trash2 className="h-3 w-3" />}
@@ -452,7 +452,7 @@ export default function AboutOrgPage({
                             onClick={() => goToProfile(member.username)}
                             title={tr('Xem trang cá nhân', 'View profile', '查看个人主页')}
                             aria-label={tr('Xem trang cá nhân của', 'View the profile of', '查看个人主页：') + ' ' + member.fullName}
-                            className="shrink-0 rounded-2xl outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#FF6B2C]"
+                            className="shrink-0 rounded-2xl outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand"
                           >
                             {img}
                           </button>
@@ -478,7 +478,7 @@ export default function AboutOrgPage({
                             <button
                               type="button"
                               onClick={() => goToProfile(member.username)}
-                              className="max-w-full truncate text-left hover:text-[#FF6B2C] hover:underline"
+                              className="max-w-full truncate text-left hover:text-brand hover:underline"
                             >
                               {member.fullName}
                             </button>
@@ -486,7 +486,7 @@ export default function AboutOrgPage({
                             member.fullName
                           )}
                         </h3>
-                        <p className="text-[11px] font-bold text-[#FF6B2C]">{member.department}</p>
+                        <p className="text-[11px] font-bold text-brand">{member.department}</p>
                       </div>
                     </div>
 
@@ -515,7 +515,7 @@ export default function AboutOrgPage({
                     {/* Khung thành tích */}
                     <div className="mt-3 rounded-2xl border border-orange-100/80 bg-orange-50/50 p-3">
                       <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-slate-800">
-                        <Award className="h-3.5 w-3.5 text-[#FF6B2C]" />
+                        <Award className="h-3.5 w-3.5 text-brand" />
                         <span>Thành tích &amp; Đóng góp</span>
                       </div>
                       <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
@@ -531,13 +531,13 @@ export default function AboutOrgPage({
                           href={safeUrl(member.facebookUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11px] font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11px] font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-brand"
                         >
                           <span>Facebook</span>
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       ) : (
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-slate-500">
                           IGNISIA PTNK {clubConfig.generation}
                         </span>
                       )}
@@ -546,7 +546,7 @@ export default function AboutOrgPage({
                           href={safeUrl(member.tiktokUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11px] font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#FF6B2C]"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11px] font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-brand"
                         >
                           <span>TikTok</span>
                           <ExternalLink className="h-3 w-3" />

@@ -17,13 +17,13 @@ import { getTodayVn } from '../lib/time';
 import { useTr } from '../lib/tr';
 
 // 5 mức cam: 0 nhạt nhất (không có điểm) đến 4 đậm nhất.
-const LEVEL_CLASS = ['bg-[#FFF1E6]', 'bg-[#FFD3B0]', 'bg-[#FFA866]', 'bg-[#FF7A2E]', 'bg-[#D9480F]'];
+const LEVEL_CLASS = ['bg-brand-cream', 'bg-brand-sand', 'bg-brand-tangerine', 'bg-brand-mandarin', 'bg-brand-rust'];
 const CELL = 'h-[11px] w-[11px] rounded-[3px] ring-1 ring-inset ring-black/[0.04]';
 
 function Tile({ icon: Icon, label, value, hint }) {
   return (
     <div className="rounded-2xl bg-orange-50/70 p-4">
-      <Icon className="h-5 w-5 text-[#FF6B2C]" aria-hidden="true" />
+      <Icon className="h-5 w-5 text-brand" aria-hidden="true" />
       <p className="mt-2 text-2xl font-extrabold tabular-nums text-slate-900">{value}</p>
       <p className="text-xs font-semibold text-slate-700">{label}</p>
       {hint && <p className="mt-0.5 text-[11px] text-slate-500">{hint}</p>}
@@ -63,7 +63,7 @@ function Heatmap({ days, todayIso, tr }) {
     <div>
       <div ref={scroller} className="overflow-x-auto pb-2">
         <div className="inline-flex min-w-max gap-2" role="img" aria-label={summary}>
-          <div className="flex flex-col pt-[18px] text-[10px] leading-none text-slate-400" aria-hidden="true">
+          <div className="flex flex-col pt-[18px] text-[10px] leading-none text-slate-500" aria-hidden="true">
             {[0, 1, 2, 3, 4, 5, 6].map((r) => (
               <span key={r} className="flex h-[11px] items-center" style={{ marginBottom: 3 }}>
                 {r % 2 === 0 ? weekdayLabel(r, tr) : ''}
@@ -71,7 +71,7 @@ function Heatmap({ days, todayIso, tr }) {
             ))}
           </div>
           <div>
-            <div className="relative h-[15px] text-[10px] leading-none text-slate-400" aria-hidden="true" style={{ width: grid.weeks.length * 14 }}>
+            <div className="relative h-[15px] text-[10px] leading-none text-slate-500" aria-hidden="true" style={{ width: grid.weeks.length * 14 }}>
               {grid.months.map((m) => (
                 <span key={m.col} className="absolute top-0" style={{ left: m.col * 14 }}>
                   {monthLabel(m.month, tr)}
@@ -87,7 +87,7 @@ function Heatmap({ days, todayIso, tr }) {
                         key={c.d}
                         data-d={c.d}
                         title={`${formatDayLong(c.d, tr)}: ${c.p} ${tr('điểm', 'pts', '分')}`}
-                        className={`${CELL} ${LEVEL_CLASS[c.level]} ${c.today ? 'outline outline-2 -outline-offset-1 outline-[#FF6B2C]' : ''}`}
+                        className={`${CELL} ${LEVEL_CLASS[c.level]} ${c.today ? 'outline outline-2 -outline-offset-1 outline-brand' : ''}`}
                       />
                     ) : (
                       <div key={`e${ci}-${ri}`} className="h-[11px] w-[11px]" />
@@ -183,7 +183,7 @@ export default function PointsPanel({ isOwn, userId, onNavigatePage }) {
   };
 
   if (data === null) {
-    return <Loader2 className="h-5 w-5 animate-spin text-slate-400" aria-label={tr('Đang tải', 'Loading', '加载中')} />;
+    return <Loader2 className="h-5 w-5 animate-spin text-slate-500" aria-label={tr('Đang tải', 'Loading', '加载中')} />;
   }
   if (error) {
     return <p className="text-sm text-slate-600">{pointsErrorMessage(error, tr)}</p>;
@@ -191,7 +191,7 @@ export default function PointsPanel({ isOwn, userId, onNavigatePage }) {
   if (!isOwn && data.hidden) {
     return (
       <div className="flex items-start gap-3 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
-        <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+        <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
         <p>{tr('Người này chưa công khai điểm đóng góp của mình.', 'This person has not made their contribution points public.', '该用户尚未公开其贡献积分。')}</p>
       </div>
     );
@@ -211,7 +211,7 @@ export default function PointsPanel({ isOwn, userId, onNavigatePage }) {
           <button
             type="button"
             onClick={() => onNavigatePage('leaderboard')}
-            className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3.5 py-1.5 text-xs font-extrabold text-[#F2561D] hover:bg-orange-100"
+            className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3.5 py-1.5 text-xs font-extrabold text-brand-deep hover:bg-orange-100"
           >
             <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
             {tr('Xem bảng xếp hạng', 'View leaderboard', '查看排行榜')}
@@ -239,7 +239,7 @@ export default function PointsPanel({ isOwn, userId, onNavigatePage }) {
             <p className="text-sm font-extrabold text-slate-900">{tr('Cách nhận điểm', 'How to earn points', '如何获得积分')}</p>
             <ul className="mt-2 space-y-2 text-xs leading-relaxed text-slate-600">
               <li className="flex gap-2">
-                <LogIn className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF6B2C]" aria-hidden="true" />
+                <LogIn className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
                 <span>
                   {tr(
                     'Đăng nhập mỗi ngày: +1 điểm (tính theo giờ Việt Nam).',
@@ -250,7 +250,7 @@ export default function PointsPanel({ isOwn, userId, onNavigatePage }) {
                 </span>
               </li>
               <li className="flex gap-2">
-                <HandHeart className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF6B2C]" aria-hidden="true" />
+                <HandHeart className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
                 <span>
                   {tr(
                     `Ủng hộ qua chuyển khoản: +1 điểm cho mỗi ${VND_PER_POINT.toLocaleString('vi-VN')}đ (tối đa ${MAX_POINTS_PER_DONATION} điểm mỗi khoản), khi nội dung chuyển khoản có mã của bạn`,
@@ -266,7 +266,7 @@ export default function PointsPanel({ isOwn, userId, onNavigatePage }) {
                 </span>
               </li>
               <li className="flex gap-2">
-                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF6B2C]" aria-hidden="true" />
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
                 <span>
                   {tr(
                     'Chuyển khoản quên ghi mã hoặc hoạt động đặc biệt: Quản trị viên cộng điểm thủ công.',
@@ -278,7 +278,7 @@ export default function PointsPanel({ isOwn, userId, onNavigatePage }) {
               </li>
             </ul>
             {onNavigatePage && (
-              <button type="button" onClick={() => onNavigatePage('mysupport')} className="mt-3 text-xs font-bold text-[#F2561D] hover:underline">
+              <button type="button" onClick={() => onNavigatePage('mysupport')} className="mt-3 text-xs font-bold text-brand-deep hover:underline">
                 {tr('Xem mã ủng hộ và các khoản ủng hộ của tôi', 'See my donor code and donations', '查看我的捐赠码和捐赠记录')}
               </button>
             )}
@@ -305,7 +305,7 @@ export default function PointsPanel({ isOwn, userId, onNavigatePage }) {
                 aria-labelledby="pts-public-label"
                 onClick={togglePublic}
                 disabled={busy}
-                className={`relative mt-0.5 inline-block h-6 w-11 shrink-0 rounded-full transition disabled:opacity-60 ${data.points_public ? 'bg-[#F2561D]' : 'bg-slate-300'}`}
+                className={`relative mt-0.5 inline-block h-6 w-11 shrink-0 rounded-full transition disabled:opacity-60 ${data.points_public ? 'bg-brand-deep' : 'bg-slate-300'}`}
               >
                 <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${data.points_public ? 'left-[22px]' : 'left-0.5'}`} />
               </button>

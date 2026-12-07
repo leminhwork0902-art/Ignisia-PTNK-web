@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FF6B2C" />
+
+    <!-- Bật giao diện Giáng sinh trước khi vẽ (mùa Noel 1/12 đến hết 24/1). Script đồng bộ, rất nhỏ, cùng nguồn nên hợp CSP. -->
+    <script src="/theme-boot.js"></script>
+    <!-- Logo màn chờ chọn bằng CSS để chỉ tải đúng một ảnh. Giữ khớp với BotGate.jsx (seasonLogo). -->
+    <style>
+      #ig-splash-logo { background-image: url(/images/logo-ignisia.jpg); }
+      html[data-season='xmas'] #ig-splash-logo { background-image: url(/images/xmas/logo-xmas.jpg); }
+    </style>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -18,6 +26,9 @@
     />
     <link rel="canonical" href="https://ignisia-ptnk-web.vercel.app/" />
     <link rel="manifest" href="/manifest.json" />
+
+    <!-- Tắt JavaScript thì không có app nào thay thế màn chờ, nên ẩn màn chờ để nội dung bên dưới đọc được -->
+    <noscript><style>#ig-splash{display:none!important}</style></noscript>
 
     <!-- Favicon & Apple Touch Icon khớp đúng file trong public/images/ -->
     <link rel="icon" type="image/jpeg" href="/images/logo-ignisia.jpg" />
@@ -58,6 +69,7 @@
       name="twitter:image"
       content="https://ignisia-ptnk-web.vercel.app/images/banner-ignisia.jpg"
     />
+    <meta name="twitter:image:alt" content="Banner câu lạc bộ thiện nguyện IGNISIA PTNK" />
 
     <!-- Schema JSON-LD nhận diện tổ chức trên Google Search -->
     <script type="application/ld+json">
@@ -109,6 +121,44 @@
           </p>
         </section>
       </main>
+
+      <!--
+        MÀN CHỜ ban đầu. Giữ GIỐNG HỆT cổng kiểm tra bảo mật trong src/components/BotGate.jsx
+        (cùng class, cùng kích thước, cùng vị trí) để từ màn chờ sang màn kiểm tra không bị nháy hay nhảy.
+        Dùng class Tailwind (CSS nạp xong mới hiện trang, nên không bị lệch kiểu) và không có script nội tuyến (CSP).
+        Khối chữ SEO phía trên vẫn nằm trong trang, chỉ bị màn chờ phủ lên; React render xong sẽ thay cả #root.
+      -->
+      <div
+        id="ig-splash"
+        class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-br from-orange-50 via-white to-orange-50 p-6 text-center"
+      >
+        <div
+          id="ig-splash-logo"
+          role="img"
+          aria-label="IGNISIA PTNK"
+          class="h-20 w-20 rounded-full bg-cover bg-center shadow-md ring-4 ring-orange-100"
+        ></div>
+        <p class="mt-4 text-lg font-extrabold tracking-tight text-slate-900">IGNISIA PTNK</p>
+        <div class="mt-3 flex h-5 items-center justify-center">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            class="h-5 w-5 animate-spin text-brand"
+          >
+            <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+          </svg>
+        </div>
+        <p class="mt-2 min-h-[1.25rem] text-sm text-slate-600"></p>
+        <div class="mt-4 flex min-h-0 justify-center"></div>
+      </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
