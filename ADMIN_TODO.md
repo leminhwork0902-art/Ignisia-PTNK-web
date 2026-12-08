@@ -51,3 +51,35 @@ Chiến dịch cũ vẫn dùng số ngày còn lại đã nhập tay (con số �
 - [ ] Thử trên điện thoại.
 - [ ] Mở trang chiến dịch, bấm chia sẻ, dán link vào Facebook để xem thẻ xem trước.
 - [ ] Xem tab Console của trình duyệt có báo lỗi CSP (Content-Security-Policy) không. Nếu có nguồn nhúng nào bị chặn, thêm tên miền đó vào `vercel.json`.
+
+## 9. Đợt 10: những việc phải làm sau khi nhận mã
+
+Chi tiết từng bước nằm ở `docs/HUONG_DAN_VAN_HANH_DOT_10.md`; bản kiểm thử thủ công nằm ở `docs/QA_UAT_DOT_10.md` (có bản PDF).
+
+### Trên máy của bạn
+- [ ] `npm install` rồi `npm test` (phải xanh) và `npm run build` (phải qua). Môi trường soạn mã không chạy được `npm run build`, nên đây là lần dựng thật đầu tiên của Đợt 10. Nếu build báo thiếu biểu tượng `lucide-react`, gửi nguyên văn thông báo lỗi để sửa.
+- [ ] Đổi tên biến môi trường theo `.env.example` nếu bạn dùng `.env.local`.
+
+### Trên Supabase (SQL Editor, đúng thứ tự, mỗi file chạy một lần là đủ)
+- [ ] Sao lưu trước: Database, Backups (hoặc xuất bảng `club_settings`, `org_members`, `club_access_config`).
+- [ ] Chạy `supabase/dot-2-aal2.sql` CHỈ KHI mọi Quản trị viên đã bật TOTP (chạy `dot-2-aal2-check.sql` trước). Đã chạy rồi thì bỏ qua.
+- [ ] Chạy `supabase/dot-10.sql`, rồi `supabase/dot-10-seed.sql`, rồi `supabase/dot-10b.sql`, rồi `supabase/dot-10c.sql`.
+- [ ] Trong bảng `org_members`, kiểm tra tài khoản Ban Điều hành (department `EXECUTIVE`) và Ban Dev (`WEB DEVELOPER`) có đúng email đăng nhập. Ai làm hai ban thì điền ban thứ hai vào cột `secondary_department`.
+- [ ] Authentication, Providers, Email: bật "Confirm email". Authentication, SMTP: giữ SMTP Brevo cho mã OTP.
+- [ ] Cập nhật tức thời (Realtime): `dot-10.sql` và `dot-10b.sql` tự thêm các bảng cần thiết vào `supabase_realtime`. Nếu mở web mà chuông, tim, bình luận không tự cập nhật, vào Database, Publications, `supabase_realtime` kiểm tra các bảng `site_content`, `site_notices`, `reactions`, `comments`, `campaign_qna`, `campaign_updates`, `faq` đã được bật. Không bật thì web vẫn đúng, chỉ làm mới chậm (mỗi 60 giây).
+- [ ] Đăng nhập bằng một tài khoản Ban Điều hành, mở `/quan-ly`; bằng một tài khoản thành viên thường, xác nhận KHÔNG vào được.
+
+### Trên Vercel (Settings, Environment Variables, rồi Redeploy)
+- [ ] Đã có từ trước: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `GROQ_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `APPS_SCRIPT_URL`, `VITE_CLOUDINARY_*`.
+- [ ] Thêm `CHAT_GUEST_SALT` (chuỗi ngẫu nhiên dài, tự đặt) và `CLUB_PUBLIC_EMAIL` (email công khai của CLB).
+- [ ] Thông báo đẩy (tùy chọn): chạy `npx web-push generate-vapid-keys` trên máy bạn; đặt `VAPID_PUBLIC_KEY` và `VITE_VAPID_PUBLIC_KEY` bằng khóa công khai, `VAPID_PRIVATE_KEY` bằng khóa riêng, `VAPID_SUBJECT` dạng `mailto:email-clb@...`. KHÔNG dán khóa riêng vào file hay gửi qua tin nhắn.
+- [ ] `ALLOWED_ORIGINS`: liệt kê mọi tên miền của web (có cả tên miền riêng sau này), cách nhau bởi dấu phẩy.
+- [ ] Sau khi deploy: tăng `public/sw.js` lên bản kế tiếp (hiện `ignisia-ptnk-static-v19`) cho các lần phát hành sau; điện thoại cần mở lại hai lần để nhận bản mới.
+
+### Nội dung phải tự nhập ở `/quan-ly` (mã nguồn không tự biết)
+- [ ] Mô tả công việc (JD) của ban Điều hành và ban Web Developer (hiện hiển thị "đang cập nhật").
+- [ ] Địa chỉ hai cơ sở của trường (bản hiện tại là địa chỉ đang dùng trong web, cần chủ dự án xác nhận lại).
+- [ ] Đường dẫn đơn tuyển thành viên và JD (mặc định ĐÓNG, bật "open" ở mục Tuyển thành viên khi mở đơn).
+- [ ] Email liên hệ mới của CLB (mục "Liên hệ của CLB").
+- [ ] Số liệu lịch sử nhập tay (mục "Số liệu lịch sử nhập tay") và số người theo dõi Fanpage / TikTok kèm ngày cập nhật.
+- [ ] Danh sách tên miền muốn dùng (xem mục tên miền trong hướng dẫn vận hành).

@@ -10,6 +10,7 @@ import BrandWordmark from '../lib/brand';
 import { safeUrl } from '../lib/safeUrl';
 import { useEscapeKey } from '../lib/useEscapeKey';
 import PolicyDialog from './PolicyDialog';
+import NewsletterForm from './NewsletterForm';
 import { FacebookIcon, FooterContactLinks, TikTokIcon } from './SocialIcons';
 export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpenLegal, onOpenDonate }) {
   const tr = useTr();
@@ -58,6 +59,7 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
               <p className="mt-4 text-xs leading-relaxed text-slate-400">
                 {clubConfig.description}
               </p>
+              <NewsletterForm />
             </div>
 
             <div className="md:col-span-3">

@@ -12,6 +12,7 @@ import {
   Lock,
   MapPin,
   Plus,
+  Search,
   ShoppingBag,
   Trash2,
   Users,
@@ -20,9 +21,11 @@ import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { formatIsoDateVn } from '../lib/sortByTime';
 import HeartButton from './HeartButton';
+import FollowButton from './FollowButton';
 import { useEditAccess } from '../lib/editAccess';
 import { useTr } from '../lib/tr';
 import { hasMapPlace } from '../lib/mapPlaces';
+import { searchCampaigns } from '../lib/campaignFilter';
 
 const formatVND = (num) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
@@ -86,6 +89,8 @@ export default function CampaignSection({
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedCat, setSelectedCat] = useState('Tất cả');
   const [visibleCount, setVisibleCount] = useState(9);
+  const [query, setQuery] = useState('');
+  const [sortBy, setSortBy] = useState('default');
   const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {
@@ -95,7 +100,7 @@ export default function CampaignSection({
 
   useEffect(() => {
     setVisibleCount(9);
-  }, [statusFilter, selectedCat]);
+  }, [statusFilter, selectedCat, query, sortBy]);
 
   const tabItems = useMemo(() => {
     return campaigns.filter((c) =>
@@ -125,8 +130,8 @@ export default function CampaignSection({
     [tabItems]
   );
 
-  const filtered = useMemo(() => {
-    return tabItems.filter((c) => {
+  const rankedRows = useMemo(() => {
+    const byFilter = tabItems.filter((c) => {
       const ended = isCampaignEnded(c);
       if (statusFilter === 'active' && ended) return false;
       if (statusFilter === 'completed' && !ended) return false;
@@ -134,7 +139,16 @@ export default function CampaignSection({
       if (selectedCat !== 'Tất cả' && c.category !== selectedCat) return false;
       return true;
     });
-  }, [tabItems, statusFilter, selectedCat]);
+    return searchCampaigns(byFilter, { q: query, sort: sortBy });
+  }, [tabItems, statusFilter, selectedCat, query, sortBy]);
+  const filtered = useMemo(() => rankedRows.map((r) => r.item), [rankedRows]);
+  const percentById = useMemo(() => {
+    const m = new Map();
+    rankedRows.forEach((r) => {
+      if (r.percent != null) m.set(r.item.id, r.percent);
+    });
+    return m;
+  }, [rankedRows]);
 
   const handleExportCode = () => {
     const codeStr = `export const INITIAL_CAMPAIGNS = ${JSON.stringify(campaigns, null, 2)};\n`;
@@ -244,6 +258,40 @@ export default function CampaignSection({
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="campaign-search-row">
+          <label className="relative min-w-[12rem] flex-1 sm:max-w-sm">
+            <span className="sr-only">{tr('Tìm chiến dịch', 'Search campaigns', '搜索项目')}</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={tr('Tìm theo tên, mã, địa điểm…', 'Search by name, code, place…', '按名称、编号、地点搜索…')}
+              className="w-full rounded-full border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-brand"
+              data-testid="campaign-search"
+            />
+          </label>
+          <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+            {tr('Sắp xếp', 'Sort', '排序')}
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
+              data-testid="campaign-sort"
+            >
+              <option value="default">{tr('Mặc định', 'Default', '默认')}</option>
+              <option value="ending">{tr('Sắp hết hạn', 'Ending soon', '即将截止')}</option>
+              <option value="progress">{tr('Tiến độ cao nhất', 'Highest progress', '进度最高')}</option>
+              <option value="raised">{tr('Đã quyên góp nhiều nhất', 'Most raised', '筹款最多')}</option>
+            </select>
+          </label>
+          {query.trim() ? (
+            <span className="text-xs text-slate-500" role="status">
+              {tr(`${filtered.length} kết quả`, filtered.length === 1 ? '1 result' : `${filtered.length} results`, `${filtered.length} 个结果`)}
+            </span>
+          ) : null}
         </div>
 
         {categories.length > 2 && (
@@ -467,6 +515,11 @@ export default function CampaignSection({
                     <div className="px-1 pt-3.5">
                       <div className="flex items-center gap-2 text-[11px] font-bold text-brand">
                         <span>{camp.category}</span>
+                        {percentById.has(camp.id) && (
+                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] text-emerald-700" data-testid="campaign-match">
+                            {tr('Khớp', 'Match', '匹配')} {percentById.get(camp.id)}%
+                          </span>
+                        )}
                         {camp.code && (
                           <span className="rounded bg-orange-50 px-1.5 py-0.5 font-mono text-[10px]">
                             #{camp.code}
@@ -494,6 +547,7 @@ export default function CampaignSection({
                         </span>
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-brand">
                           <HeartButton type="campaign" id={camp.id} variant="chip" />
+                          <FollowButton type="campaign" id={camp.id} compact showCount={false} />
                           {onOpenMap && hasMapPlace(camp, 'campaign') ? (
                             <button
                               type="button"

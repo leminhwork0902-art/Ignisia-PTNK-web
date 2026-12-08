@@ -1,6 +1,6 @@
 # IGNISIA PTNK
 
-Website của câu lạc bộ thiện nguyện IGNISIA, Trường Phổ thông Năng khiếu (ĐHQG-HCM). Trang có chiến dịch gây quỹ, bảng sao kê thu chi lấy từ Google Sheets, bản đồ các điểm đã đến, thời khóa biểu câu lạc bộ, giới thiệu nhân sự và một khu nội bộ cho thành viên. Giao diện có ba ngôn ngữ: tiếng Việt, tiếng Anh và tiếng Trung giản thể.
+Website của câu lạc bộ thiện nguyện IGNISIA, Trường Phổ thông Năng khiếu (ĐHQG-HCM). Trang có chiến dịch gây quỹ, bảng sao kê thu chi lấy từ Google Sheets, bản đồ các điểm đã đến, thời khóa biểu câu lạc bộ, giới thiệu nhân sự và một khu nội bộ cho thành viên. Giao diện có ba ngôn ngữ: tiếng Việt, tiếng Anh và tiếng Trung giản thể. Từ Đợt 10, Ban Điều hành sửa được nội dung web ngay trên trang (nút ✏️) hoặc ở trang `/quan-ly` (câu hỏi thường gặp, ghi chú cho Bé Lửa, tổ chức tin tưởng, hành trình, thông báo, bản tin, nhật ký thay đổi, thùng rác, thống kê), kèm tìm kiếm toàn trang, chuông thông báo, theo dõi chiến dịch và trợ lý Bé Lửa hai tầng (kho hỏi đáp trước, AI sau).
 
 ## Chạy trên máy cá nhân
 
@@ -26,8 +26,17 @@ npm run build   # build thử như Vercel
 - `tests/seasons.test.mjs`: ngày bắt đầu và kết thúc của các mùa lễ, và bảng ngày ở ba nơi phải giống hệt nhau.
 - `tests/tasks.test.mjs`: nhắc hạn công việc và xuất CSV nhật ký làm việc.
 - `tests/assets.test.mjs`: ảnh, `manifest.json`, `public/sw.js` không trỏ tới file không tồn tại.
-- `tests/i18n.test.mjs`: từ điển dịch và nội dung pháp lý đủ ba ngôn ngữ.
+- `tests/i18n.test.mjs`, `tests/i18nAudit.test.mjs`: từ điển dịch, nội dung pháp lý và mọi lời gọi `tr(vi, en, zh)` đều đủ ba ngôn ngữ (zh phải có chữ Hán).
 - `tests/social.test.mjs`, `tests/socialSync.test.mjs`: bảng tin mạng xã hội (bookmarklet, nhập link, ô tiền, form chiến dịch; xếp theo thời gian, đồng bộ Facebook / TikTok bằng mạng giả lập).
+- `tests/content.test.mjs`: lõi nội dung sửa được (bản nháp, lịch sử, gộp với bản gốc, chống ghi đè).
+- `tests/faq.test.mjs`, `tests/fuzzy.test.mjs`, `tests/chat.test.mjs`, `tests/chatbrain.test.mjs`: kho hỏi đáp (đủ ba ngôn ngữ, không chứa số tài khoản hay email cá nhân), khớp mờ, hạn mức, che thông tin cá nhân trước khi gửi cho AI.
+- `tests/notify.test.mjs`: thông báo, theo dõi, Web Push, bản tin, số liệu nhập tay, gán giao dịch vào chiến dịch, diễn giải nhật ký.
+- `tests/seo.test.mjs`: `sitemap.xml`, `robots.txt`, `api/og.js` và thẻ `noindex` trong `App.jsx` không được lệch nhau.
+- `tests/sqlSafety.test.mjs`: quét mọi file `supabase/*.sql` (bật RLS, thu hồi quyền anon, hàm `security definer` có `search_path`, không chứa khóa bí mật) và quét cả repo tìm bí mật.
+- `tests/seed.test.mjs`: `supabase/dot-10-seed.sql` khớp với dữ liệu gốc trong `src/data/`.
+- `tests/writeDenied.test.mjs`, `tests/turnstile.test.mjs`: giải thích vì sao ghi bị từ chối, cổng chống robot.
+
+Kiểm thử SQL và giao diện (cần PostgreSQL và trình duyệt, không nằm trong `npm test`) được mô tả ở `docs/QA_UAT_DOT_10.md`, mục "Kiểm thử tự động đã chạy".
 
 Mỗi lần đẩy code lên `main` hoặc mở Pull Request, GitHub tự chạy `npm ci`, `npm test`, `npm run build` (file `.github/workflows/ci.yml`). Dấu tích xanh nghĩa là qua hết. Quy trình này không dùng khóa bí mật nào.
 
@@ -37,23 +46,45 @@ Biến có tiền tố `VITE_` được đóng gói vào JavaScript gửi tới 
 
 | Biến | Dùng ở | Ghi chú |
 | --- | --- | --- |
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | trình duyệt | Khóa anon công khai. Bảo vệ thật nằm ở RLS, xem `supabase/security.sql` |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | trình duyệt, `api/chat.js`, `api/og.js`, `api/translate.js`, `api/push-send.js`, `api/extract-social.js` | Khóa anon công khai. Bảo vệ thật nằm ở RLS, xem `supabase/security.sql` |
 | `VITE_APPS_SCRIPT_URL` | trình duyệt | Nguồn sao kê dự phòng khi Supabase chưa có dữ liệu |
 | `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET` | trình duyệt | Preset phải ở chế độ unsigned |
 | `VITE_ADMIN_EMAILS` | trình duyệt | Chỉ để trống hoặc một email dự phòng |
-| `VITE_ADMIN_PASSWORD` | chỉ `npm run dev` | Không có tác dụng trong bản build |
-| `GROQ_API_KEY` | `api/chat.js` | Bí mật |
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | `api/chat.js` | Tùy chọn: để trống thì dùng `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`. Máy chủ đọc dữ liệu công khai cho Bé Lửa bằng khóa anon (không dùng service role) |
-| `APPS_SCRIPT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` | `api/sync-statement.js` | Bí mật |
+| `VITE_TURNSTILE_SITE_KEY` | trình duyệt | Để trống thì cổng chống robot tự tắt |
+| `VITE_LOGIN_OTP` | trình duyệt | `off` để tắt tạm OTP email khi SMTP gặp sự cố |
+| `VITE_VAPID_PUBLIC_KEY` | trình duyệt | Khóa công khai Web Push, cặp với `VAPID_PRIVATE_KEY`. Để trống thì không bật thông báo đẩy |
+| `VITE_RELEASE` | trình duyệt | Nhãn phiên bản ghi kèm nhật ký lỗi (tùy chọn) |
+| `VITE_ADMIN_PASSWORD` | chỉ `npm run dev` | Không có tác dụng trong bản build; không đặt trên Vercel |
+| `GROQ_API_KEY` | `api/chat.js`, `api/translate.js` | Bí mật. Bé Lửa và nút "gợi ý dịch" của Ban Điều hành |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | `api/chat.js` và các hàm khác | Tùy chọn: để trống thì dùng `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`. Máy chủ đọc dữ liệu công khai cho Bé Lửa bằng khóa anon (không dùng service role) |
+| `CHAT_GUEST_SALT` | `api/chat.js` | Chuỗi ngẫu nhiên dài, dùng băm địa chỉ khách khi tính hạn mức Bé Lửa (khách 15 lượt/ngày, thành viên CLB 40) |
+| `CLUB_PUBLIC_EMAIL` | `api/chat.js` | Email công khai của CLB; không bị che khi lọc thông tin cá nhân. Để trống thì mọi email đều bị che |
+| `APPS_SCRIPT_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` | `api/sync-statement.js` | Bí mật. Khóa service role bỏ qua RLS nên là khóa nguy hiểm nhất |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | `api/push-send.js` | Bí mật (khóa riêng). Tạo bằng `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` dạng `mailto:email-clb@...`. Chỉ gửi khi Ban Điều hành bấm gửi, không tự gửi |
 | `FB_PAGE_ID`, `FB_PAGE_TOKEN` | `api/sync-social.js` | Bí mật. Tùy chọn: tự kéo bài Facebook về bảng tin, xem `HUONG_DAN_BANG_TIN.md` mục 5 |
 | `TIKTOK_RSS_URL`, `FACEBOOK_RSS_URL`, `TIKTOK_HANDLE` | `api/sync-social.js` | Tùy chọn: nguồn cấp RSS cho TikTok (hoặc Facebook). Đường dẫn RSS coi như bí mật |
-| `ALLOWED_ORIGINS`, `ALLOW_QUERY_SECRET` | tùy chọn | Xem chú thích trong `.env.example` |
+| `ALLOWED_ORIGINS`, `ALLOW_QUERY_SECRET` | tùy chọn | Danh sách tên miền được gọi `api/*`; xem chú thích trong `.env.example` |
+
+Mẫu đầy đủ (chỉ có chỗ giữ chỗ) nằm ở `.env.example`. Giá trị thật chỉ nhập ở Vercel hoặc Supabase, không bao giờ ghi vào file.
 
 ## Triển khai lên Vercel
 
 1. Nhập cùng các biến ở trên vào Project, Settings, Environment Variables.
-2. Deploy. `vercel.json` đã có tiêu đề bảo mật (CSP, HSTS...), quy tắc chuyển hướng đường dẫn và lịch chạy `api/sync-statement.js` mỗi 15 phút.
-3. Làm theo `ADMIN_TODO.md` trước khi mở cho người dùng thật.
+2. Deploy. `vercel.json` đã có tiêu đề bảo mật (CSP, HSTS...), quy tắc chuyển hướng đường dẫn (trình thu thập của mạng xã hội được đưa tới `api/og.js`) và lịch chạy `api/sync-statement.js` mỗi 15 phút.
+3. Làm theo `ADMIN_TODO.md` trước khi mở cho người dùng thật. Hướng dẫn vận hành Đợt 10 (SQL, tài khoản, trang `/quan-ly`, tên miền riêng) nằm ở `docs/HUONG_DAN_VAN_HANH_DOT_10.md`.
+4. Khi cập nhật tính năng lớn, tăng số phiên bản cache trong `public/sw.js` (hiện là `ignisia-ptnk-static-v19`) để điện thoại tải bản mới.
+
+## Cơ sở dữ liệu Supabase
+
+Chạy các file trong `supabase/` bằng SQL Editor, đúng thứ tự: `security.sql`, `social-v2.sql`, `dot-1.sql`, `dot-3.sql`, `dot-3-don-email-giu-cho.sql`, `dot-5.sql`, `dot-6.sql`, `dot-7.sql`, `dot-8.sql`, `dot-9.sql`, rồi các file của Đợt 10:
+
+1. `dot-2-aal2.sql` (chỉ khi mọi quản trị viên đã bật TOTP; xem `dot-2-aal2-check.sql`)
+2. `dot-10.sql`: nội dung sửa được (có bản nháp và lịch sử), hỏi đáp, ghi chú và hạn mức Bé Lửa, tổ chức tin tưởng, hành trình, thông báo, Web Push, nhật ký lỗi, thống kê ẩn danh, nhật ký thay đổi, thùng rác 30 ngày, bảng người ủng hộ, gán giao dịch vào chiến dịch, hàm `my_edit_scope`
+3. `dot-10-seed.sql`: nạp 246 câu hỏi, các ghi chú cho Bé Lửa, mốc hành trình và tổ chức tin tưởng ban đầu (chạy lại được, không ghi đè phần đã sửa; do `node scripts/gen-faq-sql.mjs` sinh ra từ `src/data/`, đừng sửa tay)
+4. `dot-10b.sql`: theo dõi, thông báo riêng tư, hỏi đáp chiến dịch, cập nhật chiến dịch
+5. `dot-10c.sql`: đăng ký nhận bản tin bằng email (chỉ Ban Điều hành đọc được danh sách)
+
+Mọi file chạy lại nhiều lần vẫn an toàn và có file `-rollback`. Hoàn tác theo thứ tự ngược lại (10c, rồi 10b, rồi 10).
 
 ## Cấu trúc
 
@@ -62,18 +93,23 @@ api/                      hàm máy chủ của Vercel
   chat.js                 trợ lý Bé Lửa (gọi Groq, tự đọc dữ liệu công khai từ Supabase bằng khóa anon, prompt nằm ở máy chủ)
   sync-statement.js       đồng bộ Google Sheets sang Supabase, chạy bằng cron
   sync-social.js          kéo bài mới từ Facebook / TikTok về bảng tin mạng xã hội (Graph API hoặc RSS)
-  og.js                   thẻ xem trước khi chia sẻ link chiến dịch
+  og.js                   thẻ xem trước khi chia sẻ link chiến dịch và các trang chính
+  translate.js            gợi ý dịch vi/en/zh cho Ban Điều hành (cần đăng nhập, chỉ quản trị)
+  push-send.js            gửi Web Push khi Ban Điều hành bấm gửi thông báo (cần khóa VAPID)
+  extract-social.js       lấy chữ và ảnh từ link bài mạng xã hội
 google-apps-script/       mã Apps Script xuất bảng sao kê thành JSON
-supabase/security.sql     mẫu chính sách RLS (chưa chạy thử, xem ADMIN_TODO.md)
+supabase/                 SQL từng đợt (security.sql, social-v2.sql, dot-*.sql) và file hoàn tác
+docs/                     hướng dẫn vận hành Đợt 10 và bản kiểm thử thủ công QA/UAT
 public/                   ảnh, manifest, sitemap, service worker, theme-boot.js (đặt mùa lễ trước khi vẽ trang)
 scripts/run-tests.mjs     trình chạy `npm test`
 tests/                    các bài kiểm thử (*.test.mjs)
 .github/workflows/        CI trên GitHub
 src/
   App.jsx                 định tuyến, dữ liệu và trạng thái chung
-  components/             các trang và hộp thoại
+  components/             các trang và hộp thoại (components/manage/: các thẻ của trang /quan-ly)
   data/                   dữ liệu mặc định khi chưa có gì trong Supabase
-  lib/                    i18n, giờ Việt Nam, CSV, lọc link, Cloudinary, Supabase
+  lib/                    i18n, giờ Việt Nam, CSV, lọc link, Cloudinary, Supabase, nội dung sửa được (content*.js),
+                          Bé Lửa (chatBrain.js, faqEngine.js), thông báo, theo dõi, bản tin, thống kê
 ```
 
 ## Đa ngôn ngữ
@@ -98,10 +134,12 @@ Muốn có logo và ảnh chia sẻ riêng cho Tết: đặt ảnh trong `public
 
 ## Quản trị
 
-Đăng nhập bằng email thuộc danh sách quản trị trong bảng `club_access_config` của Supabase. Chiến dịch có thể đặt **ngày kết thúc**, khi đó số ngày còn lại tự tính theo giờ Việt Nam. Chiến dịch không đặt ngày kết thúc vẫn dùng số ngày đã nhập như trước.
+Đăng nhập bằng email thuộc danh sách quản trị trong bảng `club_access_config` của Supabase. Từ Đợt 10, quyền sửa nội dung web thuộc **Ban Điều hành và Ban Dev** (ban chính hoặc ban phụ trong bảng `org_members`) cùng các email trong danh sách quản trị cũ; Trưởng và Phó ban khác chỉ gửi đề xuất. Trang `/quan-ly` chỉ mở cho nhóm này, riêng thẻ "Lỗi kỹ thuật" chỉ Ban Dev thấy. Chiến dịch có thể đặt **ngày kết thúc**, khi đó số ngày còn lại tự tính theo giờ Việt Nam. Chiến dịch không đặt ngày kết thúc vẫn dùng số ngày đã nhập như trước.
 
 ## Tài liệu kèm theo
 
+- `docs/HUONG_DAN_VAN_HANH_DOT_10.md`: hướng dẫn vận hành cho Ban Điều hành và Ban Dev (thứ tự SQL, cấp quyền, trang `/quan-ly`, bản tin, thông báo đẩy, tên miền riêng, sao lưu, xử lý sự cố).
+- `docs/QA_UAT_DOT_10.md` và `docs/QA_UAT_DOT_10.pdf`: bản kiểm thử thủ công chi tiết theo trang, tính năng, vai trò và thiết bị.
 - `CLAUDE.md`: quy ước làm việc với code của dự án (màu sắc, ba ngôn ngữ, phân quyền, ảnh, cache PWA, mùa lễ, kiểm thử).
 - `HUONG_DAN_BANG_TIN.md`: cách đăng bài bảng tin CLB, lấy đủ chữ và ảnh từ Facebook (bookmarklet), nhập chiến dịch và workshop ấn phẩm.
 - `ADMIN_TODO.md`: việc chủ dự án phải tự làm (đổi khóa, chạy SQL, kiểm tra).

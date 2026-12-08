@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'ignisia-ptnk-static-v18';
+const STATIC_CACHE = 'ignisia-ptnk-static-v19';
 const APP_SHELL = ['/', '/manifest.json', '/images/logo-ignisia-160.jpg', '/images/logo-ptnk.png'];
 
 self.addEventListener('install', (event) => {
@@ -74,6 +74,54 @@ self.addEventListener('fetch', (event) => {
         .catch(() => cached);
 
       return cached || networkFetch;
+    })
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Thông báo đẩy (Web Push). Nội dung do /api/push-send gửi: { title:{vi,en,zh}, body:{vi,en,zh}, url }.
+// ---------------------------------------------------------------------------
+function pickLang(obj) {
+  if (!obj) return '';
+  if (typeof obj === 'string') return obj;
+  const nav = String((self.navigator && self.navigator.language) || 'vi').toLowerCase();
+  const key = nav.startsWith('zh') ? 'zh' : nav.startsWith('en') ? 'en' : 'vi';
+  return obj[key] || obj.vi || obj.en || obj.zh || '';
+}
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {};
+  }
+  const title = pickLang(data.title) || 'IGNISIA PTNK';
+  const body = pickLang(data.body);
+  const url = typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : '/';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: '/images/logo-ignisia-160.jpg',
+      badge: '/images/logo-ignisia-160.jpg',
+      data: { url },
+      tag: 'ignisia-' + url,
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ('focus' in client) {
+          if ('navigate' in client) client.navigate(target).catch(() => {});
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow ? self.clients.openWindow(target) : undefined;
     })
   );
 });

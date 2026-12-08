@@ -496,7 +496,7 @@ let urlCounter = 0;
  * Chạy handler với fetch giả. `groq` là hàm (model, payload, nth) => { status, reply } điều khiển từng lượt gọi Groq.
  * Trả về { res, groqCalls, supaCalls, allRequests }.
  */
-async function run({ body, env = {}, raw = makeRaw(), supaOpts = {}, groq, req } = {}) {
+async function run({ body, env = {}, raw = makeRaw(), supaOpts = {}, groq, req, supaHook } = {}) {
   const saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   const savedFetch = globalThis.fetch;
   ENV_KEYS.forEach((k) => delete process.env[k]);
@@ -522,6 +522,10 @@ async function run({ body, env = {}, raw = makeRaw(), supaOpts = {}, groq, req }
         json: async () => ({ choices: [{ message: { content: out.reply } }] }),
       };
     }
+    if (supaHook) {
+      const hooked = supaHook(String(url), init);
+      if (hooked) return hooked;
+    }
     return supa(url, init);
   };
   const silence = console.error;
@@ -542,6 +546,9 @@ async function run({ body, env = {}, raw = makeRaw(), supaOpts = {}, groq, req }
 
 const ask = (text, extra = {}) => ({ messages: [{ role: 'user', content: text }], language: 'vi', ...extra });
 
+const SNAPSHOT_URL = /\/rest\/v1\/(campaigns|club_settings|club_schedule|transactions|org_members|social_posts)\?/;
+const snapshotCalls = (calls) => calls.filter((c) => SNAPSHOT_URL.test(c.url));
+
 test('api/chat: kiểm tra phương thức, nguồn gọi, thiếu khóa, thiếu tin nhắn', async () => {
   assert.equal((await run({ req: makeReq({ method: 'GET' }) })).res.statusCode, 405);
   assert.equal((await run({ req: makeReq({ body: ask('hi'), origin: 'https://evil.example' }) })).res.statusCode, 403);
@@ -558,7 +565,7 @@ test('api/chat: máy chủ tự đọc Supabase bằng khóa anon và đưa dữ
   assert.equal(res.body.ok, true);
   assert.equal(res.body.model, 'openai/gpt-oss-120b');
   assert.equal(res.body.knowledge, 'server');
-  assert.equal(supaCalls.length, 6);
+  assert.equal(snapshotCalls(supaCalls).length, 6);
   assert.ok(supaCalls.every((c) => c.headers.apikey === 'ANON-TEST' && c.headers.Authorization === 'Bearer ANON-TEST'));
   const prompt = groqCalls[0].messages.map((m) => m.content).join('\n');
   assert.ok(prompt.includes('Mùa Đông Ấm Áp') && prompt.includes('Hôm nay (giờ Việt Nam):'));
@@ -613,11 +620,104 @@ test('api/chat: Supabase lỗi hoặc đọc được quá ít nguồn thì quay
 test('api/chat: lượt hỏi thứ hai trong 60 giây dùng bộ nhớ tạm, không đọc lại Supabase', async () => {
   const env = {};
   const first = await run({ body: ask('hi'), env });
-  assert.equal(first.supaCalls.length, 6);
+  assert.equal(snapshotCalls(first.supaCalls).length, 6);
   // cùng địa chỉ Supabase => còn trong bộ nhớ tạm
   const second = await run({ body: ask('hello'), env: { SUPABASE_URL: first.supaUrl } });
-  assert.equal(second.supaCalls.length, 0);
+  assert.equal(snapshotCalls(second.supaCalls).length, 0);
   assert.equal(second.res.body.knowledge, 'server');
+});
+
+/* ------------------------------------------------------------------ api/chat: hạn mức, đăng nhập, che thông tin, kiến thức động */
+
+const rpcQuota = (out, seen = []) => (url, init) => {
+  if (!url.includes('/rest/v1/rpc/chat_quota_take')) return null;
+  seen.push({ url, init });
+  return { ok: true, status: 200, json: async () => out };
+};
+
+test('api/chat: hết hạn mức ngày thì trả 429 mã DAILY_LIMIT và KHÔNG gọi mô hình', async () => {
+  const { res, groqCalls } = await run({ body: ask('hi'), supaHook: rpcQuota({ allowed: false, used: 15, limit: 15, member: false }) });
+  assert.equal(res.statusCode, 429);
+  assert.equal(res.body.code, 'DAILY_LIMIT');
+  assert.equal(res.body.limit, 15);
+  assert.equal(groqCalls.length, 0);
+});
+
+test('api/chat: còn hạn mức thì trả lời và báo số lượt đã dùng', async () => {
+  const { res } = await run({ body: ask('hi'), supaHook: rpcQuota({ allowed: true, used: 4, limit: 40, member: true }) });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.quota, { used: 4, limit: 40, member: true });
+});
+
+test('api/chat: gửi token đăng nhập của người dùng cho hàm hạn mức; khách thì dùng khóa anon và mã băm ẩn danh', async () => {
+  const seen = [];
+  const jwt = 'a'.repeat(30) + '.' + 'b'.repeat(30) + '.' + 'c'.repeat(30);
+  const mem = makeReq({ body: ask('hi') });
+  mem.headers.authorization = `Bearer ${jwt}`;
+  await run({ req: mem, supaHook: rpcQuota({ allowed: true, used: 1, limit: 40, member: true }, seen) });
+  assert.equal(seen[0].init.headers.Authorization, `Bearer ${jwt}`);
+  const guest = [];
+  const g = makeReq({ body: ask('hi') });
+  await run({ req: g, supaHook: rpcQuota({ allowed: true, used: 1, limit: 15, member: false }, guest) });
+  assert.equal(guest[0].init.headers.Authorization, 'Bearer ANON-TEST');
+  const key = JSON.parse(guest[0].init.body).p_guest_key;
+  assert.match(key, /^[0-9a-f]{40}$/, 'khóa khách là mã băm, không phải IP');
+  assert.ok(!JSON.stringify(guest[0].init).includes('10.0.'), 'không gửi IP thật');
+});
+
+test('api/chat: che email, số điện thoại, mật khẩu/OTP trong tin nhắn trước khi gửi cho Groq', async () => {
+  const text = 'email tôi a.b@gmail.com, sđt 0912 345 678, mật khẩu của tôi là Abc12345, stk 1234567890123, ủng hộ 500.000đ';
+  const { groqCalls } = await run({ body: ask(text) });
+  const sent = JSON.stringify(groqCalls[0].messages);
+  assert.ok(!sent.includes('a.b@gmail.com'));
+  assert.ok(!sent.includes('0912 345 678'));
+  assert.ok(!sent.includes('Abc12345'));
+  assert.ok(!sent.includes('1234567890123'));
+  assert.ok(sent.includes('500.000đ'), 'số tiền ủng hộ không bị che');
+});
+
+test('api/chat: FAQ và ghi chú liên quan được đưa vào ngữ cảnh; mục chỉ-thành-viên chỉ có khi hàm hạn mức xác nhận thành viên', async () => {
+  const faqRows = [
+    { id: 'pub', category: 'x', q: { vi: 'Làm sao xin giấy chứng nhận hoàn thành nhiệm kỳ?', en: 'How to get a completion certificate?', zh: '怎样获得证书？' }, a: { vi: 'TRA-LOI-CONG-KHAI-CHUNG-NHAN', en: 'x', zh: 'y' }, kw: '', audience: 'public', status: 'published', sort: 1 },
+    { id: 'mem', category: 'x', q: { vi: 'Quy trình xin giấy chứng nhận nội bộ ra sao?', en: 'x', zh: 'y' }, a: { vi: 'TRA-LOI-RIENG-THANH-VIEN', en: 'x', zh: 'y' }, kw: '', audience: 'member', status: 'published', sort: 2 },
+  ];
+  const hook = (quota) => (url) => {
+    const q = rpcQuota(quota)(url);
+    if (q) return q;
+    if (url.includes('/rest/v1/faq?')) return { ok: true, status: 200, json: async () => faqRows.filter((r) => quota.member || r.audience === 'public') };
+    if (url.includes('/rest/v1/bot_notes?') || url.includes('/rest/v1/site_content?')) return { ok: true, status: 200, json: async () => [] };
+    return null;
+  };
+  const jwt = 'a'.repeat(30) + '.' + 'b'.repeat(30) + '.' + 'c'.repeat(30);
+  const guestReq = makeReq({ body: ask('xin giấy chứng nhận hoàn thành nhiệm kỳ thế nào') });
+  const g = await run({ req: guestReq, env: { SUPABASE_URL: 'https://kn-guest.supabase.co' }, supaHook: hook({ allowed: true, used: 1, limit: 15, member: false }) });
+  const guestPrompt = JSON.stringify(g.groqCalls[0].messages);
+  assert.ok(guestPrompt.includes('TRA-LOI-CONG-KHAI-CHUNG-NHAN'));
+  assert.ok(!guestPrompt.includes('TRA-LOI-RIENG-THANH-VIEN'));
+
+  const memReq = makeReq({ body: ask('quy trình xin giấy chứng nhận nội bộ ra sao') });
+  memReq.headers.authorization = `Bearer ${jwt}`;
+  const m = await run({ req: memReq, env: { SUPABASE_URL: 'https://kn-member.supabase.co' }, supaHook: hook({ allowed: true, used: 1, limit: 40, member: true }) });
+  assert.ok(JSON.stringify(m.groqCalls[0].messages).includes('TRA-LOI-RIENG-THANH-VIEN'));
+  // mọi lần đọc FAQ đều lọc status=published (bản nháp không lọt vào bộ nhớ tạm)
+  const faqReads = m.allRequests.filter((r) => r.url.includes('/rest/v1/faq?'));
+  assert.ok(faqReads.length >= 1 && faqReads.every((r) => r.url.includes('status=eq.published')));
+  // và luôn không lộ service_role
+  assert.ok(!JSON.stringify(m.allRequests).includes('SERVICE-ROLE-CANARY'));
+});
+
+test('api/chat: nội dung tuyển sinh động — đơn đóng thì ngữ cảnh ghi ĐANG ĐÓNG, bật mở thì có link', async () => {
+  const hook = (recruit) => (url) => {
+    if (url.includes('/rest/v1/site_content?')) return { ok: true, status: 200, json: async () => (recruit ? [{ key: 'recruit', value: recruit }] : []) };
+    if (url.includes('/rest/v1/faq?') || url.includes('/rest/v1/bot_notes?')) return { ok: true, status: 200, json: async () => [] };
+    return null;
+  };
+  const closed = await run({ body: ask('Làm sao để tham gia câu lạc bộ?'), env: { SUPABASE_URL: 'https://rc-closed.supabase.co' }, supaHook: hook(null) });
+  assert.match(JSON.stringify(closed.groqCalls[0].messages), /ĐANG ĐÓNG/);
+  const open = await run({ body: ask('Làm sao để tham gia câu lạc bộ?'), env: { SUPABASE_URL: 'https://rc-open.supabase.co' }, supaHook: hook({ open: true, formUrl: 'https://forms.example/ignisia', deadline: '2026-12-31', jdUrl: '', term: { vi: 'Gen 4.0', en: 'Gen 4.0', zh: '第四代' }, closedNote: { vi: 'x', en: 'x', zh: 'x' } }) });
+  const p = JSON.stringify(open.groqCalls[0].messages);
+  assert.match(p, /ĐANG MỞ/);
+  assert.match(p, /forms\.example\/ignisia/);
 });
 
 test('api/chat: chuyển sang gpt-oss-20b khi 120b bị giới hạn, lỗi máy chủ, lỗi mạng hoặc trả rỗng', async () => {

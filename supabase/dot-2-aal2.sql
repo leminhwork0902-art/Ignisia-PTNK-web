@@ -11,6 +11,9 @@
 -- và vẫn bật được TOTP, nhưng chưa sửa được nội dung quản trị cho tới khi bật.
 --
 -- Khẩn cấp (bị khóa quyền Admin): chạy dot-2-aal2-rollback.sql để trả lại như cũ.
+--
+-- LƯU Ý ĐỢT 10: file này viết lại is_club_admin() chỉ theo danh sách email. Nếu bạn đã chạy hoặc sẽ chạy dot-10.sql
+-- (quyền theo Ban Điều hành / Ban Dev) thì SAU file này hãy chạy lại dot-10.sql một lần: nó tự nhận ra TOTP đang bật và giữ nguyên.
 -- File không chứa bí mật nào. Danh sách email Admin vẫn nằm trong bảng club_access_config.
 -- =====================================================================
 create or replace function public.is_club_admin()

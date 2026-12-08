@@ -366,7 +366,7 @@ export default function CharityMapSection({
         badge: 'Trụ sở chính',
         badgeClass: 'bg-red-50 text-red-600 border-red-200',
         title: 'CLB Thiện nguyện IGNISIA, Trường Phổ thông Năng khiếu',
-        locationName: '153 Nguyễn Chí Thanh, Phường 9, Quận 5, TP. Hồ Chí Minh',
+        locationName: '153 Nguyễn Chí Thanh, phường An Đông, TP. Hồ Chí Minh',
         mapQuery: 'Trường Phổ thông Năng khiếu ĐHQG-HCM, 153 Nguyễn Chí Thanh, Quận 5, TP.HCM',
         description: 'Điểm kết nối các hoạt động thiện nguyện học sinh PTNK.',
         goal: 0,
@@ -1043,7 +1043,7 @@ export default function CharityMapSection({
                   required
                   value={hubForm.title}
                   onChange={(e) => setHubForm({ ...hubForm, title: e.target.value })}
-                  placeholder="VD: Điểm tiếp nhận hiện vật, Trường PTNK Cơ sở 1"
+                  placeholder="VD: Điểm tiếp nhận hiện vật, Trường PTNK cơ sở An Đông"
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-brand"
                 />
               </div>

@@ -16,9 +16,14 @@ export const TIER = {
   ADMIN: 'admin',
 };
 
-export function computeTier(currentUser, accessInfo, clubConfig) {
+/**
+ * `scope` (tùy chọn) là kết quả hỏi máy chủ (xem lib/editScope.js): Ban Điều hành / Ban Dev, tính cả ban PHỤ.
+ * Không có scope (chưa chạy dot-10.sql, lỗi mạng) thì cách tính cũ giữ nguyên.
+ */
+export function computeTier(currentUser, accessInfo, clubConfig, scope = null) {
   if (!currentUser?.email) return TIER.GUEST;
   if (checkIsAdminEmail(currentUser.email, clubConfig?.adminEmails)) return TIER.ADMIN;
+  if (scope && (scope.orgEditor || scope.legacy)) return TIER.ADMIN;
   if (accessInfo?.isClubMember) return accessInfo.isManager ? TIER.LEAD : TIER.MEMBER;
   return TIER.USER;
 }

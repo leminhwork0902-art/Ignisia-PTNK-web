@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Camera, Check, Copy, HandHeart, Loader2, PartyPopper, Search } from 'lucide-react';
+import { BellRing, Camera, Check, Copy, HandHeart, Image as ImageIcon, Loader2, PartyPopper, Search } from 'lucide-react';
 import Avatar from './Avatar';
 import { uploadErrorMessage, uploadImageToCloudinary } from '../lib/cloudinary';
 import { foldText, txBelongsToDonor, txMatchesCampaign } from '../lib/engagement';
@@ -10,6 +10,9 @@ import { isMissingSchemaError, profileErrorMessage, saveMyProfile, setMyAvatar, 
 import { supabase } from '../lib/supabaseClient';
 import { safeHttpUrl } from '../lib/socialUtil';
 import { formatVnd, useTr } from '../lib/tr';
+import { downloadBlob, renderThankYou } from '../lib/thankYou';
+import { CLUB_CONFIG } from '../data/clubConfig';
+import MonthlyReminderButton from './MonthlyReminderButton';
 
 const INPUT =
   'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-brand focus:ring-2 focus:ring-orange-100';
@@ -419,7 +422,24 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
   const { list, total, campaignCount } = useMyDonations(profile, transactions, campaigns);
+  const [makingId, setMakingId] = useState('');
   const code = profile?.donor_code || '';
+  const makeThankYou = async (row, title) => {
+    setMakingId(row.key);
+    try {
+      const blob = await renderThankYou({
+        name: profile?.display_name || profile?.username || '',
+        amount: row.sum,
+        count: row.count,
+        campaign: title,
+        date: row.last,
+        lang: tr.lang,
+      });
+      if (blob) downloadBlob(blob, `cam-on-ignisia-${(row.last || 'ung-ho').replace(/[^0-9-]/g, '')}.png`);
+    } finally {
+      setMakingId('');
+    }
+  };
   const generalName = tr('Quỹ chung IGNISIA', 'IGNISIA general fund', 'IGNISIA 公共基金');
 
   // Gom các khoản ủng hộ theo chiến dịch (mỗi dòng bảng = một chiến dịch).
@@ -509,6 +529,23 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
         </button>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-orange-200 bg-orange-50/60 p-5">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+            <BellRing className="h-4 w-4 text-brand" aria-hidden="true" />
+            {tr('Nhắc tôi ủng hộ hằng tháng', 'Remind me to give every month', '每月提醒我捐赠')}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            {tr(
+              'Thêm một lời nhắc lặp lại mỗi tháng vào lịch của bạn. Số tiền và thời điểm do bạn tự quyết định, web không tự trừ tiền.',
+              'Adds a monthly repeating reminder to your calendar. You decide the amount and when; the site never charges you.',
+              '在日历中添加每月重复的提醒。金额和时间由您决定，网站不会自动扣款。'
+            )}
+          </p>
+        </div>
+        <MonthlyReminderButton clubConfig={CLUB_CONFIG} donorCode={code} />
+      </div>
+
       <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5">
         <div className="flex flex-wrap items-center gap-2.5">
           <select
@@ -566,6 +603,7 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
                   <th className="px-2 py-3">{tr('Số lượt ủng hộ', 'Donations', '捐赠次数')}</th>
                   <th className="px-2 py-3">{tr('Mục tiêu', 'Goal', '目标')}</th>
                   <th className="px-2 py-3">{tr('Đã đạt được', 'Raised', '已筹得')}</th>
+                  <th className="px-2 py-3">{tr('Thiệp cảm ơn', 'Thank-you card', '感谢卡')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -578,6 +616,18 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
                     </td>
                     <td className="px-2 py-3 tabular-nums text-slate-600">{r.campaign?.goal ? formatVnd(r.campaign.goal) : '—'}</td>
                     <td className="px-2 py-3 tabular-nums text-slate-600">{r.campaign ? formatVnd(r.campaign.raised || 0) : '—'}</td>
+                    <td className="px-2 py-3">
+                      <button
+                        type="button"
+                        onClick={() => makeThankYou(r, r.campaign?.title || generalName)}
+                        disabled={makingId === r.key}
+                        className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1.5 text-[11px] font-extrabold text-brand hover:bg-orange-100 disabled:opacity-60"
+                        data-testid="thank-you-btn"
+                      >
+                        {makingId === r.key ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <ImageIcon className="h-3 w-3" aria-hidden="true" />}
+                        {tr('Tải ảnh', 'Download', '下载图片')}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

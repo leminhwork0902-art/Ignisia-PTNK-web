@@ -274,6 +274,21 @@ const AUTO_PHRASES = {
     en: 'Drop-off Hub & Headquarters',
     zh: '捐赠接收点与总部',
   },
+  'Trường Phổ thông Năng khiếu, cơ sở An Đông (thường gọi là Quận 5)': {
+    en: 'High School for the Gifted, An Đông campus (usually called District 5)',
+    zh: '英才高中 An Đông 校区（通称第五郡校区）',
+  },
+  'Điểm kết nối cơ sở Đông Hòa': { en: 'Đông Hòa campus hub', zh: 'Đông Hòa 校区联络点' },
+  'Trường Phổ thông Năng khiếu, cơ sở Đông Hòa (thường gọi là Thủ Đức)': {
+    en: 'High School for the Gifted, Đông Hòa campus (usually called Thủ Đức)',
+    zh: '英才高中 Đông Hòa 校区（通称守德校区）',
+  },
+  'Điểm tập kết vật phẩm thiện nguyện và tổ chức các buổi workshop gây quỹ dành cho học sinh cơ sở Đông Hòa.': {
+    en: 'Collection point for charity items and venue for fundraising workshops for students at the Đông Hòa campus.',
+    zh: 'Đông Hòa 校区学生的公益物资集结点及筹款工作坊举办地。',
+  },
+  'Trường PTNK, cơ sở An Đông (thường gọi là Quận 5)': { en: 'PTNK, An Đông campus (usually District 5)', zh: 'PTNK An Đông 校区（通称第五郡）' },
+  'Trường PTNK, cơ sở Đông Hòa (thường gọi là Thủ Đức)': { en: 'PTNK, Đông Hòa campus (usually Thủ Đức)', zh: 'PTNK Đông Hòa 校区（通称守德）' },
   'Trường Phổ thông Năng khiếu — Cơ sở 1 (Quận 5)': {
     en: 'PTNK High School — Campus 1 (District 5)',
     zh: '天才高中 — 第一校区（第五郡）',

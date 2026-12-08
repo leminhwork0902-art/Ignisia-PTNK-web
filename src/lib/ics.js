@@ -83,6 +83,7 @@ export function buildIcs(ev, now = new Date()) {
     lines.push(`DTSTART;VALUE=DATE:${dayStamp(ev.date)}`);
     lines.push(`DTEND;VALUE=DATE:${dayStamp(ev.date, 1)}`);
   }
+  if (ev.recurrence === 'MONTHLY') lines.push('RRULE:FREQ=MONTHLY');
   lines.push(`SUMMARY:${escapeText(ev.title || 'IGNISIA PTNK')}`);
   if (ev.location) lines.push(`LOCATION:${escapeText(ev.location)}`);
   const desc = [ev.description, ev.url].filter(Boolean).join('\n\n');
@@ -107,6 +108,7 @@ export function googleCalendarUrl(ev) {
   }
   const q = new URLSearchParams({ action: 'TEMPLATE', text: ev.title || 'IGNISIA PTNK', dates });
   if (ev.location) q.set('location', ev.location);
+  if (ev.recurrence === 'MONTHLY') q.set('recur', 'RRULE:FREQ=MONTHLY');
   const details = [ev.description, ev.url].filter(Boolean).join('\n\n');
   if (details) q.set('details', details);
   return `https://calendar.google.com/calendar/render?${q.toString()}`;

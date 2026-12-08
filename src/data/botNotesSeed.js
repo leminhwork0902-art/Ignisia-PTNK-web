@@ -1,0 +1,95 @@
+/* Ghi chú kiến thức cho Bé Lửa (bảng bot_notes). Nguồn: 4 booklet, bộ mô tả công việc Gen 4.0 và tài liệu training Ban Design.
+ * `public`: ai hỏi cũng được trả lời. `member`: chỉ đưa cho AI khi người hỏi là thành viên đã đăng nhập (RLS lo phần chặn).
+ * KHÔNG ghi tên người, email, số điện thoại, số tài khoản. Quản trị viên sửa / thêm ở "Quản lý nội dung → Ghi chú Bé Lửa". */
+export const BOT_NOTES_SEED = [
+  {
+    key: 'gens',
+    title: 'Các thế hệ của câu lạc bộ',
+    audience: 'public',
+    body: 'Gen 1.0 (từ 08/2023) mang tên Benignity PTNK, bắt đầu bằng chuyến từ thiện "Mộc" giữa tháng 8/2023. Gen 2.0 tuyển thành viên từ 08/2024. Gen 3.0 là nhiệm kỳ có workshop Solace (07/12/2024), 500 phần ăn yêu thương (29/12) và chuyến thăm Mái ấm Kim Chi lần 2 (29/03/2025). Gen 4.0 mang tên Ignisia PTNK, đổi tên ngày 23/10/2025, nhiệm kỳ 10/2026 – 10/2027 với 8 ban. Mục tiêu và sứ mệnh vẫn giữ nguyên: mang lại giá trị tích cực cho xã hội và rủ thêm bạn trẻ cùng làm thiện nguyện.',
+  },
+  {
+    key: 'names',
+    title: 'Ý nghĩa tên Benignity và Ignisia',
+    audience: 'public',
+    body: '"Benignity" nghĩa là tấm lòng tốt, sự nhân từ và khoan dung. "Ignisia" lấy cảm hứng từ "ignis", tiếng Latin nghĩa là ngọn lửa: một tia lửa nhỏ có thể thắp lên nhiều ngọn lửa khác, giống một việc thiện nhỏ có thể lan tỏa. Biểu tượng của câu lạc bộ là ngọn lửa cam. Nếu ai hỏi về email cũ có đuôi benignity thì đó là địa chỉ của tên cũ; địa chỉ liên hệ hiện tại luôn lấy theo dòng "Kênh liên hệ" trong dữ liệu.',
+  },
+  {
+    key: 'activities',
+    title: 'Số liệu các hoạt động đã làm (theo booklet)',
+    audience: 'public',
+    body: 'Workshop Solace 07/12/2024: hơn 200 người tiếp cận, gần 50 thành viên chuẩn bị, gây quỹ hơn 30.000.000 VNĐ, tại tầng 4, 24 Lê Thánh Tôn, Quận 1. 500 phần ăn yêu thương 29/12: nấu mì trộn, trứng, xúc xích, rau, kèm 500 áo mưa và 500 chai nước suối, hơn 30 thành viên, phát ở quận 1, 3, 4, 5, 10, Bình Thạnh, Tân Bình. Mái ấm Kim Chi lần 2 (29/03/2025) tại Chùa Long Thạnh, Thủ Thừa, Long An: gần 40 thành viên, 5 thùng sữa, 50 phần bánh, gần 70 gấu bông, 25 bộ cờ, hơn 100 món đồ chơi và 10.000.000 VNĐ tiền mặt. Workshop Pinocchia: hơn 100 người, 40 staff, gây quỹ hơn 10.000.000 VNĐ. Hỗ trợ miền Trung: 7.000.000 VNĐ. 300 suất ăn cận Tết: hơn 30 staff, hơn 300 suất. Chỉ nêu đúng các con số này, không suy ra tổng.',
+  },
+  {
+    key: 'join',
+    title: 'Tham gia câu lạc bộ: yêu cầu, thời gian, quyền lợi',
+    audience: 'public',
+    body: 'Thành viên dành ít nhất 3 đến 4 tiếng mỗi tuần, tham gia ít nhất 80% các buổi gặp mặt và hoạt động thiện nguyện trực tiếp, dùng tốt Email, Google Workspace và Facebook. Hoàn thành tốt từ 80% khối lượng công việc được giao thì nhận Giấy chứng nhận có mộc đỏ của Trường Phổ thông Năng khiếu. Đơn tuyển thành viên chỉ mở khi dữ liệu ghi "ĐANG MỞ"; nếu đang đóng thì khuyên theo dõi Fanpage và không đưa link đăng ký.',
+  },
+  {
+    key: 'departments',
+    title: 'Tám ban của Gen 4.0',
+    audience: 'public',
+    body: 'Gen 4.0 có 8 ban: Executive (Ban Điều hành), Web Developer, HR-ER (hành chính nhân sự và đối ngoại), Logs (hậu cần), Content (nội dung), Design (thiết kế), Photography (nhiếp ảnh) và PR (truyền thông). Công việc và kỹ năng từng ban nằm ở phần Mô tả công việc trong mục Giới thiệu. Executive và Web Developer chưa có mô tả công việc chính thức, chỉ nói những gì đã biết: Ban Điều hành điều phối và duyệt đề xuất; Ban Web Developer vận hành website.',
+  },
+  {
+    key: 'donate',
+    title: 'Ủng hộ minh bạch: cách chuyển khoản và đối chiếu',
+    audience: 'public',
+    body: 'Ủng hộ qua nút "Ủng hộ ngay": quét mã VietQR bằng app ngân hàng hoặc ví điện tử rồi chuyển khoản theo nội dung gợi ý (cú pháp chung, mã chiến dịch và mã người ủng hộ IGN nếu có). Số tài khoản và mã QR luôn lấy theo cửa sổ đó, không đọc từ trí nhớ. Mọi khoản thu chi hiện ở mục Sao kê, đồng bộ từ Google Sheets mỗi 15 phút, có thể tìm theo nội dung và xuất file. Không bao giờ yêu cầu người dùng gửi mật khẩu hoặc mã OTP, và không nêu tên người đóng góp tiền.',
+  },
+  {
+    key: 'points',
+    title: 'Điểm đóng góp',
+    audience: 'public',
+    body: 'Đăng nhập mỗi ngày được 1 điểm. Ủng hộ có ghi mã người ủng hộ (IGN...) trong lời nhắn chuyển khoản: cứ 10.000 đồng được 1 điểm, tối đa 100 điểm mỗi lần ủng hộ. Điểm chỉ hiện công khai khi người dùng bật "hiển thị điểm công khai" trong hồ sơ. Bảng người ủng hộ che một phần họ tên. Điểm không quy đổi thành tiền.',
+  },
+  {
+    key: 'permissions',
+    title: 'Phân quyền trên website',
+    audience: 'public',
+    body: 'Khách xem công khai; thành viên câu lạc bộ vào Không gian nội bộ; Trưởng/Phó ban gửi đề xuất sửa nội dung; Ban Điều hành và Ban Dev (kể cả người có ban phụ là một trong hai ban này) sửa trực tiếp mọi nội dung và xem nhật ký thay đổi, riêng Ban Dev còn xem nhật ký lỗi kỹ thuật. Trưởng/Phó ban của ban khác không tự sửa trực tiếp được.',
+  },
+  {
+    key: 'limits',
+    title: 'Giới hạn của Bé Lửa',
+    audience: 'public',
+    body: 'Bé Lửa là trợ lý AI, không phải người thật, trả lời bằng tiếng Việt, tiếng Anh hoặc tiếng Trung. Khách hỏi AI tối đa 15 câu mỗi ngày, thành viên đã đăng nhập 40 câu; câu trả lời có sẵn trong mục Hỏi đáp không tính vào hạn mức. Bé Lửa không biết thông tin riêng tư của ai, không nhận mật khẩu hay mã OTP, và khi không chắc thì nói thật và mời nhắn Fanpage.',
+  },
+  {
+    key: 'design-process',
+    title: 'Quy trình làm việc trong ban Design (nội bộ)',
+    audience: 'member',
+    body: 'Nhận task: nhắn xác nhận sớm và hỏi Head/Vice nếu có thắc mắc; nếu không thể làm thì báo sớm, tốt nhất trước deadline 3 đến 4 ngày. Thực hiện: chú ý deadline; với bài vẽ hoàn toàn thì gửi tiến độ lên nhóm (sketch, line, lên màu) để mọi người góp ý kịp. Nộp task: nộp hoàn chỉnh càng sớm càng tốt, khuyến khích trước deadline 1 đến 2 ngày; nhận góp ý và chỉnh sửa; tải lên Drive đúng thư mục ban Design, rồi gửi link vào nhóm và gắn vào timeline truyền thông.',
+  },
+  {
+    key: 'deadline-rules',
+    title: 'Xin dời deadline hoặc đổi task (nội bộ)',
+    audience: 'member',
+    body: 'Khi muốn dời deadline, đổi task hoặc sắp trễ: nhắn sớm cho Head/Vice (có thể nhắn riêng), nêu rõ lý do và gợi ý thời gian cụ thể có thể hoàn thành (buổi nào, ngày nào) hoặc task muốn nhận khi xin đổi. Hạn chế đặt thời gian mới rồi lại tiếp tục trễ. Nếu đã trễ và báo trễ thì cần sẵn sàng chịu trách nhiệm, và phải trao đổi với Trưởng ban và Ban Chủ nhiệm.',
+  },
+  {
+    key: 'design-rules',
+    title: 'Quy định thiết kế (nội bộ)',
+    audience: 'member',
+    body: 'Mọi bài đăng đều chèn logo Ignisia ở góc trên phải. Theme theo bảng màu chung của câu lạc bộ cho truyền thông thường ngày, và bảng màu riêng của sự kiện khi có. Không dùng AI để làm sản phẩm hoàn chỉnh (không dùng AI vẽ tranh hay chỉnh ảnh hoàn chỉnh). Không ăn cắp, đạo tranh, trace nét từ sản phẩm của người khác, và không vi phạm bản quyền. Vi phạm sẽ bị kỷ luật và cá nhân chịu trách nhiệm với các bên liên quan và câu lạc bộ.',
+  },
+  {
+    key: 'drive-naming',
+    title: 'Đặt tên thư mục và file trên Drive (nội bộ)',
+    audience: 'member',
+    body: 'Tên thư mục theo cú pháp [INS | BAN | NỘI DUNG | TÊN]. Tên file ngắn gọn, dễ nhận diện: [TÊN BÀI hoặc CHUỖI BÀI]_[LOẠI BÀI như recap, early bird, regular]_[THỨ TỰ nếu bài có nhiều ảnh], ví dụ BITTERSWEET_RECAP_1. Sản phẩm được tải vào thư mục ban Design, trong thư mục của chuỗi bài tương ứng.',
+  },
+  {
+    key: 'design-tools',
+    title: 'Công cụ hỗ trợ thiết kế (nội bộ)',
+    audience: 'member',
+    body: 'Tìm ảnh miễn phí: Unsplash, Pexels, Pixabay, StockSnap, Gratisography. Chỉnh ảnh: Photopea, Pixlr E, Polarr, BeFunky, PhotoScape X. Cắt khung ảnh đăng bài: Photopea, Pixlr X, Fotor, Kapwing, LunaPic. Chọn màu: Coolors, Adobe Color, Color Hunt, Paletton, Colormind. Tìm biểu tượng, hình minh họa: SVG Repo, unDraw, Feather Icons, Material Design Icons, Iconmonstr. Tìm cảm hứng: Dribbble, Behance, ArtStation, Pinterest, Awwwards.',
+  },
+  {
+    key: 'sponsor-benefits',
+    title: 'Quyền lợi dành cho nhà tài trợ (nội bộ, bản mẫu)',
+    audience: 'member',
+    body: 'Mẫu quyền lợi chung: tiếp cận học sinh, sinh viên qua kênh truyền thông của câu lạc bộ; logo trên standee ở cửa vào sự kiện (dự kiến khoảng 150 lượt khách), gửi ảnh nghiệm thu trong 3 ngày; bài đăng trên fanpage kèm số liệu tiếp cận trong 7 ngày; chia sẻ hình ảnh sự kiện để nhà tài trợ dùng truyền thông. Tùy lĩnh vực (du học và học bổng, giáo dục và luyện thi, đồ uống, bánh và hiện vật) sẽ có thêm quyền lợi như mã QR tại bàn check-in, phát tờ rơi, phần giới thiệu 7 đến 10 phút trên sân khấu, teabreak hoặc voucher. Khi nói với người ngoài chỉ nêu theo trang "Dành cho nhà tài trợ" công khai, không nêu tên doanh nghiệp cụ thể.',
+  },
+];

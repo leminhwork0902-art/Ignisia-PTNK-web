@@ -11,6 +11,7 @@ import { noticeDialog } from '../lib/dialog';
 const EMPTY_FORM = {
   fullName: '',
   department: 'WEB DEVELOPER',
+  secondaryDepartment: '',
   role: 'Member',
   gradeSchool: '',
   studentId: '',
@@ -34,6 +35,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
       setForm({
         fullName: initialMember.fullName || '',
         department: initialMember.department || 'HR-ER',
+        secondaryDepartment: initialMember.secondaryDepartment || '',
         role: initialMember.role || 'Member',
         gradeSchool: initialMember.gradeSchool || '',
         studentId: initialMember.studentId || '',
@@ -248,6 +250,30 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
                   </option>
                 ))}
               </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {tr('Ban phụ (nếu có)', 'Second department (if any)', '兼任部门（如有）')}
+              </label>
+              <select
+                value={form.secondaryDepartment}
+                onChange={(e) => setForm({ ...form, secondaryDepartment: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-brand"
+              >
+                <option value="">{tr('Không có', 'None', '无')}</option>
+                {DEPARTMENT_ORDER.filter((d) => d !== 'ALL' && d !== form.department).map((dept) => (
+                  <option key={dept} value={dept}>
+                    {DEPARTMENT_LABELS[dept] || dept}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                {tr(
+                  'Thuộc Ban Điều hành hoặc Ban Dev (kể cả làm ban phụ) thì được sửa mọi nội dung web.',
+                  'Being in the Executive Board or Dev team (even as a second department) allows editing all web content.',
+                  '属于执行委员会或开发组（即使是兼任）即可编辑网站的全部内容。'
+                )}
+              </p>
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">

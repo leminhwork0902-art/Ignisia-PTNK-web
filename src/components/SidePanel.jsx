@@ -70,13 +70,14 @@ export default function SidePanel({
     else onClose();
   }, isOpen && !legalOpen);
 
-  const groups = useMemo(() => buildNavGroups(tr, { isMember: canAccessInternal }), [tr, canAccessInternal]);
+  const groups = useMemo(() => buildNavGroups(tr, { isMember: canAccessInternal, isAdmin }), [tr, canAccessInternal, isAdmin]);
   const legalLinks = useMemo(() => buildLegalLinks(tr), [tr]);
 
   if (!isOpen) return null;
 
   const accordionGroups = groups.filter((g) => !g.pill);
-  const internalGroup = groups.find((g) => g.pill);
+  const internalGroup = groups.find((g) => g.key === 'internal');
+  const manageItem = groups.find((g) => g.key === 'manage')?.items?.[0] || null;
 
   const goToPage = (page, subTab = null) => {
     if (onNavigatePage) onNavigatePage(page, subTab);
@@ -229,6 +230,24 @@ export default function SidePanel({
                   })}
                 </div>
               </div>
+            )}
+
+            {manageItem && (
+              <button
+                type="button"
+                onClick={() => goToPage(manageItem.page, manageItem.subTab)}
+                className="mt-3 flex w-full items-center justify-between rounded-2xl border border-orange-200 bg-white p-3 text-left transition hover:bg-orange-50"
+                data-testid="side-manage"
+              >
+                <span className="flex items-center gap-2.5">
+                  <manageItem.icon className="h-5 w-5 text-brand" aria-hidden="true" />
+                  <span>
+                    <span className="block text-xs font-extrabold text-slate-900">{manageItem.label}</span>
+                    <span className="block text-[10px] font-semibold text-slate-500">{manageItem.desc}</span>
+                  </span>
+                </span>
+                <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-extrabold text-white">{tr('Quản trị', 'Admin', '管理')}</span>
+              </button>
             )}
 
             <nav className="mt-5 space-y-1.5 select-none" aria-label={tr('Các mục chính', 'Main sections', '主要栏目')}>

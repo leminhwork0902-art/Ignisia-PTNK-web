@@ -1,5 +1,6 @@
 import React from 'react';
 import { translateNow } from '../lib/i18n';
+import { reportClientError } from '../lib/errorLogApp';
 
 // Bắt lỗi hiển thị để cả trang không bị trắng. Cũng gặp khi vừa deploy bản mới
 // và trình duyệt còn giữ tên file cũ: tải lại trang là xong.
@@ -16,6 +17,8 @@ export default class ErrorBoundary extends React.Component {
   componentDidCatch(error, info) {
     // eslint-disable-next-line no-console
     console.error('IGNISIA PTNK: lỗi hiển thị', error, info?.componentStack);
+    // Gửi cho Ban Dev (đã lọc thông tin cá nhân; lỗi khi gửi không ảnh hưởng gì).
+    reportClientError(error, { message: `Lỗi hiển thị: ${error?.message || ''}` });
   }
 
   render() {

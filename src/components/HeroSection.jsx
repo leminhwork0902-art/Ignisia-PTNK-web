@@ -18,6 +18,13 @@ import {
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
+import { HOME_MANUAL_DEFAULT } from '../data/contentRegistry';
+import { useContentValue } from '../lib/contentApp';
+import { applyManualStats } from '../lib/manualStats';
+import { pickText } from '../lib/contentCore';
+import AdminEditButton from './content/AdminEditButton';
+import { useEditAccess } from '../lib/editAccess';
+import { TIER } from '../lib/permissions';
 import { useLanguage } from '../lib/i18n';
 import FeaturedCampaigns from './FeaturedCampaigns';
 
@@ -71,9 +78,13 @@ export default function HeroSection({
   const { t, lang } = useLanguage();
   const [copiedAccount, setCopiedAccount] = useState(false);
 
-  const animatedTotalIn = useAnimatedNumber(stats?.totalIn || 0);
-  const animatedTotalOut = useAnimatedNumber(stats?.totalOut || 0);
-  const animatedBalance = useAnimatedNumber(stats?.balance || 0);
+  // Số liệu lịch sử nhập tay (nếu Ban Điều hành bật) được CỘNG thêm vào số tự tính từ sao kê.
+  const manualRaw = useContentValue('home.manual', HOME_MANUAL_DEFAULT);
+  const manual = applyManualStats(stats, manualRaw);
+  const isAdminTier = useEditAccess().tier === TIER.ADMIN;
+  const animatedTotalIn = useAnimatedNumber(manual.totalIn);
+  const animatedTotalOut = useAnimatedNumber(manual.totalOut);
+  const animatedBalance = useAnimatedNumber(manual.balance);
 
   const handleCopyAccount = async () => {
     const acc = clubConfig?.fundAccount?.accountNumber;
@@ -91,7 +102,7 @@ export default function HeroSection({
     {
       key: 'campaigns',
       title: t('hero.cardCampTitle'),
-      subtitle: `${campaignsCount} ${t('hero.cardCampSub')}`,
+      subtitle: `${campaignsCount + manual.campaigns} ${t('hero.cardCampSub')}`,
       desc: t('hero.cardCampDesc'),
       icon: Sparkles,
       accent: 'bg-orange-50 text-brand ring-1 ring-orange-200/60',
@@ -322,6 +333,22 @@ export default function HeroSection({
             <p className="mt-1 text-xs text-orange-100">{t('hero.statPublicSub')}</p>
           </div>
         </div>
+
+        {manual.active || isAdminTier ? (
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500" data-testid="hero-manual-note">
+            {manual.active ? (
+              <span>
+                {lang === 'en'
+                  ? `Totals include historical figures entered by hand${manual.asOf ? ` up to ${manual.asOf}` : ''}, from before the ledger existed.`
+                  : lang === 'zh'
+                    ? `合计包含手动录入的历史数据${manual.asOf ? `（截至 ${manual.asOf}）` : ''}，对应账目建立之前的时期。`
+                    : `Tổng đã cộng cả số liệu lịch sử nhập tay${manual.asOf ? ` đến ${manual.asOf}` : ''}, tính cho giai đoạn trước khi có sao kê.`}
+                {manual.note && pickText(manual.note, lang) ? ` ${pickText(manual.note, lang)}` : ''}
+              </span>
+            ) : null}
+            <AdminEditButton contentKey="home.manual" />
+          </p>
+        ) : null}
 
         {/* 4 Khối điều hướng nhanh */}
         <div className="mt-10">

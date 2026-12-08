@@ -1,41 +1,22 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Flame, MessageCircle, Send, Sparkles, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Flame, MessageCircle, Send, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
+import { RECRUIT_DEFAULT } from '../data/introContent';
 import { useLanguage } from '../lib/i18n';
-import { getTodayVn } from '../lib/time';
+import { useTr } from '../lib/tr';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
-import { FALLBACK_REPLIES, QUICK_PROMPTS, matchFaq } from '../data/chatbotFaq';
+import { useContentValue } from '../lib/contentApp';
+import { createFaqEngine, faqText } from '../lib/faqEngine';
+import { loadFaq } from '../lib/faqStore';
+import { redactSensitive } from '../lib/chatText';
+import { supabase } from '../lib/supabaseClient';
+import { bumpStat } from '../lib/statsApp';
+import { FALLBACK_REPLIES, FAQ_ENTRIES, QUICK_PROMPTS, matchFaq } from '../data/chatbotFaq';
 
 const MAX_INPUT_LENGTH = 400;
 const COOLDOWN_MS = 3000;
-const DAILY_LIMIT = 25;
-const USAGE_STORAGE_KEY = 'ignisia_chat_usage_v1';
-
 function formatMoney(num) {
   return `${Number(num || 0).toLocaleString('vi-VN')} VNĐ`;
-}
-
-function getDailyUsageCount() {
-  try {
-    const today = getTodayVn();
-    const saved = JSON.parse(localStorage.getItem(USAGE_STORAGE_KEY) || '{}');
-    return saved.date === today ? Number(saved.count) || 0 : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function incrementDailyUsageCount() {
-  try {
-    const today = getTodayVn();
-    const nextCount = getDailyUsageCount() + 1;
-    localStorage.setItem(
-      USAGE_STORAGE_KEY,
-      JSON.stringify({ date: today, count: nextCount })
-    );
-  } catch {
-    // ignore
-  }
 }
 
 // Chỉ gửi DỮ LIỆU lên máy chủ. Vai trò và quy tắc của Bé Lửa nằm cố định ở api/chat.js,
@@ -142,6 +123,22 @@ function getFallbackReply(
   return copy.fallback({ name: clubConfig.name });
 }
 
+async function getAccessToken() {
+  if (!supabase) return '';
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.access_token || '';
+  } catch {
+    return '';
+  }
+}
+
+// Lời chào theo ngôn ngữ đang bật (lấy từ kho FAQ để luôn khớp).
+function greetingOf(lang) {
+  const g = FAQ_ENTRIES.find((e) => e.id === 'greeting');
+  return g ? g.answer(lang) : '';
+}
+
 export default function IgnisiaChatbot({
   isOpen,
   onToggle,
@@ -152,17 +149,16 @@ export default function IgnisiaChatbot({
   orgMembers = [],
 }) {
   const { lang } = useLanguage();
+  const tr = useTr();
+  const recruit = useContentValue('recruit', RECRUIT_DEFAULT);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      role: 'model',
-      text: 'Chào bạn! Mình là Bé Lửa của IGNISIA PTNK 🔥 Bạn muốn hỏi về cách quyên góp qua VietQR, sao kê thu chi hay hoạt động của câu lạc bộ?',
-    },
-  ]);
+  const [quota, setQuota] = useState(null); // { used, limit, member } do máy chủ báo sau mỗi lượt hỏi AI
+  const [messages, setMessages] = useState([{ role: 'model', kind: 'greeting' }]);
 
   const endRef = useRef(null);
   const lastSentAtRef = useRef(0);
+  const engineRef = useRef(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -176,6 +172,30 @@ export default function IgnisiaChatbot({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onToggle]);
+
+  // Mỗi lần mở khung chat: nạp (hoặc làm mới) bộ hỏi đáp mờ. Lỗi thì thôi, vẫn còn tầng từ khóa và AI.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let dead = false;
+    loadFaq()
+      .then(({ list }) => {
+        if (!dead) engineRef.current = createFaqEngine(list);
+      })
+      .catch(() => {});
+    return () => {
+      dead = true;
+    };
+  }, [isOpen]);
+
+  const textOf = (msg) => (msg.kind === 'greeting' ? greetingOf(lang) : msg.text || '');
+  const clubEmails = useMemo(() => [clubConfig?.socials?.email].filter(Boolean), [clubConfig]);
+
+  const addModel = (patch) => setMessages((prev) => [...prev, { role: 'model', ...patch }]);
+
+  const suggestionsFrom = (decision) =>
+    decision && decision.kind === 'candidates'
+      ? decision.items.slice(0, 3).map((it) => ({ id: it.entry.id, label: faqText(it.entry, 'q', lang) }))
+      : [];
 
   const sendMessage = async (customText) => {
     const text = (customText ?? input).trim().slice(0, MAX_INPUT_LENGTH);
@@ -194,32 +214,37 @@ export default function IgnisiaChatbot({
     setLoading(true);
 
     try {
-      // 1b. Câu hỏi thường gặp (cách ủng hộ, sao kê, chiến dịch đang mở, liên hệ...): trả lời ngay trên trình duyệt,
-      //     không gọi AI nên không tốn lượt Groq và không tính vào giới hạn trong ngày.
-      const faq = matchFaq(text, lang, { clubConfig, stats, campaigns });
+      // 2. Tầng 1 — câu hỏi thường gặp theo từ khóa (cách ủng hộ, sao kê, chiến dịch đang mở, tuyển thành viên...), dùng số liệu sống.
+      //    Trả lời ngay trên trình duyệt, không gọi AI nên không tốn lượt trong ngày.
+      const faq = matchFaq(text, lang, { clubConfig, stats, campaigns, recruit });
       if (faq) {
         await new Promise((r) => setTimeout(r, 300));
-        setMessages((prev) => [...prev, { role: 'model', text: faq.text }]);
+        bumpStat('chat_faq');
+        addModel({ text: faq.text, source: 'faq', q: text });
         return;
       }
 
-      // 2. Giới hạn 25 câu AI/ngày/trình duyệt; vượt ngưỡng tự dùng trả lời cục bộ 0đ
-      if (getDailyUsageCount() >= DAILY_LIMIT) {
+      // 3. Tầng 2 — hỏi đáp mờ trên ~250 câu (3 ngôn ngữ): khớp rất cao và rõ ràng thì trả lời thẳng, cũng không tốn lượt AI.
+      const decision = engineRef.current ? engineRef.current.decide(text) : { kind: 'none' };
+      if (decision.kind === 'direct') {
         await new Promise((r) => setTimeout(r, 300));
-        setMessages((prev) => [
-          ...prev,
-          { role: 'model', text: getFallbackReply(text, { campaigns, clubConfig, stats }, lang) },
-        ]);
+        bumpStat('chat_faq');
+        addModel({ text: faqText(decision.entry, 'a', lang), source: 'faq', q: text });
         return;
       }
+      const suggest = suggestionsFrom(decision);
+      // Bộ hỏi đáp chưa trả lời được câu này: ghi lại (đã lọc thông tin cá nhân) để Ban Điều hành biết nên viết thêm gì.
+      bumpStat('faq_miss', text);
 
+      // 4. Tầng 3 — AI. Máy chủ tự kiểm tra đăng nhập và trừ hạn mức (khách 15, thành viên 40 lượt mỗi ngày).
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 20000);
       let res;
       try {
+        const token = await getAccessToken();
         res = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
           signal: controller.signal,
           body: JSON.stringify({
             context: buildContext({
@@ -230,10 +255,10 @@ export default function IgnisiaChatbot({
               orgMembers,
             }),
             language: lang,
-            messages: nextMessages.slice(-4).map((m) => ({
-              role: m.role === 'user' ? 'user' : 'assistant',
-              content: m.text,
-            })),
+            messages: nextMessages
+              .slice(-4)
+              .map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: textOf(m) }))
+              .filter((m) => m.content),
           }),
         });
       } finally {
@@ -243,24 +268,62 @@ export default function IgnisiaChatbot({
       const data = await res.json().catch(() => ({}));
 
       if (res.ok && data?.ok && data?.reply) {
-        incrementDailyUsageCount();
-        setMessages((prev) => [...prev, { role: 'model', text: data.reply }]);
+        if (data.quota) setQuota(data.quota);
+        bumpStat('chat_ai');
+        addModel({ text: data.reply, source: 'ai', q: text });
         return;
       }
 
-      // 3. Fallback mượt khi chạm rate limit hoặc chưa bật serverless local
-      setMessages((prev) => [
-        ...prev,
-        { role: 'model', text: getFallbackReply(text, { campaigns, clubConfig, stats }, lang) },
-      ]);
+      if (res.status === 429 && data?.code === 'DAILY_LIMIT') {
+        bumpStat('chat_limit');
+        setQuota({ used: data.limit || 0, limit: data.limit || 0, member: Boolean(data.member) });
+        const limit = data.limit || (data.member ? 40 : 15);
+        addModel({
+          text: data.member
+            ? tr(
+                `Bạn đã dùng hết ${limit} lượt hỏi Bé Lửa AI hôm nay. Mai bạn quay lại nhé! Các câu hỏi thường gặp thì mình vẫn trả lời bình thường.`,
+                `You have used all ${limit} Bé Lửa AI questions for today. Come back tomorrow! I can still answer common questions as usual.`,
+                `您今天的 ${limit} 次小火苗 AI 提问已用完，明天再来吧！常见问题我仍然可以正常回答。`
+              )
+            : tr(
+                `Bạn đã dùng hết ${limit} lượt hỏi Bé Lửa AI hôm nay. Đăng nhập tài khoản thành viên để có 40 lượt mỗi ngày. Các câu hỏi thường gặp thì mình vẫn trả lời bình thường.`,
+                `You have used all ${limit} Bé Lửa AI questions for today. Sign in as a member to get 40 a day. I can still answer common questions as usual.`,
+                `您今天的 ${limit} 次小火苗 AI 提问已用完。登录成员账号每天可提问 40 次。常见问题我仍然可以正常回答。`
+              ),
+          suggest,
+        });
+        return;
+      }
+
+      // 5. Fallback mượt khi AI bận hoặc chưa bật serverless local
+      addModel({ text: getFallbackReply(text, { campaigns, clubConfig, stats }, lang), suggest });
     } catch {
-      setMessages((prev) => [
-        ...prev,
-        { role: 'model', text: getFallbackReply(text, { campaigns, clubConfig, stats }, lang) },
-      ]);
+      addModel({ text: getFallbackReply(text, { campaigns, clubConfig, stats }, lang) });
     } finally {
       setLoading(false);
     }
+  };
+
+  // 👍 / 👎 ẩn danh: chỉ lưu câu hỏi + câu trả lời đã che email/số điện thoại/số tài khoản, Ban Điều hành và Ban Dev đọc để cải thiện.
+  const rate = (idx, rating) => {
+    const msg = messages[idx];
+    if (!msg || msg.rating || !msg.q) return;
+    setMessages((prev) => prev.map((m, i) => (i === idx ? { ...m, rating } : m)));
+    if (!supabase) return;
+    supabase
+      .from('chat_feedback')
+      .insert({
+        rating,
+        question: redactSensitive(msg.q, clubEmails).slice(0, 300),
+        answer: redactSensitive(msg.text || '', clubEmails).slice(0, 900),
+        lang,
+        tier: quota?.member ? 'member' : 'guest',
+        source: msg.source === 'faq' ? 'faq' : 'ai',
+      })
+      .then(
+        () => {},
+        () => {}
+      );
   };
 
   const quickPrompts = QUICK_PROMPTS[lang] || QUICK_PROMPTS.vi;
@@ -281,14 +344,14 @@ export default function IgnisiaChatbot({
                   Bé Lửa IGNISIA <Sparkles className="h-3.5 w-3.5" />
                 </div>
                 <div className="text-[11px] text-orange-100">
-                  Trợ lý AI của IGNISIA
+                  {tr('Trợ lý AI của IGNISIA', 'IGNISIA’s AI assistant', 'IGNISIA 的 AI 助手')}
                 </div>
               </div>
             </div>
             <button
               onClick={() => onToggle(false)}
               className="rounded-full p-1.5 text-white/90 hover:bg-white/20"
-              aria-label="Đóng chat"
+              aria-label={tr('Đóng chat', 'Close chat', '关闭聊天')}
             >
               <X className="h-5 w-5" />
             </button>
@@ -304,21 +367,67 @@ export default function IgnisiaChatbot({
                 key={idx}
                 className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
-                <div
-                  className={`max-w-[82%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-2xs ${
-                    msg.role === 'user'
-                      ? 'rounded-br-sm bg-brand font-medium text-white'
-                      : 'rounded-bl-sm border border-slate-200/80 bg-white text-slate-700'
-                  }`}
-                >
-                  {msg.text}
+                <div className="max-w-[82%]">
+                  <div
+                    className={`whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-2xs ${
+                      msg.role === 'user'
+                        ? 'rounded-br-sm bg-brand font-medium text-white'
+                        : 'rounded-bl-sm border border-slate-200/80 bg-white text-slate-700'
+                    }`}
+                  >
+                    {textOf(msg)}
+                  </div>
+                  {msg.role !== 'user' && msg.suggest && msg.suggest.length > 0 && (
+                    <div className="mt-1.5 flex flex-col gap-1">
+                      <div className="text-[10px] font-semibold text-slate-500">
+                        {tr('Có phải bạn muốn hỏi:', 'Did you mean:', '您是想问：')}
+                      </div>
+                      {msg.suggest.map((sg) => (
+                        <button
+                          key={sg.id}
+                          type="button"
+                          onClick={() => sendMessage(sg.label)}
+                          className="rounded-xl border border-orange-200 bg-orange-50 px-2.5 py-1 text-left text-[11px] font-semibold text-brand hover:bg-orange-100"
+                        >
+                          {sg.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {msg.role !== 'user' && msg.q && (
+                    <div className="mt-1 flex items-center gap-1 pl-1 text-slate-400">
+                      <button
+                        type="button"
+                        disabled={Boolean(msg.rating)}
+                        onClick={() => rate(idx, 1)}
+                        aria-label={tr('Trả lời hữu ích', 'Helpful answer', '回答有帮助')}
+                        title={tr('Trả lời hữu ích', 'Helpful answer', '回答有帮助')}
+                        className={`rounded-full p-1 hover:bg-slate-100 disabled:cursor-default ${msg.rating === 1 ? 'text-emerald-600' : ''}`}
+                      >
+                        <ThumbsUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(msg.rating)}
+                        onClick={() => rate(idx, -1)}
+                        aria-label={tr('Trả lời chưa tốt', 'Not helpful', '回答不够好')}
+                        title={tr('Trả lời chưa tốt', 'Not helpful', '回答不够好')}
+                        className={`rounded-full p-1 hover:bg-slate-100 disabled:cursor-default ${msg.rating === -1 ? 'text-rose-600' : ''}`}
+                      >
+                        <ThumbsDown className="h-3.5 w-3.5" />
+                      </button>
+                      {msg.rating ? (
+                        <span className="text-[10px]">{tr('Cảm ơn bạn!', 'Thanks!', '谢谢！')}</span>
+                      ) : null}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
             {loading && (
               <div className="flex justify-start">
                 <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-500">
-                  Bé Lửa đang gõ... 🔥
+                  {tr('Bé Lửa đang gõ... 🔥', 'Bé Lửa is typing... 🔥', '小火苗正在输入... 🔥')}
                 </div>
               </div>
             )}
@@ -350,18 +459,32 @@ export default function IgnisiaChatbot({
               maxLength={MAX_INPUT_LENGTH}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Hỏi Bé Lửa về IGNISIA PTNK..."
+              placeholder={tr('Hỏi Bé Lửa về IGNISIA PTNK...', 'Ask Bé Lửa about IGNISIA PTNK...', '向小火苗询问 IGNISIA PTNK...')}
+              aria-label={tr('Câu hỏi cho Bé Lửa', 'Your question for Bé Lửa', '向小火苗提问')}
               className="flex-1 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs outline-none focus:border-brand focus:bg-white"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
               className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand-hover disabled:opacity-50"
-              aria-label="Gửi tin nhắn"
+              aria-label={tr('Gửi tin nhắn', 'Send message', '发送消息')}
             >
               <Send className="h-4 w-4" />
             </button>
           </form>
+          <div className="border-t border-slate-100 bg-white px-3 pb-2 pt-1 text-center text-[10px] text-slate-400">
+            {quota && quota.limit
+              ? tr(
+                  `Còn ${Math.max(0, quota.limit - quota.used)}/${quota.limit} lượt hỏi AI hôm nay`,
+                  `${Math.max(0, quota.limit - quota.used)}/${quota.limit} AI questions left today`,
+                  `今天还剩 ${Math.max(0, quota.limit - quota.used)}/${quota.limit} 次 AI 提问`
+                )
+              : tr(
+                  'Đừng gửi mật khẩu, mã OTP hay số tài khoản cho Bé Lửa nhé.',
+                  'Please do not send passwords, OTP codes or account numbers.',
+                  '请勿向小火苗发送密码、验证码或账号。'
+                )}
+          </div>
         </div>
       ) : (
         <button
@@ -369,7 +492,7 @@ export default function IgnisiaChatbot({
           className="group flex items-center gap-2 rounded-full bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-300/60 transition hover:bg-brand-hover hover:scale-105"
         >
           <Flame className="h-5 w-5 fill-amber-200 text-amber-200 transition group-hover:rotate-12" />
-          <span>Hỏi Bé Lửa AI</span>
+          <span>{tr('Hỏi Bé Lửa AI', 'Ask Bé Lửa AI', '问小火苗 AI')}</span>
           <MessageCircle className="h-4 w-4" />
         </button>
       )}

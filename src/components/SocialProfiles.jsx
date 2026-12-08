@@ -2,6 +2,9 @@ import React from 'react';
 import { ExternalLink, Flame } from 'lucide-react';
 import { FacebookIcon, TikTokIcon } from './SocialIcons';
 import { SOCIAL_PROFILES, SOCIAL_STATS } from '../data/socialLinks';
+import { useContentValue } from '../lib/contentApp';
+import { mergeSocialStats } from '../lib/manualStats';
+import AdminEditButton from './content/AdminEditButton';
 import { formatAsOf } from '../lib/socialStats';
 import { compactCount, useTr } from '../lib/tr';
 
@@ -163,10 +166,12 @@ function ProfileCard({ platform, stats, postCount }) {
  */
 export default function SocialProfiles({ counts = {} }) {
   const tr = useTr();
-  const fb = SOCIAL_STATS.facebook;
-  const tt = SOCIAL_STATS.tiktok;
+  const manualStats = useContentValue('social.stats', SOCIAL_STATS);
+  const live = React.useMemo(() => mergeSocialStats(SOCIAL_STATS, manualStats), [manualStats]);
+  const fb = live.facebook;
+  const tt = live.tiktok;
   const totalFollowers = (Number(fb.followers) || 0) + (Number(tt.followers) || 0);
-  const asOf = formatAsOf(SOCIAL_STATS.asOf, tr.lang);
+  const asOf = formatAsOf(live.asOf, tr.lang);
 
   return (
     <section
@@ -184,8 +189,9 @@ export default function SocialProfiles({ counts = {} }) {
             {tr('IGNISIA PTNK trên Facebook và TikTok', 'IGNISIA PTNK on Facebook and TikTok', 'IGNISIA PTNK 在 Facebook 和 TikTok')}
           </h2>
         </div>
-        <p className="text-xs text-slate-500" data-stat="total-followers">
+        <p className="flex items-center gap-2 text-xs text-slate-500" data-stat="total-followers">
           {tr('Tổng người theo dõi', 'Total followers', '粉丝总数')}: <strong className="text-slate-900">≈ {compactCount(totalFollowers, tr)}</strong>
+          <AdminEditButton contentKey="social.stats" />
         </p>
       </div>
 

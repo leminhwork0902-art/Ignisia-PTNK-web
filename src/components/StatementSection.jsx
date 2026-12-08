@@ -18,15 +18,24 @@ import {
   FileCheck2,
   FileText,
   RefreshCw,
+  Printer,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 import { csvLabels, downloadCsv } from '../lib/csv';
-import { foldText } from '../lib/searchText';
 import { getTodayVn } from '../lib/time';
+import { buildReport, filterTransactions, parseMoney, summarize } from '../lib/statementTools';
+import { useTr } from '../lib/tr';
+import StatementReport from './StatementReport';
+import { assignTransactionCampaign, campaignOptions } from '../lib/assignCampaign';
+import { confirmDialog, noticeDialog } from '../lib/dialog';
+import { useEditAccess } from '../lib/editAccess';
+import { TIER } from '../lib/permissions';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 import { safeUrl } from '../lib/safeUrl';
 const formatVND = (num) =>
@@ -45,9 +54,20 @@ export default function StatementSection({
   lastUpdated,
   externalSearch,
   onRefresh,
+  campaigns: campaignList = [],
 }) {
   const { t, lang } = useLanguage();
+  const tr = useTr();
+  const canAssign = useEditAccess().tier === TIER.ADMIN && isSupabaseConfigured && Boolean(supabase);
+  const [assigning, setAssigning] = useState('');
   const [query, setQuery] = useState('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [minText, setMinText] = useState('');
+  const [maxText, setMaxText] = useState('');
+  const [sort, setSort] = useState('newest');
+  const [report, setReport] = useState(null);
   const deferredQuery = useDeferredValue(query);
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [campaignFilter, setCampaignFilter] = useState('Tất cả');
@@ -63,51 +83,32 @@ export default function StatementSection({
 
   useEffect(() => {
     setVisibleCount(10);
-  }, [query, typeFilter, campaignFilter]);
+  }, [query, typeFilter, campaignFilter, dateFrom, dateTo, minText, maxText, sort]);
 
   const campaigns = useMemo(
     () => ['Tất cả', ...new Set(transactions.map((item) => item.campaign).filter(Boolean))],
     [transactions]
   );
 
-  const filtered = useMemo(() => {
-    const q = foldText(deferredQuery);
-    return transactions.filter((tx) => {
-      if (typeFilter !== 'ALL' && tx.type !== typeFilter) return false;
-      if (campaignFilter !== 'Tất cả' && tx.campaign !== campaignFilter) return false;
-      if (!q) return true;
-      return (
-        foldText(tx.sender).includes(q) ||
-        foldText(tx.note).includes(q) ||
-        foldText(tx.id).includes(q) ||
-        foldText(tx.campaign).includes(q)
-      );
-    });
-  }, [transactions, deferredQuery, typeFilter, campaignFilter]);
+  const minAmount = useMemo(() => parseMoney(minText), [minText]);
+  const maxAmount = useMemo(() => parseMoney(maxText), [maxText]);
 
-  const filteredStats = useMemo(() => {
-    let totalIn = 0;
-    let totalOut = 0;
-    let inCount = 0;
-    let outCount = 0;
-    filtered.forEach((tx) => {
-      const amt = Number(tx.amount) || 0;
-      if (tx.type === 'IN') {
-        totalIn += amt;
-        inCount += 1;
-      } else {
-        totalOut += amt;
-        outCount += 1;
-      }
-    });
-    return {
-      totalIn,
-      totalOut,
-      balance: totalIn - totalOut,
-      inCount,
-      outCount,
-    };
-  }, [filtered]);
+  const filtered = useMemo(
+    () =>
+      filterTransactions(transactions, {
+        q: deferredQuery,
+        type: typeFilter,
+        campaign: campaignFilter,
+        from: dateFrom,
+        to: dateTo,
+        min: minAmount,
+        max: maxAmount,
+        sort,
+      }),
+    [transactions, deferredQuery, typeFilter, campaignFilter, dateFrom, dateTo, minAmount, maxAmount, sort]
+  );
+
+  const filteredStats = useMemo(() => summarize(filtered), [filtered]);
 
   const chartData = useMemo(() => {
     const map = {};
@@ -126,13 +127,67 @@ export default function StatementSection({
       .slice(-10);
   }, [transactions]);
 
+  const assignCampaign = async (tx, title) => {
+    if (!title || title === tx.campaign) return;
+    const ok = await confirmDialog({
+      title: tr('Gán lại chiến dịch?', 'Reassign campaign?', '重新分配项目？'),
+      message: tr(
+        `Giao dịch ${tx.id} sẽ chuyển từ “${tx.campaign || '—'}” sang “${title}”. Thay đổi được ghi vào nhật ký.`,
+        `Transaction ${tx.id} will move from “${tx.campaign || '—'}” to “${title}”. The change is written to the audit log.`,
+        `交易 ${tx.id} 将从“${tx.campaign || '—'}”改为“${title}”。该修改会记入日志。`
+      ),
+      confirmLabel: tr('Gán', 'Assign', '分配'),
+    });
+    if (!ok) return;
+    setAssigning(tx.id);
+    const r = await assignTransactionCampaign(supabase, tx.id, title, tx.campaign);
+    setAssigning('');
+    if (!r.ok) {
+      const msg = {
+        denied: tr('Bạn không có quyền gán chiến dịch (chỉ Ban Điều hành / Ban Dev).', 'You are not allowed to do this (Executive / Dev only).', '您没有权限（仅执行委员会 / 技术组）。'),
+        missing: tr('Chưa cài hàm gán chiến dịch trên Supabase (chạy dot-10.sql).', 'The assign function is not installed on Supabase (run dot-10.sql).', 'Supabase 上尚未安装该函数（请运行 dot-10.sql）。'),
+        not_found: tr('Không tìm thấy giao dịch này trong cơ sở dữ liệu.', 'This transaction was not found in the database.', '数据库中找不到该交易。'),
+      }[r.error] || tr('Chưa gán được, hãy thử lại.', 'Could not assign, please try again.', '暂时无法分配，请重试。');
+      noticeDialog({ message: msg, tone: 'warning' });
+      return;
+    }
+    if (onRefresh) onRefresh();
+  };
+
   const hasActiveFilter =
-    query.trim() !== '' || typeFilter !== 'ALL' || campaignFilter !== 'Tất cả';
+    query.trim() !== '' ||
+    typeFilter !== 'ALL' ||
+    campaignFilter !== 'Tất cả' ||
+    dateFrom !== '' ||
+    dateTo !== '' ||
+    minText.trim() !== '' ||
+    maxText.trim() !== '' ||
+    sort !== 'newest';
 
   const handleResetFilters = () => {
     setQuery('');
     setTypeFilter('ALL');
     setCampaignFilter('Tất cả');
+    setDateFrom('');
+    setDateTo('');
+    setMinText('');
+    setMaxText('');
+    setSort('newest');
+  };
+
+  // Báo cáo minh bạch (PDF): in đúng những giao dịch đang lọc; tên người ủng hộ được che. Hộp thoại in của trình duyệt có mục "Lưu thành PDF".
+  const handlePrintReport = () => {
+    if (filtered.length === 0) return;
+    setReport(buildReport(filtered, { title: 'IGNISIA PTNK', range: { from: dateFrom, to: dateTo } }));
+    const root = document.documentElement;
+    const cleanup = () => {
+      root.classList.remove('printing-report');
+      window.removeEventListener('afterprint', cleanup);
+      setReport(null);
+    };
+    window.addEventListener('afterprint', cleanup);
+    root.classList.add('printing-report');
+    setTimeout(() => window.print(), 80);
   };
 
   const handleExportCSV = () => {
@@ -190,6 +245,16 @@ export default function StatementSection({
             >
               <Download className="h-3.5 w-3.5" />
               <span>{t('stmt.exportCsv')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handlePrintReport}
+              disabled={filtered.length === 0}
+              data-testid="stmt-report"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              <span>{tr('Báo cáo PDF', 'PDF report', 'PDF 报告')}</span>
             </button>
             <button
               type="button"
@@ -319,6 +384,51 @@ export default function StatementSection({
           </div>
         </div>
 
+        <div className="mt-3">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            aria-expanded={showAdvanced}
+            data-testid="stmt-advanced-toggle"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:border-brand hover:text-brand"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            {tr('Tìm nâng cao', 'Advanced search', '高级搜索')}
+          </button>
+          {showAdvanced && (
+            <div className="mt-3 grid gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:grid-cols-2 lg:grid-cols-5" data-testid="stmt-advanced">
+              <label className="text-xs font-bold text-slate-700">
+                {tr('Từ ngày', 'From', '起始日期')}
+                <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal" />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                {tr('Đến ngày', 'To', '截止日期')}
+                <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal" />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                {tr('Số tiền từ', 'Amount from', '金额下限')}
+                <input type="text" inputMode="numeric" value={minText} onChange={(e) => setMinText(e.target.value)} placeholder="100k" className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal" />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                {tr('Đến', 'to', '上限')}
+                <input type="text" inputMode="numeric" value={maxText} onChange={(e) => setMaxText(e.target.value)} placeholder="2tr" className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal" />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                {tr('Sắp xếp', 'Sort by', '排序')}
+                <select value={sort} onChange={(e) => setSort(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal">
+                  <option value="newest">{tr('Mới nhất', 'Newest first', '最新优先')}</option>
+                  <option value="oldest">{tr('Cũ nhất', 'Oldest first', '最早优先')}</option>
+                  <option value="largest">{tr('Số tiền lớn nhất', 'Largest amount', '金额最大')}</option>
+                  <option value="smallest">{tr('Số tiền nhỏ nhất', 'Smallest amount', '金额最小')}</option>
+                </select>
+              </label>
+              <p className="text-[11px] text-slate-500 sm:col-span-2 lg:col-span-5">
+                {tr('Gõ số tiền kiểu 500000, 500.000, 500k hoặc 1,5tr đều được.', 'Amounts like 500000, 500.000, 500k or 1.5m all work.', '金额可输入 500000、500.000、500k 或 1.5m 等格式。')}
+              </p>
+            </div>
+          )}
+        </div>
+
         {/* Thanh tổng hợp nhanh theo bộ lọc */}
         <div className="mt-4 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 sm:grid-cols-3">
           <div className="flex items-center justify-between rounded-xl bg-white px-3.5 py-2.5 shadow-2xs">
@@ -384,6 +494,23 @@ export default function StatementSection({
                           <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-brand">
                             {tx.campaign}
                           </span>
+                          {canAssign && (
+                            <select
+                              aria-label={tr('Gán chiến dịch cho giao dịch này', 'Assign a campaign to this transaction', '为该交易分配项目')}
+                              data-testid="tx-assign"
+                              value=""
+                              disabled={assigning === tx.id}
+                              onChange={(e) => assignCampaign(tx, e.target.value)}
+                              className="ml-1.5 max-w-[8.5rem] rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:border-brand"
+                            >
+                              <option value="">{tr('Gán…', 'Assign…', '分配…')}</option>
+                              {campaignOptions(campaignList, tx.campaign)
+                                .filter((c) => c !== tx.campaign)
+                                .map((c) => (
+                                  <option key={c} value={c}>{c}</option>
+                                ))}
+                            </select>
+                          )}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3.5">
                           {receipt ? (
@@ -508,6 +635,7 @@ export default function StatementSection({
           </div>
         </div>
       )}
+      {report && <StatementReport report={report} clubName="IGNISIA PTNK" generatedAt={getTodayVn()} />}
     </section>
   );
 }

@@ -4,6 +4,7 @@
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { applyHeartDelta, commentRefresh, reactionChange } from './realtimeCore';
 
 export const OPEN_AUTH_EVENT = 'ignisia:open-auth';
 
@@ -266,6 +267,89 @@ export function useCommentCount(type, id) {
     if (id !== undefined && id !== null && id !== '') queueCommentCount(type, String(id));
   }, [type, id]);
   return state.comments.get(keyOf(type, id)) ?? 0;
+}
+
+/* ---------------------------------------------------------------- cập nhật tức thời */
+let rtStarted = false;
+let rtRefreshTimer = null;
+const rtPendingKeys = new Set();
+let rtRefreshAll = false;
+
+async function refreshCommentKeys(keys) {
+  const byType = new Map();
+  keys.forEach((k) => {
+    const i = k.indexOf(':');
+    const type = k.slice(0, i);
+    const id = k.slice(i + 1);
+    if (!byType.has(type)) byType.set(type, []);
+    byType.get(type).push(id);
+  });
+  await Promise.all(
+    [...byType.entries()].map(async ([type, ids]) => {
+      for (let i = 0; i < ids.length; i += 150) {
+        const chunk = ids.slice(i, i + 150);
+        try {
+          const { data, error } = await supabase.rpc('comment_counts', { p_type: type, p_ids: chunk });
+          if (error) throw error;
+          chunk.forEach((id) => state.comments.set(keyOf(type, id), 0));
+          (data || []).forEach((r) => state.comments.set(keyOf(type, r.target_id), Number(r.cnt) || 0));
+        } catch {
+          // lần làm mới sau sẽ thử lại
+        }
+      }
+    })
+  );
+  emit();
+}
+
+function scheduleCommentRefresh() {
+  if (rtRefreshTimer) return;
+  rtRefreshTimer = setTimeout(() => {
+    rtRefreshTimer = null;
+    const keys = rtRefreshAll ? [...state.comments.keys()] : [...rtPendingKeys].filter((k) => state.comments.has(k));
+    rtPendingKeys.clear();
+    rtRefreshAll = false;
+    if (keys.length) refreshCommentKeys(keys);
+  }, 500);
+}
+
+/** Bật cập nhật tức thời cho lượt tim và số bình luận (gọi một lần ở App). Lỗi kết nối thì bỏ qua, số liệu vẫn đúng khi tải lại. */
+export function startEngagementRealtime() {
+  if (rtStarted || !isSupabaseConfigured || !supabase) return;
+  rtStarted = true;
+  try {
+    supabase
+      .channel('engagement-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, (payload) => {
+        const ch = reactionChange(payload, state.user?.id || '');
+        if (!ch) return;
+        if (ch.own) {
+          // Của chính mình: đã cập nhật ngay khi bấm; chỉ đồng bộ trạng thái "mình đã tim" khi bấm từ thiết bị khác.
+          const was = state.mine.has(ch.key);
+          if (ch.mine && !was) {
+            state.mine.add(ch.key);
+            applyHeartDelta(state.hearts, ch);
+            emit();
+          } else if (!ch.mine && was) {
+            state.mine.delete(ch.key);
+            applyHeartDelta(state.hearts, ch);
+            emit();
+          }
+          return;
+        }
+        if (applyHeartDelta(state.hearts, ch)) emit();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, (payload) => {
+        const r = commentRefresh(payload);
+        if (!r) return;
+        if (r === 'all') rtRefreshAll = true;
+        else rtPendingKeys.add(r.key);
+        scheduleCommentRefresh();
+      })
+      .subscribe();
+  } catch {
+    rtStarted = false;
+  }
 }
 
 /* ---------------------------------------------------------------- lượt ủng hộ tự động */

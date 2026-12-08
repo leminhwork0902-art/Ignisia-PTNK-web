@@ -14,7 +14,7 @@
  * File này phải chạy được cả trong Node (Vercel) lẫn Vite: chỉ import có đuôi .js, không import JSX.
  */
 import { CLUB_CONFIG } from '../data/clubConfig.js';
-import { INTRO, RECRUIT_FORM_URL, RECRUIT_JD_URL } from '../data/introContent.js';
+import { INTRO, RECRUIT_DEFAULT } from '../data/introContent.js';
 import {
   daysLeftFromEnd,
   formatVnd,
@@ -352,10 +352,27 @@ function baseLines(s, today, lang) {
   return lines;
 }
 
+/** Tình trạng tuyển thành viên: lấy từ khóa `recruit` của nội dung động (mặc định ĐÓNG cho tới khi Ban Điều hành bật). */
+export function recruitLines(recruit, lang, joinBody = '') {
+  const r = isPlain(recruit) ? { ...RECRUIT_DEFAULT, ...recruit } : RECRUIT_DEFAULT;
+  const lines = ['Cách tham gia CLB:'];
+  if (joinBody) lines.push(`  ${joinBody}`);
+  if (r.term) lines.push(`  Nhiệm kỳ: ${pickLang(r.term, lang)}`);
+  if (r.open === true && httpsUrl(r.formUrl)) {
+    lines.push(`  Đơn tuyển thành viên: ĐANG MỞ${r.deadline ? `, hạn nộp ${r.deadline}` : ''}.`);
+    lines.push(`  Form đăng ký: ${httpsUrl(r.formUrl)}`);
+  } else {
+    lines.push(`  Đơn tuyển thành viên: ĐANG ĐÓNG. ${pickLang(r.closedNote, lang)} Không đưa link đăng ký khi đơn đang đóng.`);
+  }
+  if (httpsUrl(r.jdUrl)) lines.push(`  Mô tả công việc từng ban: ${httpsUrl(r.jdUrl)}`);
+  return lines;
+}
+
 /** Mỗi mục mở rộng: từ khóa kích hoạt + hàm dựng chữ. Điểm = số từ khóa trúng; chiến dịch được nhắc tên được cộng điểm riêng. */
 function extraSections(s, lang, today) {
   const T = (terms, build) => ({ terms, build });
   const intro = (x) => pickLang(x, lang);
+  const INTRO_ = s.intro || INTRO; // bản đã ghép với nội dung quản trị viên sửa trên web (nếu có)
   return [
     {
       id: 'leaders',
@@ -374,7 +391,7 @@ function extraSections(s, lang, today) {
       id: 'departments',
       ...T(
         ['phong ban', 'cac ban', 'may ban', 'bao nhieu ban', '8 ban', 'ban nao', 'department*', 'teams', 'executive', 'web developer', 'photography', 'ban content', 'ban design', 'ban logs', 'ban pr', '部门'],
-        () => [intro(INTRO.departmentsTitle), ...(INTRO.departments || []).map((d) => `  + ${d.name}: ${intro(d.body)}`)]
+        () => [intro(INTRO_.departmentsTitle), ...(INTRO_.departments || []).map((d) => `  + ${d.name}: ${intro(d.body)}`)]
       ),
     },
     {
@@ -382,8 +399,8 @@ function extraSections(s, lang, today) {
       ...T(
         ['lich su', 'the he', 'benignity', 'doi ten', 'thanh lap', 'ra doi', 'gen 1', 'gen 2', 'gen 3', 'gen 4', 'history', 'generation*', 'founded', 'renamed', 'formerly', '历史', '成立', '改名', '前身'],
         () => [
-          intro(INTRO.generationsTitle),
-          ...(INTRO.generations || []).map((g) => `  + ${g.name} (${intro(g.period)}): ${squeeze(intro(g.body), 190)}`),
+          intro(INTRO_.generationsTitle),
+          ...(INTRO_.generations || []).map((g) => `  + ${g.name} (${intro(g.period)}): ${squeeze(intro(g.body), 190)}`),
         ]
       ),
     },
@@ -393,9 +410,9 @@ function extraSections(s, lang, today) {
         ['la ai', 'gioi thieu', 'su menh', 'gia tri', 'muc tieu', 'lam gi', 'tam nhin', 'about', 'mission', 'values', 'vision', 'what do you do', 'who are', '是谁', '使命', '介绍', '宗旨'],
         () => [
           'Giới thiệu CLB:',
-          `  ${squeeze(intro(INTRO.lead), 420)}`,
-          ...((INTRO.who && INTRO.who.paragraphs) || []).slice(0, 2).map((p) => `  ${squeeze(intro(p), 260)}`),
-          ...(INTRO.pillars || []).map((p) => `  + ${intro(p.title)}: ${squeeze(intro(p.body), 160)}`),
+          `  ${squeeze(intro(INTRO_.lead), 420)}`,
+          ...((INTRO_.who && INTRO_.who.paragraphs) || []).slice(0, 2).map((p) => `  ${squeeze(intro(p), 260)}`),
+          ...(INTRO_.pillars || []).map((p) => `  + ${intro(p.title)}: ${squeeze(intro(p.body), 160)}`),
         ]
       ),
     },
@@ -403,12 +420,7 @@ function extraSections(s, lang, today) {
       id: 'join',
       ...T(
         ['tham gia', 'gia nhap', 'tuyen', 'dang ky', 'ung tuyen', 'join', 'recruit*', 'apply', 'sign up', 'member*', '加入', '招新', '报名'],
-        () => [
-          'Cách tham gia CLB:',
-          `  ${intro(INTRO.join && INTRO.join.body)}`,
-          RECRUIT_FORM_URL ? `  Form đăng ký: ${RECRUIT_FORM_URL}` : '',
-          RECRUIT_JD_URL ? `  Mô tả công việc từng ban: ${RECRUIT_JD_URL}` : '',
-        ].filter(Boolean)
+        () => recruitLines(s.recruit, lang, intro(INTRO_.join && INTRO_.join.body))
       ),
     },
     {
@@ -417,7 +429,7 @@ function extraSections(s, lang, today) {
         ['da lam', 'hoat dong da', 'tu thien', 'chuyen di', 'workshop', 'phan an', 'suat an', 'mai am', 'past', 'activities', 'charity trip', 'trips', '活动', '义卖', '善举'],
         () => [
           'Những việc CLB đã làm:',
-          ...(INTRO.activities || []).slice(0, 7).map((a) => `  + ${intro(a.date) ? `${intro(a.date)}: ` : ''}${intro(a.title)}. ${squeeze(intro(a.body), 150)}`),
+          ...(INTRO_.activities || []).slice(0, 7).map((a) => `  + ${intro(a.date) ? `${intro(a.date)}: ` : ''}${intro(a.title)}. ${squeeze(intro(a.body), 150)}`),
         ]
       ),
     },

@@ -288,3 +288,88 @@ textarea::placeholder {
 svg.text-brand {
   color: rgb(var(--brand));
 }
+
+/* ---- "Đi tới" từ tìm kiếm / Bé Lửa: nháy sáng ngắn quanh phần được nhắc tới ---- */
+@keyframes search-flash-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(var(--brand) / 0);
+    background-color: transparent;
+  }
+  20%,
+  70% {
+    box-shadow: 0 0 0 4px rgb(var(--brand) / 0.35);
+    background-color: rgb(var(--brand) / 0.07);
+  }
+}
+.search-flash {
+  animation: search-flash-ring 2.4s ease-in-out;
+  border-radius: 1rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-flash {
+    animation: none;
+    box-shadow: 0 0 0 3px rgb(var(--brand) / 0.35);
+  }
+}
+/* Chừa chỗ cho thanh menu cố định khi cuộn tới một mục. */
+[id^='intro-'],
+[id^='faq-'],
+[id^='camp-'],
+[id^='post-'],
+#mo-ta-cong-viec,
+#hanh-trinh,
+#to-chuc-tin-tuong {
+  scroll-margin-top: 6.5rem;
+}
+
+/* ---- Báo cáo minh bạch: trên màn hình ẩn, khi in chỉ in phần báo cáo ---- */
+#report-print-root {
+  display: none;
+}
+@media print {
+  html.printing-report body > *:not(#report-print-root) {
+    display: none !important;
+  }
+  html.printing-report #report-print-root {
+    display: block !important;
+    padding: 0;
+    color: #0f172a;
+    font-size: 11px;
+  }
+  #report-print-root h1 {
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0 0 4px;
+  }
+  #report-print-root h2 {
+    font-size: 13px;
+    font-weight: 800;
+    margin: 14px 0 4px;
+  }
+  #report-print-root .meta {
+    color: #475569;
+    margin: 2px 0 8px;
+  }
+  #report-print-root table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 6px;
+  }
+  #report-print-root th,
+  #report-print-root td {
+    border: 1px solid #cbd5e1;
+    padding: 3px 6px;
+    text-align: left;
+    vertical-align: top;
+  }
+  #report-print-root th {
+    background: #fff7ed;
+  }
+  #report-print-root tr {
+    page-break-inside: avoid;
+  }
+  @page {
+    margin: 14mm;
+  }
+}

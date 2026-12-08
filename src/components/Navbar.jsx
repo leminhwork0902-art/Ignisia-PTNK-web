@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   CheckCheck,
+  BellOff,
+  BellRing,
   ChevronDown,
   FolderKanban,
   Heart,
@@ -24,6 +26,9 @@ import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import BrandWordmark from '../lib/brand';
 import LanguageSwitcher from './LanguageSwitcher';
 import UserMenu from './UserMenu';
+import { useSiteNotices } from '../lib/noticesApp';
+import { usePush } from '../lib/push';
+import { goToPath } from '../lib/profileApi';
 
 const READ_NOTIFS_KEY = 'ignisia_ptnk_read_notifs_v1';
 
@@ -191,8 +196,11 @@ export default function Navbar({
   }, []);
 
   const todayIso = getTodayVn();
+  const siteNotices = useSiteNotices({ uid: currentUser?.id || '', lang: tr.lang || 'vi' });
+  const push = usePush();
   const notifications = useMemo(() => {
-    const list = [];
+    // Thông báo của câu lạc bộ (chiến dịch mới, cập nhật chiến dịch đang theo dõi, bài mới, giao dịch, thông báo riêng) lên đầu, cập nhật tức thì.
+    const list = siteNotices.slice(0, 8).map((n) => ({ ...n }));
     // Đề xuất: Ban điều hành thấy việc cần duyệt; người gửi thấy kết quả duyệt trong 14 ngày gần đây.
     if (canReviewProposals) {
       proposalFeed
@@ -291,7 +299,7 @@ export default function Navbar({
       });
     }
     return list;
-  }, [campaigns, tasks, announcements, proposalFeed, canAccessInternal, canReviewProposals, isBOD, tier, accessInfo, currentUser, todayIso, tr, t]);
+  }, [siteNotices, campaigns, tasks, announcements, proposalFeed, canAccessInternal, canReviewProposals, isBOD, tier, accessInfo, currentUser, todayIso, tr, t]);
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !readIds.includes(n.id)).length,
@@ -332,7 +340,7 @@ export default function Navbar({
   };
 
   // Cùng một cấu hình với thanh bên (src/lib/navConfig.js). Pháp lý chỉ nằm ở thanh bên và chân trang.
-  const dropdownGroups = buildNavGroups(tr, { isMember: canAccessInternal })
+  const dropdownGroups = buildNavGroups(tr, { isMember: canAccessInternal, isAdmin: isBOD })
     .map((g) => ({
       ...g,
       isActive: groupIsActive(g, activePage),
@@ -494,7 +502,8 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenSearch}
-              className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white p-2 text-slate-600 transition hover:border-brand hover:bg-orange-50 hover:text-brand sm:max-[1023px]:inline-flex min-[1180px]:inline-flex min-[1700px]:px-3.5"
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white p-2 text-slate-600 transition hover:border-brand hover:bg-orange-50 hover:text-brand max-[399px]:p-1.5 min-[1700px]:px-3.5"
+              data-testid="nav-search"
               title={tr('Tìm kiếm (Ctrl K)', 'Search (Ctrl K)', '搜索 (Ctrl K)')}
               aria-label={tr('Tìm kiếm trên website', 'Search the website', '搜索网站')}
             >
@@ -511,7 +520,7 @@ export default function Navbar({
                 setNotifOpen((v) => !v);
                 if (!notifOpen && onRefreshNotifications) onRefreshNotifications();
               }}
-              className={`relative rounded-full border p-2 transition ${
+              className={`relative rounded-full border p-2 transition max-[399px]:p-1.5 ${
                 notifOpen
                   ? 'border-brand bg-orange-50 text-brand'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-brand hover:bg-orange-50 hover:text-brand'
@@ -570,6 +579,12 @@ export default function Navbar({
                               if (onOpenProposals) onOpenProposals();
                               return;
                             }
+                            if (item.path) {
+                              e.preventDefault();
+                              setNotifOpen(false);
+                              goToPath(item.path);
+                              return;
+                            }
                             handleDirectNav(e, item.page, item.subTab);
                           }}
                           className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-orange-50/50 ${
@@ -599,6 +614,45 @@ export default function Navbar({
                     })
                   )}
                 </div>
+                {push.state !== 'unconfigured' && (
+                  <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-2.5" data-testid="push-row">
+                    {push.state === 'unsupported' ? (
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        {tr(
+                          'Trình duyệt này chưa hỗ trợ thông báo đẩy. Trên iPhone: thêm web vào Màn hình chính rồi mở lại từ đó.',
+                          'This browser does not support push notifications. On iPhone: add the site to your Home Screen and open it from there.',
+                          '此浏览器暂不支持推送通知。iPhone 请先把网站添加到主屏幕，再从主屏幕打开。'
+                        )}
+                      </p>
+                    ) : push.state === 'denied' ? (
+                      <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-500">
+                        <BellOff className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        {tr(
+                          'Trình duyệt đang chặn thông báo của trang này. Bạn bật lại trong cài đặt trang web nhé.',
+                          'Notifications are blocked for this site. Re-enable them in the site settings.',
+                          '此网站的通知已被浏览器阻止，请在网站设置中重新开启。'
+                        )}
+                      </p>
+                    ) : (
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-[11px] leading-snug text-slate-600">
+                          {push.state === 'on'
+                            ? tr('Đang nhận thông báo đẩy trên thiết bị này.', 'Push notifications are on for this device.', '此设备已开启推送通知。')
+                            : tr('Nhận thông báo kể cả khi không mở web.', 'Get notified even when the site is closed.', '即使没有打开网站也能收到通知。')}
+                        </p>
+                        <button
+                          type="button"
+                          disabled={push.busy}
+                          onClick={() => (push.state === 'on' ? push.disable() : push.enable())}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] font-extrabold text-brand shadow-xs ring-1 ring-orange-200 transition hover:bg-orange-50 disabled:opacity-60"
+                        >
+                          {push.state === 'on' ? <BellOff className="h-3 w-3" aria-hidden="true" /> : <BellRing className="h-3 w-3" aria-hidden="true" />}
+                          {push.state === 'on' ? tr('Tắt', 'Turn off', '关闭') : tr('Bật thông báo đẩy', 'Turn on push', '开启推送')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -640,7 +694,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={() => onOpenDonate(null)}
-            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-brand px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover active:scale-95 md:px-3.5 xl:px-5"
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-brand px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover active:scale-95 max-[359px]:px-2.5 md:px-3.5 xl:px-5"
             aria-label={t('nav.donate')}
           >
             <Heart className="h-4 w-4 fill-white" aria-hidden="true" />

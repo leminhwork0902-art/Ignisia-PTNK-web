@@ -15,7 +15,7 @@
  * Muốn thêm câu hỏi mới: thêm một mục vào FAQ_ENTRIES, có đủ vi/en/zh, rồi chạy `npm test`.
  */
 import { CLUB_CONFIG } from './clubConfig.js';
-import { INTRO, RECRUIT_FORM_URL, RECRUIT_JD_URL } from './introContent.js';
+import { INTRO, RECRUIT_DEFAULT } from './introContent.js';
 import { formatVnd, hasTerm, mentionsCampaign, normalizeText, pickLang } from '../lib/chatText.js';
 
 /**
@@ -132,13 +132,25 @@ function contactAnswer(lang, ctx) {
   return [head, ...lines].join('\n');
 }
 
-function joinAnswer(lang) {
-  const parts = [pickLang(INTRO.join && INTRO.join.body, lang)];
-  if (RECRUIT_FORM_URL) {
-    parts.push(pickLang(T('Form đăng ký', 'Sign-up form', '报名表'), lang) + `: ${RECRUIT_FORM_URL}`);
+function safeHttps(u) {
+  const t = String(u || '').trim();
+  return /^https:\/\/[^\s]+$/.test(t) ? t : '';
+}
+
+// Tình trạng tuyển thành viên lấy từ nội dung động `recruit` (ctx.recruit); mặc định ĐÓNG cho tới khi Ban Điều hành bật.
+function joinAnswer(lang, ctx = {}) {
+  const r = { ...RECRUIT_DEFAULT, ...(ctx.recruit && typeof ctx.recruit === 'object' ? ctx.recruit : {}) };
+  const join = (ctx.intro && ctx.intro.join) || INTRO.join;
+  const parts = [pickLang(join && join.body, lang)];
+  if (r.term) parts.push(pickLang(r.term, lang));
+  if (r.open === true && safeHttps(r.formUrl)) {
+    parts.push(pickLang(T('Đơn tuyển thành viên đang mở', 'Member applications are open', '招新报名正在进行'), lang) + (r.deadline ? ` (${r.deadline})` : ''));
+    parts.push(pickLang(T('Form đăng ký', 'Sign-up form', '报名表'), lang) + `: ${safeHttps(r.formUrl)}`);
+  } else {
+    parts.push(pickLang(r.closedNote, lang));
   }
-  if (RECRUIT_JD_URL) {
-    parts.push(pickLang(T('Mô tả công việc từng ban', 'Job descriptions for each department', '各部门工作说明'), lang) + `: ${RECRUIT_JD_URL}`);
+  if (safeHttps(r.jdUrl)) {
+    parts.push(pickLang(T('Mô tả công việc từng ban', 'Job descriptions for each department', '各部门工作说明'), lang) + `: ${safeHttps(r.jdUrl)}`);
   }
   return parts.filter(Boolean).join('\n');
 }
@@ -259,7 +271,7 @@ export const FAQ_ENTRIES = [
       ['tham gia', 'gia nhap', 'tuyen', 'dang ky', 'ung tuyen', 'vao clb', 'join', 'recruit*', 'apply', 'sign up', 'membership', 'become a member', '加入', '招新', '报名', '入社'],
       ['clb', 'cau lac bo', 'thanh vien', 'member', 'members', 'club', 'ignisia', 'gen', '社团', '成员', '社'],
     ],
-    answer: (lang) => joinAnswer(lang),
+    answer: (lang, ctx) => joinAnswer(lang, ctx),
   },
   {
     id: 'contact',

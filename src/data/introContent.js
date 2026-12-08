@@ -7,11 +7,36 @@
  *      Để chuỗi rỗng '' thì trang sẽ tự ẩn ô ảnh đó.
  */
 
+import { JD } from './jdContent.js';
+
 /** Link đơn tuyển thành viên (Google Forms...). Để rỗng thì ẩn nút "Đăng ký tham gia". */
 export const RECRUIT_FORM_URL = '';
 
 /** Link "Job description" (mô tả công việc từng ban). Để rỗng thì ẩn nút. */
 export const RECRUIT_JD_URL = '';
+
+/**
+ * Cấu hình tuyển thành viên, SỬA ĐƯỢC TRÊN WEB (Quản lý nội dung > Tuyển thành viên), không cần đụng vào file này.
+ *  open        false: trang hiện "Chưa mở đơn, theo dõi Fanpage" và ẩn nút đăng ký. true: hiện nút.
+ *  formUrl     link form đăng ký (https). Để rỗng thì không hiện nút "Đăng ký tham gia".
+ *  jdUrl       link mô tả công việc (https). Để rỗng thì không hiện nút.
+ *  term        nhiệm kỳ đang tuyển.
+ *  deadline    hạn nộp đơn (chữ tự do, ví dụ "20/09/2026"); để rỗng nếu chưa có.
+ * Hai link mặc định để TRỐNG: các link rút gọn (mã QR) trong booklet cũ có thể là đơn của nhiệm kỳ trước đã hết hạn.
+ * Ban Điều hành dán link form / JD mới của Gen 4.0 rồi mới bật "open"; bật mà chưa có link thì web vẫn hiện "chưa mở đơn".
+ */
+export const RECRUIT_DEFAULT = {
+  open: false,
+  formUrl: '',
+  jdUrl: '',
+  term: { vi: 'Nhiệm kỳ 10/2026 – 10/2027 (Gen 4.0)', en: 'Term Oct 2026 – Oct 2027 (Gen 4.0)', zh: '任期 2026 年 10 月至 2027 年 10 月（第四代）' },
+  deadline: '',
+  closedNote: {
+    vi: 'Hiện chưa mở đơn tuyển thành viên. Hãy theo dõi Fanpage để biết khi nào mở nhé.',
+    en: 'Member recruitment is not open right now. Follow our Fanpage to hear when it opens.',
+    zh: '目前尚未开放招新，请关注我们的粉丝页获取开放时间。',
+  },
+};
 
 export const INTRO = {
   eyebrow: { vi: 'Giới thiệu câu lạc bộ', en: 'About the club', zh: '社团简介' },
@@ -373,6 +398,9 @@ export const INTRO = {
       image: '',
     },
   ],
+
+  /* Mô tả công việc từng ban, nhiệm kỳ Gen 4.0 (xem src/data/jdContent.js). */
+  jd: JD,
 
   join: {
     title: { vi: 'Muốn đi cùng thì sao', en: 'Want to come along?', zh: '想一起同行吗？' },

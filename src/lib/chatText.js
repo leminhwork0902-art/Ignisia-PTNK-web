@@ -87,3 +87,17 @@ export function mentionsCampaign(normalized, campaign) {
   }
   return false;
 }
+
+/**
+ * Che thông tin cá nhân / nhạy cảm trước khi gửi cho AI hoặc lưu phản hồi:
+ * email, số điện thoại, dãy số dài giống số tài khoản/thẻ/CCCD, và giá trị đi sau "mật khẩu / OTP / mã xác thực".
+ * `keepEmails`: email chính thức của CLB cần giữ nguyên.
+ */
+export function redactSensitive(text, keepEmails = []) {
+  const keep = new Set((keepEmails || []).map((e) => String(e).toLowerCase()));
+  return String(text ?? '')
+    .replace(/(?<![\p{L}])(mật khẩu|mat khau|password|passcode|otp|mã xác thực|ma xac thuc|mã otp|ma otp|密码|验证码)(\s*(?:của (?:tôi|mình|em|bạn)|my)?\s*(?:là|la|is|:|=|：)?\s*)([^\s,;.]{3,})/giu, '$1$2[đã ẩn]')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, (m) => (keep.has(m.toLowerCase()) ? m : '[email đã ẩn]'))
+    .replace(/(?<![\d.,])(?:\+?84|0)(?:[\s.\-]?\d){8,10}(?!\d)/g, '[số điện thoại đã ẩn]')
+    .replace(/(?<![\d.,])\d(?:[\s-]?\d){8,18}(?![\d])/g, '[dãy số đã ẩn]');
+}

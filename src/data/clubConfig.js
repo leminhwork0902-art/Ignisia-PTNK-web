@@ -36,20 +36,20 @@ export const CLUB_CONFIG = {
     {
       id: 'ptnk-cs1',
       badge: 'Điểm tiếp nhận & Trụ sở',
-      title: 'Trường Phổ thông Năng khiếu, Cơ sở 1 (Quận 5)',
-      address: '153 Nguyễn Chí Thanh, Phường 9, Quận 5, TP. Hồ Chí Minh',
+      title: 'Trường Phổ thông Năng khiếu, cơ sở An Đông (thường gọi là Quận 5)',
+      address: '153 Nguyễn Chí Thanh, phường An Đông, TP. Hồ Chí Minh',
       mapQuery: 'Trường Phổ thông Năng khiếu ĐHQG-HCM, 153 Nguyễn Chí Thanh, Quận 5, TP. Hồ Chí Minh',
       description:
         'Điểm tiếp nhận hiện vật quyên góp, ấn phẩm gây quỹ và điều phối chiến dịch chính của CLB IGNISIA PTNK.',
     },
     {
       id: 'ptnk-cs2',
-      badge: 'Điểm kết nối Cơ sở 2',
-      title: 'Trường Phổ thông Năng khiếu, Cơ sở 2 (Thủ Đức)',
-      address: 'Khu đô thị Đại học Quốc gia TP.HCM, Phường Linh Trung, TP. Thủ Đức',
-      mapQuery: 'Trường Phổ thông Năng khiếu Cơ sở 2, Khu đô thị ĐHQG-HCM, Thủ Đức, TP. Hồ Chí Minh',
+      badge: 'Điểm kết nối cơ sở Đông Hòa',
+      title: 'Trường Phổ thông Năng khiếu, cơ sở Đông Hòa (thường gọi là Thủ Đức)',
+      address: 'Khu đô thị Đại học Quốc gia TP.HCM, phường Đông Hòa, TP. Hồ Chí Minh',
+      mapQuery: 'Trường Phổ thông Năng khiếu cơ sở Đông Hòa, Khu đô thị ĐHQG-HCM, TP. Hồ Chí Minh',
       description:
-        'Điểm tập kết vật phẩm thiện nguyện và tổ chức các buổi workshop gây quỹ dành cho học sinh cơ sở 2.',
+        'Điểm tập kết vật phẩm thiện nguyện và tổ chức các buổi workshop gây quỹ dành cho học sinh cơ sở Đông Hòa.',
     },
   ],
 };

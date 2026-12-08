@@ -8,6 +8,7 @@ import { seasonLogo } from './lib/season';
 import OfflineBanner from './components/OfflineBanner.jsx';
 import DeferredSeasonFx from './components/DeferredSeasonFx.jsx';
 import { installA11yForms } from './lib/a11yForms';
+import { startErrorReporting } from './lib/errorLogApp';
 import './index.css';
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
@@ -33,6 +34,7 @@ document.addEventListener(
 );
 
 installA11yForms();
+startErrorReporting();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

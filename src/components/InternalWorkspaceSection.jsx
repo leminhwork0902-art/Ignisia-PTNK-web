@@ -176,8 +176,8 @@ const POST_FEELINGS = [
 ];
 
 const POST_LOCATIONS = [
-  'Trường PTNK, Cơ sở 1 (Quận 5)',
-  'Trường PTNK, Cơ sở 2 (Thủ Đức)',
+  'Trường PTNK, cơ sở An Đông (thường gọi là Quận 5)',
+  'Trường PTNK, cơ sở Đông Hòa (thường gọi là Thủ Đức)',
   'Họp Online Google Meet',
   'Điểm trao quà thiện nguyện',
 ];

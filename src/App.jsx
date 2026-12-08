@@ -6,6 +6,8 @@ import HeroSection from './components/HeroSection';
 import CharityMapSection from './components/CharityMapSection';
 import SubPageClubHeader from './components/SubPageClubHeader';
 import UpcomingEvents from './components/UpcomingEvents';
+import TrustedOrgsStrip from './components/TrustedOrgsStrip';
+import { jumpToAnchor } from './lib/jump';
 import CampaignSection from './components/CampaignSection';
 import ClubScheduleSection from './components/ClubScheduleSection';
 import Footer from './components/Footer';
@@ -14,21 +16,29 @@ import { applySeasonTheme } from './lib/season';
 import { MOCK_TRANSACTIONS } from './data/mockTransactions';
 import { formatVnTime, getCampaignDaysLeft, useVnToday } from './lib/time';
 import DialogHost from './components/DialogHost';
+import ContentEditorHost from './components/content/ContentEditorHost';
+import { SiteBanner, MaintenanceScreen, useMaintenanceOn } from './components/SiteBanner';
+import { startContent } from './lib/contentApp';
 import NotFoundPage from './components/NotFoundPage';
 import { confirmDialog, noticeDialog } from './lib/dialog';
+import { parseUnsubToken, unsubscribeNewsletter } from './lib/newsletter';
 import { EditAccessProvider, useEditGuard } from './lib/editAccess';
 import { TIER, computeTier, needsAdminListWarning, proposalSentMessage } from './lib/permissions';
+import { useEditScope } from './lib/editScope';
 import { startBrandHighlight } from './lib/brandHighlight';
 import { useTr } from './lib/tr';
 import { buildLegalLinks, buildNavGroups } from './lib/navConfig';
 import { SITE_ORIGIN, toCampaignSlug } from './lib/site';
-import { buildSearchIndex } from './lib/siteSearch';
 import { fetchProposals, proposalErrorMessage, reviewProposal, submitProposal, summarizeCampaignChange } from './lib/proposals';
 import * as internalApi from './lib/internalApi';
 import { useMyProfile } from './lib/profileApi';
 import { fetchLinkedMembers, fetchMemberEmails } from './lib/clubApi';
 import { sortCampaignsByTime, sortScheduleItems } from './lib/sortByTime';
-import { OPEN_AUTH_EVENT, applySupportCount, setEngagementUser } from './lib/engagement';
+import { OPEN_AUTH_EVENT, applySupportCount, setEngagementUser, startEngagementRealtime } from './lib/engagement';
+import { countVisit } from './lib/statsApp';
+import { askReauth } from './lib/reauth';
+import ReauthHost from './components/ReauthHost';
+import { bankConfigChanged } from './lib/reauthCore';
 import { consumeOAuthWelcome } from './lib/loginWelcome';
 import { recordDailyLogin } from './lib/points';
 import { INITIAL_CAMPAIGNS } from './data/campaigns';
@@ -58,11 +68,16 @@ const AuthModal = lazy(() => import('./components/AuthModal'));
 const MfaGate = lazy(() => import('./components/MfaGate'));
 const WelcomeOverlay = lazy(() => import('./components/WelcomeOverlay'));
 const LeaderboardPage = lazy(() => import('./components/LeaderboardPage'));
+const FaqPage = lazy(() => import('./components/FaqPage'));
+const SponsorPage = lazy(() => import('./components/SponsorPage'));
+const TrustedOrgsPage = lazy(() => import('./components/TrustedOrgsPage'));
+const CharityAccountPage = lazy(() => import('./components/CharityAccountPage'));
+const ContentManagerPage = lazy(() => import('./components/ContentManagerPage'));
 const CampaignEditorModal = lazy(() => import('./components/CampaignEditorModal'));
 const MemberEditorModal = lazy(() => import('./components/MemberEditorModal'));
 const ClubSettingsModal = lazy(() => import('./components/ClubSettingsModal'));
 const IgnisiaChatbot = lazy(() => import('./components/IgnisiaChatbot'));
-const SearchPalette = lazy(() => import('./components/SearchPalette'));
+const SearchPalette = lazy(() => import('./components/SearchPaletteHost'));
 const PolicyDialog = lazy(() => import('./components/PolicyDialog'));
 const ProposalsInbox = lazy(() => import('./components/ProposalsInbox'));
 
@@ -89,6 +104,11 @@ const PATH_TO_ROUTE = {
   '/cai-dat-tai-khoan': { page: 'account', subTab: 'list' },
   '/ung-ho-cua-toi': { page: 'mysupport', subTab: 'list' },
   '/bang-xep-hang': { page: 'leaderboard', subTab: 'list' },
+  '/hoi-dap': { page: 'faq', subTab: 'list' },
+  '/nha-tai-tro': { page: 'sponsor', subTab: 'list' },
+  '/to-chuc-tin-tuong': { page: 'orgs', subTab: 'list' },
+  '/tai-khoan-thien-nguyen': { page: 'charity', subTab: 'list' },
+  '/quan-ly': { page: 'manage', subTab: 'list' },
 };
 
 const LEGACY_HASH_TO_PATH = {
@@ -115,6 +135,20 @@ const PAGE_TITLES = {
   account: 'Cài đặt tài khoản',
   mysupport: 'Ủng hộ của tôi',
   leaderboard: 'Bảng xếp hạng',
+  faq: 'Hỏi đáp',
+  sponsor: 'Dành cho nhà tài trợ',
+  orgs: 'Tổ chức tin tưởng',
+  charity: 'Tài khoản thiện nguyện',
+  manage: 'Quản lý nội dung',
+};
+
+// Tên trang (breadcrumb) cho các trang mới, đủ 3 ngôn ngữ [vi, en, zh].
+const NEW_PAGE_TITLES = {
+  faq: ['Hỏi đáp', 'FAQ', '常见问题'],
+  sponsor: ['Dành cho nhà tài trợ', 'For sponsors', '赞助合作'],
+  orgs: ['Tổ chức tin tưởng', 'Organisations that trust us', '信任我们的组织'],
+  charity: ['Tài khoản thiện nguyện', 'Charity account', '公益账户'],
+  manage: ['Quản lý nội dung', 'Content management', '内容管理'],
 };
 
 const PAGE_SEO_META = {
@@ -200,6 +234,35 @@ const PAGE_SEO_META = {
     path: '/bang-xep-hang',
     title: 'Bảng xếp hạng | IGNISIA PTNK',
     description: 'Bảng xếp hạng điểm đóng góp của các chiến sĩ IGNISIA PTNK.',
+    noindex: true,
+  },
+  faq: {
+    path: '/hoi-dap',
+    title: 'Hỏi đáp thường gặp | IGNISIA PTNK',
+    description:
+      'Giải đáp nhanh về ủng hộ, sao kê minh bạch, chiến dịch, tuyển thành viên và cách dùng website của câu lạc bộ thiện nguyện IGNISIA PTNK.',
+  },
+  sponsor: {
+    path: '/nha-tai-tro',
+    title: 'Dành cho nhà tài trợ | IGNISIA PTNK',
+    description:
+      'Các hình thức đồng hành cùng IGNISIA PTNK: tài trợ chiến dịch, hiện vật, truyền thông. Mọi khoản đều được công khai trên trang sao kê.',
+  },
+  orgs: {
+    path: '/to-chuc-tin-tuong',
+    title: 'Tổ chức tin tưởng | IGNISIA PTNK',
+    description: 'Các câu lạc bộ cùng trường Phổ thông Năng khiếu đồng hành và tin tưởng IGNISIA PTNK.',
+  },
+  charity: {
+    path: '/tai-khoan-thien-nguyen',
+    title: 'Tài khoản thiện nguyện | IGNISIA PTNK',
+    description:
+      'Thông tin tài khoản quỹ công khai của IGNISIA PTNK, tổng thu chi, cách tự kiểm chứng và bảng vinh danh người ủng hộ.',
+  },
+  manage: {
+    path: '/quan-ly',
+    title: 'Quản lý nội dung | IGNISIA PTNK',
+    description: 'Khu vực quản trị nội dung dành cho Ban Điều hành và Ban Dev.',
     noindex: true,
   },
   notfound: {
@@ -321,6 +384,7 @@ function mapOrgMemberRow(row, includePrivateFields = false) {
     department: row.department,
     role: row.role,
     secondaryRole: row.secondary_role || '',
+    secondaryDepartment: row.secondary_department || '',
     fullName: row.full_name,
     gradeSchool: row.grade_school || '',
     studentId: includePrivateFields ? row.student_id || '' : '',
@@ -389,6 +453,11 @@ export default function App() {
     redirectToCreate: false,
   });
   const [oauthWelcomeUser, setOauthWelcomeUser] = useState(null); // lời chào sau khi đăng nhập Google
+  useEffect(() => {
+    startContent();
+    startEngagementRealtime();
+    countVisit();
+  }, []);
   const [mfaTick, setMfaTick] = useState(0); // tăng lên khi vừa nhập mã TOTP xong, để tải lại dữ liệu quản trị
   const [editorModal, setEditorModal] = useState({ open: false, campaign: null });
   const [selectedCampaignId, setSelectedCampaignId] = useState(null);
@@ -500,11 +569,14 @@ export default function App() {
     };
   }, [currentUser, myProfile]);
 
-  const tier = computeTier(currentUser, accessInfo, clubConfig);
+  const editScope = useEditScope(currentUser?.email, mfaTick);
+  const tier = computeTier(currentUser, accessInfo, clubConfig, editScope);
   const { mode: editMode, guard: guardEdit } = useEditGuard(tier);
   const isAdmin = tier === TIER.ADMIN;
+  const maintenanceOn = useMaintenanceOn();
+  const showMaintenance = maintenanceOn && !isAdmin;
   const canSeeInternal = Boolean(accessInfo.isClubMember);
-  const navGroups = useMemo(() => buildNavGroups(tr, { isMember: canSeeInternal }), [tr, canSeeInternal]);
+  const navGroups = useMemo(() => buildNavGroups(tr, { isMember: canSeeInternal, isAdmin }), [tr, canSeeInternal, isAdmin]);
   const legalLinks = useMemo(() => buildLegalLinks(tr), [tr]);
 
   // Thẻ nhân sự nối với tài khoản qua email: ảnh đại diện + tên người dùng luôn là bản mới nhất của chủ tài khoản.
@@ -697,6 +769,30 @@ export default function App() {
 
   // Chữ PTNK màu xanh đậm ở mọi nơi (CSS Custom Highlight API, không đụng vào DOM của React).
   useEffect(() => startBrandHighlight(document.getElementById('root')), []);
+
+  // Liên kết hủy bản tin trong thư: /?huy-ban-tin=<mã>. Hủy ngay khi mở, rồi gỡ mã khỏi thanh địa chỉ.
+  useEffect(() => {
+    const token = parseUnsubToken(window.location.search);
+    if (!token) return;
+    try {
+      window.history.replaceState(null, '', window.location.pathname);
+    } catch {
+      // bỏ qua
+    }
+    (async () => {
+      const r = isSupabaseConfigured && supabase ? await unsubscribeNewsletter(supabase, token) : { ok: false, error: 'missing' };
+      noticeDialog({
+        title: tr('Hủy nhận bản tin', 'Newsletter unsubscribe', '退订简报'),
+        message: r.ok
+          ? r.changed
+            ? tr('Đã hủy. Bạn sẽ không nhận bản tin của IGNISIA PTNK nữa. Bạn có thể đăng ký lại ở chân trang bất cứ lúc nào.', 'Done. You will no longer receive the IGNISIA PTNK newsletter. You can sign up again from the footer any time.', '已退订，您将不再收到 IGNISIA PTNK 简报。可随时在页脚重新订阅。')
+            : tr('Địa chỉ này đã được hủy trước đó, bạn không cần làm gì thêm.', 'This address was already unsubscribed; nothing more to do.', '该邮箱此前已退订，无需再操作。')
+          : tr('Chưa hủy được (liên kết không đúng hoặc mất kết nối). Bạn có thể nhắn Fanpage để được hỗ trợ.', 'Could not unsubscribe (bad link or connection lost). You can message our Fanpage for help.', '暂时无法退订（链接无效或网络中断）。您可以私信粉丝专页获取帮助。'),
+        tone: r.ok ? 'success' : 'warning',
+      });
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Ctrl/⌘ + K hoặc phím "/" mở ô tìm kiếm toàn site.
   useEffect(() => {
@@ -950,7 +1046,9 @@ export default function App() {
     };
 
     const loadMembers = async () => {
-      let res = await supabase.from('org_members').select(`${publicCols}, is_public`);
+      // Thử từ đủ cột (có ban phụ) đến ít cột nhất: CSDL cũ chưa chạy dot-10.sql / chưa có is_public vẫn tải được danh sách.
+      let res = await supabase.from('org_members').select(`${publicCols}, secondary_department, is_public`);
+      if (res.error) res = await supabase.from('org_members').select(`${publicCols}, is_public`);
       if (res.error) {
         // Bảng chưa có cột is_public
         res = await supabase.from('org_members').select(publicCols);
@@ -1226,6 +1324,25 @@ export default function App() {
   };
 
   const handleSaveClubConfig = async (updatedConfig) => {
+    // Đổi nơi nhận tiền (tài khoản ngân hàng, nội dung chuyển khoản, mã VietQR) cần xác nhận lại bằng mã OTP gửi về email.
+    if (bankConfigChanged(clubConfig, updatedConfig)) {
+      const ok = await askReauth({
+        email: currentUser?.email || '',
+        reason: tr(
+          'Bạn đang đổi nơi nhận tiền của câu lạc bộ (tài khoản ngân hàng hoặc mã VietQR). Để tránh bị đổi nhầm hoặc bị người khác lợi dụng, hãy nhập mã gửi về email của bạn.',
+          'You are changing where the club receives money (bank account or VietQR code). To prevent mistakes or misuse, enter the code sent to your email.',
+          '您正在更改社团的收款方式（银行账户或 VietQR 二维码）。为防止误操作或被他人冒用，请输入发送到您邮箱的验证码。'
+        ),
+      });
+      if (!ok) {
+        await noticeDialog({
+          title: tr('Chưa đổi nơi nhận tiền', 'Payment details not changed', '收款信息未更改'),
+          message: tr('Chưa xác nhận được mã OTP nên thay đổi này chưa được lưu.', 'The one-time code was not confirmed, so this change was not saved.', '验证码未通过确认，因此此更改未保存。'),
+          tone: 'warning',
+        });
+        return;
+      }
+    }
     const merged = mergeClubConfig(CLUB_CONFIG, {
       ...clubConfig,
       ...updatedConfig,
@@ -1726,7 +1843,12 @@ export default function App() {
       };
       // email dùng để nối thẻ với tài khoản (ảnh + tên người dùng), chỉ ghi khi có và cột đã tồn tại.
       const withEmail = normalizedMember.email !== undefined ? { ...basePayload, email: String(normalizedMember.email || '').trim().toLowerCase() } : basePayload;
-      let { error } = await supabase.from('org_members').upsert({ ...withEmail, is_public: normalizedMember.isPublic });
+      // Ban phụ: ghi khi cột đã có (dot-10.sql). Chưa có thì tự lùi về cách ghi cũ, không báo lỗi.
+      const secondaryDept = String(normalizedMember.secondaryDepartment || '').trim();
+      let { error } = await supabase
+        .from('org_members')
+        .upsert({ ...withEmail, secondary_department: secondaryDept || null, is_public: normalizedMember.isPublic });
+      if (error) ({ error } = await supabase.from('org_members').upsert({ ...withEmail, is_public: normalizedMember.isPublic }));
       if (error) ({ error } = await supabase.from('org_members').upsert({ ...basePayload, is_public: normalizedMember.isPublic }));
       if (error) ({ error } = await supabase.from('org_members').upsert(basePayload));
       if (error) throw error;
@@ -1899,12 +2021,13 @@ export default function App() {
   const openDonate = (camp) => setDonateState({ open: true, campaign: camp });
   const openAuth = (mode, redirect) => setAuthModal({ open: true, mode, redirectToCreate: redirect });
 
-  const searchIndexItems = useMemo(
+  // Dữ liệu nền cho ô tìm kiếm (câu hỏi thường gặp, trang Giới thiệu, bài đăng, CLB, hành trình được nạp thêm trong SearchPaletteHost).
+  const searchBase = useMemo(
     () =>
       searchState.open
-        ? buildSearchIndex({ navGroups, legalLinks, campaigns, scheduleItems: scheduleWithAddress, members: visiblePublicMembers, tr })
-        : [],
-    [searchState.open, navGroups, legalLinks, campaigns, scheduleWithAddress, visiblePublicMembers, tr]
+        ? { navGroups, legalLinks, campaigns, scheduleItems: scheduleWithAddress, members: visiblePublicMembers, transactions }
+        : null,
+    [searchState.open, navGroups, legalLinks, campaigns, scheduleWithAddress, visiblePublicMembers, transactions]
   );
 
   const runAction = (name) => {
@@ -1926,6 +2049,17 @@ export default function App() {
     } else if (action.kind === 'member') {
       setFocusTarget({ kind: 'member', id: action.id });
       navigateToPage('about');
+    } else if (action.kind === 'faq') {
+      navigateToPage('faq');
+      jumpToAnchor(`faq-${action.id}`);
+    } else if (action.kind === 'anchor') {
+      navigateToPage(action.page);
+      jumpToAnchor(action.anchor);
+    } else if (action.kind === 'post') {
+      navigateToPage('social');
+      jumpToAnchor(`bai-${action.id}`);
+    } else if (action.kind === 'orgs') {
+      navigateToPage('orgs');
     }
   };
 
@@ -1987,7 +2121,16 @@ export default function App() {
         onOpenProposals={() => setProposalsOpen(true)}
       />
 
-      <main className="flex-1">
+      <SiteBanner />
+
+      {showMaintenance && (
+        <div className="flex-1">
+          <MaintenanceScreen />
+        </div>
+      )}
+
+      {/* Đang bảo trì: nội dung vẫn nạp nhưng bị ẩn với người ngoài; Ban Điều hành / Ban Dev vẫn thấy bình thường. */}
+      <main className={showMaintenance ? 'hidden' : 'flex-1'}>
         {activePage !== 'home' && activePage !== 'about' && activePage !== 'notfound' && (
           <div className="border-b border-slate-200/80 bg-white">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
@@ -2004,7 +2147,9 @@ export default function App() {
                 <span className="font-bold text-brand">
                   {activePage === 'campaigns' && campaignSubTab === 'schedule'
                     ? 'Thời khóa biểu câu lạc bộ'
-                    : PAGE_TITLES[activePage]}
+                    : NEW_PAGE_TITLES[activePage]
+                      ? tr(...NEW_PAGE_TITLES[activePage])
+                      : PAGE_TITLES[activePage]}
                 </span>
               </div>
             </div>
@@ -2048,6 +2193,7 @@ export default function App() {
               onDeleteLocation={handleDeleteCharityLocation}
               onNavigateMapPage={() => navigateToPage('map')}
             />
+            <TrustedOrgsStrip onNavigatePage={navigateToPage} />
           </>
         )}
 
@@ -2165,6 +2311,7 @@ export default function App() {
                 lastUpdated={lastUpdated}
                 externalSearch={externalSearch}
                 onRefresh={fetchStatement}
+                campaigns={campaigns}
               />
             </Suspense>
           </div>
@@ -2226,6 +2373,71 @@ export default function App() {
                 onNavigatePage={navigateToPage}
                 onOpenDonate={openDonate}
               />
+            </Suspense>
+          </div>
+        )}
+
+        {activePage === 'faq' && (
+          <div>
+            <SubPageClubHeader
+              clubConfig={displayClubConfig}
+              sectionLabel={tr('Hỏi đáp', 'FAQ', '常见问题')}
+              sectionSubtitle={tr('Giải đáp nhanh về ủng hộ, minh bạch, chiến dịch và cách dùng web', 'Quick answers about giving, transparency, campaigns and using the site', '关于捐赠、透明公开、项目与网站使用的快速解答')}
+            />
+            <Suspense fallback={<PageSectionSkeleton />}>
+              <FaqPage isMember={canSeeInternal} onOpenChat={() => setChatOpen(true)} />
+            </Suspense>
+          </div>
+        )}
+
+        {activePage === 'sponsor' && (
+          <div>
+            <SubPageClubHeader
+              clubConfig={displayClubConfig}
+              sectionLabel={tr('Dành cho nhà tài trợ', 'For sponsors', '赞助合作')}
+              sectionSubtitle={tr('Các cách đồng hành cùng IGNISIA PTNK, mọi khoản đều công khai', 'Ways to partner with IGNISIA PTNK, every contribution is public', '与 IGNISIA PTNK 合作的方式，所有款项公开透明')}
+            />
+            <Suspense fallback={<PageSectionSkeleton />}>
+              <SponsorPage clubConfig={displayClubConfig} onNavigatePage={navigateToPage} onOpenDonate={openDonate} />
+            </Suspense>
+          </div>
+        )}
+
+        {activePage === 'orgs' && (
+          <div>
+            <SubPageClubHeader
+              clubConfig={displayClubConfig}
+              sectionLabel={tr('Tổ chức tin tưởng', 'Organisations that trust us', '信任我们的组织')}
+              sectionSubtitle={tr('Các CLB cùng trường PTNK', 'Fellow clubs at PTNK', '同在 PTNK 的社团')}
+            />
+            <Suspense fallback={<PageSectionSkeleton />}>
+              <TrustedOrgsPage />
+            </Suspense>
+          </div>
+        )}
+
+        {activePage === 'charity' && (
+          <div>
+            <SubPageClubHeader
+              clubConfig={displayClubConfig}
+              sectionLabel={tr('Tài khoản thiện nguyện', 'Charity account', '公益账户')}
+              sectionSubtitle={tr('Tài khoản quỹ công khai, số liệu tổng và cách tự kiểm chứng', 'The public fund account, totals and how to verify them', '公开的基金账户、总览数据与核对方法')}
+            />
+            <Suspense fallback={<PageSectionSkeleton />}>
+              <CharityAccountPage clubConfig={displayClubConfig} transactions={transactions} onOpenDonate={openDonate} onNavigatePage={navigateToPage} />
+            </Suspense>
+          </div>
+        )}
+
+        {activePage === 'manage' && (
+          <div>
+            <SubPageClubHeader
+              clubConfig={displayClubConfig}
+              sectionLabel={tr('Quản lý nội dung', 'Content management', '内容管理')}
+              sectionSubtitle={tr('Dành cho Ban Điều hành và Ban Dev', 'For the Executive Board and Dev department', '仅限执行委员会与技术组')}
+            />
+            <Suspense fallback={<PageSectionSkeleton />}>
+              <ContentManagerPage campaigns={campaigns} isDev={Boolean(editScope?.dev)} />
             </Suspense>
           </div>
         )}
@@ -2378,7 +2590,8 @@ export default function App() {
         <SearchPalette
           open={searchState.open}
           initialQuery={searchState.q}
-          index={searchIndexItems}
+          base={searchBase}
+          isMember={canSeeInternal}
           onClose={() => setSearchState((prev) => ({ ...prev, open: false }))}
           onSelect={handleSearchSelect}
           onSearchStatement={(q) => {
@@ -2397,6 +2610,8 @@ export default function App() {
         />
       </Suspense>
       <DialogHost />
+      <ReauthHost />
+      <ContentEditorHost />
     </div>
     </EditAccessProvider>
   );

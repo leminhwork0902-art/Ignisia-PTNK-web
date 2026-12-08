@@ -84,6 +84,31 @@ const STATIC_ROUTE_META = {
   '/bang-xep-hang': {
     title: 'Bảng xếp hạng | IGNISIA PTNK',
     description: 'Bảng xếp hạng điểm đóng góp của các chiến sĩ IGNISIA PTNK.',
+    noindex: true,
+  },
+  '/hoi-dap': {
+    title: 'Hỏi đáp thường gặp | IGNISIA PTNK',
+    description:
+      'Giải đáp nhanh về ủng hộ, sao kê minh bạch, chiến dịch, tuyển thành viên và cách dùng website của câu lạc bộ thiện nguyện IGNISIA PTNK.',
+  },
+  '/nha-tai-tro': {
+    title: 'Dành cho nhà tài trợ | IGNISIA PTNK',
+    description:
+      'Các hình thức đồng hành cùng IGNISIA PTNK: tài trợ chiến dịch, hiện vật, truyền thông. Mọi khoản đều được công khai trên trang sao kê.',
+  },
+  '/to-chuc-tin-tuong': {
+    title: 'Tổ chức tin tưởng | IGNISIA PTNK',
+    description: 'Các câu lạc bộ cùng trường Phổ thông Năng khiếu đồng hành và tin tưởng IGNISIA PTNK.',
+  },
+  '/tai-khoan-thien-nguyen': {
+    title: 'Tài khoản thiện nguyện | IGNISIA PTNK',
+    description:
+      'Thông tin tài khoản quỹ công khai của IGNISIA PTNK, tổng thu chi, cách tự kiểm chứng và bảng vinh danh người ủng hộ.',
+  },
+  '/quan-ly': {
+    title: 'Quản lý nội dung | IGNISIA PTNK',
+    description: 'Khu vực quản trị nội dung dành cho Ban Điều hành và Ban Dev.',
+    noindex: true,
   },
   '/noi-bo': {
     title: 'Không gian nội bộ | IGNISIA PTNK',

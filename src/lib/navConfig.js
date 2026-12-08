@@ -20,6 +20,11 @@ import {
   Users,
   FileText,
   UserX,
+  HelpCircle,
+  Handshake,
+  Landmark,
+  Building2,
+  Settings2,
 } from 'lucide-react';
 
 /**
@@ -27,12 +32,12 @@ import {
  *      hoặc { id, label, desc, icon, action: 'donate' | 'chat' | 'search' }  (mở hộp thoại)
  * where: ['top', 'side', 'footer'] cho biết mục hiện ở đâu.
  */
-export function buildNavGroups(tr, { isMember = false } = {}) {
+export function buildNavGroups(tr, { isMember = false, isAdmin = false } = {}) {
   const groups = [
     {
       key: 'campaigns',
       label: tr('Chiến dịch', 'Campaigns', '公益项目'),
-      pages: ['campaigns', 'map', 'statement'],
+      pages: ['campaigns', 'map', 'statement', 'charity'],
       items: [
         {
           id: 'campaigns',
@@ -75,6 +80,16 @@ export function buildNavGroups(tr, { isMember = false } = {}) {
           where: ['top', 'side', 'footer'],
         },
         {
+          id: 'charity',
+          label: tr('Tài khoản thiện nguyện', 'Charity account', '公益账户'),
+          desc: tr('Tài khoản quỹ công khai và cách tự kiểm chứng', 'The public fund account and how to verify it', '公开基金账户与核对方法'),
+          icon: Landmark,
+          page: 'charity',
+          subTab: null,
+          href: '/tai-khoan-thien-nguyen',
+          where: ['top', 'side', 'footer'],
+        },
+        {
           id: 'donate',
           label: tr('Quyên góp qua VietQR', 'Donate via VietQR', '通过 VietQR 捐赠'),
           desc: tr('Chuyển khoản nhanh, có mã nội dung riêng', 'Quick transfer with your own reference code', '快速转账，附专属备注码'),
@@ -87,7 +102,7 @@ export function buildNavGroups(tr, { isMember = false } = {}) {
     {
       key: 'club',
       label: tr('CLB Ignisia.ptnk', 'Ignisia.ptnk club', 'Ignisia.ptnk 社团'),
-      pages: ['social', 'about', 'intro', 'leaderboard'],
+      pages: ['social', 'about', 'intro', 'leaderboard', 'faq', 'sponsor', 'orgs'],
       items: [
         {
           id: 'intro',
@@ -128,6 +143,36 @@ export function buildNavGroups(tr, { isMember = false } = {}) {
           subTab: null,
           href: '/bang-xep-hang',
           where: ['top', 'side', 'footer'],
+        },
+        {
+          id: 'faq',
+          label: tr('Hỏi đáp thường gặp', 'FAQ', '常见问题'),
+          desc: tr('Giải đáp nhanh, có tìm kiếm', 'Quick answers with search', '带搜索的快速解答'),
+          icon: HelpCircle,
+          page: 'faq',
+          subTab: null,
+          href: '/hoi-dap',
+          where: ['top', 'side', 'footer'],
+        },
+        {
+          id: 'sponsor',
+          label: tr('Dành cho nhà tài trợ', 'For sponsors', '赞助合作'),
+          desc: tr('Các cách đồng hành cùng câu lạc bộ', 'Ways to partner with the club', '与社团合作的方式'),
+          icon: Handshake,
+          page: 'sponsor',
+          subTab: null,
+          href: '/nha-tai-tro',
+          where: ['side', 'footer'],
+        },
+        {
+          id: 'orgs',
+          label: tr('Tổ chức tin tưởng', 'Organisations that trust us', '信任我们的组织'),
+          desc: tr('Các CLB cùng trường PTNK', 'Fellow clubs at PTNK', '同在 PTNK 的社团'),
+          icon: Building2,
+          page: 'orgs',
+          subTab: null,
+          href: '/to-chuc-tin-tuong',
+          where: ['side', 'footer'],
         },
         {
           id: 'chat',
@@ -178,6 +223,27 @@ export function buildNavGroups(tr, { isMember = false } = {}) {
           subTab: 'tasks',
           href: '/noi-bo',
           where: ['top', 'side'],
+        },
+      ],
+    });
+  }
+  if (isAdmin) {
+    groups.push({
+      key: 'manage',
+      label: tr('Quản lý', 'Manage', '管理'),
+      pill: true,
+      memberOnly: true,
+      pages: ['manage'],
+      items: [
+        {
+          id: 'manage',
+          label: tr('Quản lý nội dung', 'Content management', '内容管理'),
+          desc: tr('Sửa nội dung, hỏi đáp, thông báo, nhật ký và thùng rác', 'Edit content, FAQ, notices, audit log and trash', '编辑内容、问答、通知、日志与回收站'),
+          icon: Settings2,
+          page: 'manage',
+          subTab: null,
+          href: '/quan-ly',
+          where: ['side'], // thanh trên cùng không còn chỗ cho Ban Điều hành; mục này nằm ở thanh bên và ô tìm kiếm
         },
       ],
     });

@@ -1,7 +1,11 @@
-import React from 'react';
-import { ArrowRight, BookOpen, Camera, Dumbbell, Flame, HandHeart, Mail, Music2, ShieldCheck, Tent, Users } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, BookOpen, Camera, ChevronDown, Dumbbell, Flame, HandHeart, Mail, Music2, ShieldCheck, Tent, Users } from 'lucide-react';
 import { FacebookIcon, InstagramIcon } from './SocialIcons';
-import { INTRO, RECRUIT_FORM_URL, RECRUIT_JD_URL } from '../data/introContent';
+import { RECRUIT_DEFAULT } from '../data/introContent';
+import AdminEditButton from './content/AdminEditButton';
+import JourneyChart from './JourneyChart';
+import { useContentValue, useIntro } from '../lib/contentApp';
+import { formatAsOf } from '../lib/socialStats';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { safeHttpUrl } from '../lib/socialUtil';
@@ -12,18 +16,72 @@ const PILLAR_ICONS = [HandHeart, ShieldCheck, Users];
 const AREA_ICONS = [BookOpen, Dumbbell, Camera, Music2];
 const SCHOOL_FOUNDED_YEAR = 1996;
 
+
+/** Một ban trong phần mô tả công việc: bấm để mở / thu gọn. */
+function JdItem({ dept, L, tr }) {
+  const [open, setOpen] = useState(false);
+  const tasks = Array.isArray(dept.tasks) ? dept.tasks : [];
+  const skills = Array.isArray(dept.skills) ? dept.skills : [];
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-extrabold text-slate-900 hover:bg-orange-50/50"
+      >
+        <span>{L(dept.name)}</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-brand transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="space-y-3 border-t border-slate-100 px-4 py-3 text-xs leading-relaxed text-slate-600 sm:text-sm">
+          {tasks.length > 0 && (
+            <div>
+              <p className="font-bold text-slate-800">{tr('Công việc', 'Tasks', '工作内容')}</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                {tasks.map((x, i) => (
+                  <li key={i}>{L(x)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {skills.length > 0 && (
+            <div>
+              <p className="font-bold text-slate-800">{tr('Kỹ năng cần có', 'Skills', '所需技能')}</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                {skills.map((x, i) => (
+                  <li key={i}>{L(x)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Trang "Giới thiệu" của CLB. Nội dung nằm ở src/data/introContent.js. */
 export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpenDonate }) {
   const tr = useTr();
+  // Nội dung gốc nằm trong mã; phần nào Ban Điều hành đã sửa trên web thì được thay thế (xem lib/contentApp.js).
+  const INTRO = useIntro();
+  const RECRUIT = useContentValue('recruit', RECRUIT_DEFAULT);
+  const contact = useContentValue('site.contact', { email: '', note: { vi: '', en: '', zh: '' } });
   const year = getVnYear();
   const vars = { year: String(year), years: String(year - SCHOOL_FOUNDED_YEAR), gen: String(clubConfig.generation || 'Gen 4.0') };
   // Chữ có thể chứa {year}, {years}, {gen}: điền ở đây để số năm không bao giờ lỗi thời.
   const fill = (text) => String(text || '').replace(/\{(year|years|gen)\}/g, (_, k) => vars[k]);
   const L = (o) => (o ? fill(tr(o.vi, o.en, o.zh)) : '');
   const fb = safeHttpUrl(clubConfig.socials?.facebook) || 'https://www.facebook.com/ignisiaptnk';
-  const email = String(clubConfig.socials?.email || 'ignisia@ptnk.edu.vn').trim();
-  const recruit = safeHttpUrl(RECRUIT_FORM_URL);
-  const jd = safeHttpUrl(RECRUIT_JD_URL);
+  const email = String(contact.email || clubConfig.socials?.email || 'ignisia@ptnk.edu.vn').trim();
+  // Đơn tuyển chỉ hiện khi Ban Điều hành bật "open" (mặc định ĐÓNG để không dẫn tới đơn đã hết hạn).
+  // "Mở" chỉ có nghĩa khi đã có link form hợp lệ: bật mà chưa dán link thì vẫn hiện "chưa mở đơn" thay vì để trống.
+  const recruitUrl = safeHttpUrl(RECRUIT.formUrl);
+  const recruitOpen = RECRUIT.open === true && Boolean(recruitUrl);
+  const recruit = recruitOpen ? recruitUrl : '';
+  const jd = safeHttpUrl(RECRUIT.jdUrl);
+  const deadlineText = RECRUIT.deadline ? formatAsOf(RECRUIT.deadline, tr.lang) : '';
   const ig = safeHttpUrl(clubConfig.socials?.instagram) || 'https://www.instagram.com/ignisia.ptnk_';
   const tr1 = INTRO.transition;
 
@@ -39,6 +97,7 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
           />
         )}
         <div className="p-6 sm:p-9">
+          <span className="float-right ml-2 flex gap-1"><AdminEditButton contentKey="intro.eyebrow" /><AdminEditButton contentKey="intro.title" /><AdminEditButton contentKey="intro.lead" /><AdminEditButton contentKey="intro.heroImage" /></span>
           <p className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-brand">
             <Flame className="h-3.5 w-3.5 fill-brand" aria-hidden="true" />
             {L(INTRO.eyebrow)}
@@ -50,6 +109,7 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
 
       {INTRO.school && (
         <section aria-labelledby="intro-school" data-testid="intro-school">
+          <span className="float-right ml-2 flex gap-1"><AdminEditButton contentKey="intro.school" /></span>
           <p className="text-xs font-bold uppercase tracking-wider text-brand">{L(INTRO.school.eyebrow)}</p>
           <h2 id="intro-school" className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             {L(INTRO.school.title)}
@@ -82,6 +142,7 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
 
       {INTRO.clubs && (
         <section aria-labelledby="intro-clubs" data-testid="intro-clubs">
+          <span className="float-right ml-2 flex gap-1"><AdminEditButton contentKey="intro.clubs" /></span>
           <p className="text-xs font-bold uppercase tracking-wider text-brand">{L(INTRO.clubs.eyebrow)}</p>
           <h2 id="intro-clubs" className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             {L(INTRO.clubs.title)}
@@ -125,7 +186,8 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
       )}
 
       {INTRO.bridge && (
-        <section className="rounded-3xl border border-orange-200 bg-orange-50/60 p-6 sm:p-8" data-testid="intro-bridge">
+        <section id="intro-bridge" className="rounded-3xl border border-orange-200 bg-orange-50/60 p-6 sm:p-8" data-testid="intro-bridge">
+          <span className="float-right ml-2 flex gap-1"><AdminEditButton contentKey="intro.bridge" /></span>
           <h2 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-2xl">{L(INTRO.bridge.title)}</h2>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-700 sm:text-base">{L(INTRO.bridge.body)}</p>
           <div className="mt-4 flex flex-wrap gap-2.5">
@@ -145,6 +207,7 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
 
       {INTRO.who && (
         <section aria-labelledby="intro-who">
+          <span className="float-right ml-2 flex gap-1"><AdminEditButton contentKey="intro.who" /></span>
           <h2 id="intro-who" className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             {L(INTRO.who.title)}
           </h2>
@@ -170,6 +233,7 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
       )}
 
       <section aria-labelledby="intro-transition">
+        <span className="float-right ml-2 flex gap-1"><AdminEditButton contentKey="intro.transition" /><AdminEditButton contentKey="intro.gallery" /><AdminEditButton contentKey="intro.galleryTitle" /></span>
         <p className="text-xs font-bold uppercase tracking-wider text-brand">{L(tr1.eyebrow)}</p>
         <h2 id="intro-transition" className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
           {L(tr1.title)}
@@ -231,6 +295,7 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
 
       {INTRO.how && (
         <section aria-labelledby="intro-how">
+          <span className="float-right ml-2 flex gap-1"><AdminEditButton contentKey="intro.how" /></span>
           <h2 id="intro-how" className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             {L(INTRO.how.title)}
           </h2>
@@ -260,6 +325,7 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
 
       {Array.isArray(INTRO.activities) && INTRO.activities.length > 0 && (
         <section aria-labelledby="intro-activities">
+          <span className="float-right ml-2 flex gap-1"><AdminEditButton contentKey="intro.activities" /><AdminEditButton contentKey="intro.activitiesTitle" /><AdminEditButton contentKey="intro.activitiesNote" /></span>
           <h2 id="intro-activities" className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             {L(INTRO.activitiesTitle)}
           </h2>
@@ -287,7 +353,12 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
         </section>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <JourneyChart />
+
+      <section id="intro-pillars" className="relative grid gap-4 sm:grid-cols-3">
+        <span className="absolute -top-8 right-0 flex gap-1">
+          <AdminEditButton contentKey="intro.pillars" />
+        </span>
         {INTRO.pillars.map((p, i) => {
           const Icon = PILLAR_ICONS[i % PILLAR_ICONS.length];
           return (
@@ -302,7 +373,8 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
         })}
       </section>
 
-      <section>
+      <section id="intro-departments">
+        <span className="float-right ml-2 flex gap-1"><AdminEditButton contentKey="intro.departments" /><AdminEditButton contentKey="intro.departmentsTitle" /></span>
         <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">{L(INTRO.departmentsTitle)}</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {INTRO.departments.map((d) => (
@@ -326,7 +398,8 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
       </section>
 
       {INTRO.generations.length > 0 && (
-        <section>
+        <section id="intro-generations">
+          <span className="float-right ml-2 flex gap-1"><AdminEditButton contentKey="intro.generations" /><AdminEditButton contentKey="intro.generationsTitle" /></span>
           <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">{L(INTRO.generationsTitle)}</h2>
           <ol className="mt-4 space-y-3 border-l-2 border-orange-200 pl-5">
             {INTRO.generations.map((g) => (
@@ -346,9 +419,62 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
         </section>
       )}
 
-      <section className="rounded-3xl bg-gradient-to-br from-brand-soft via-brand-light to-brand-deep p-6 text-white sm:p-9">
+      {INTRO.jd && Array.isArray(INTRO.jd.departments) && INTRO.jd.departments.length > 0 && (
+        <section id="mo-ta-cong-viec" aria-labelledby="intro-jd" data-testid="intro-jd" className="scroll-mt-24">
+          <span className="float-right ml-2 flex gap-1">
+            <AdminEditButton contentKey="intro.jd" />
+          </span>
+          <h2 id="intro-jd" className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            {L(INTRO.jd.title)}
+          </h2>
+          <p className="mt-1 text-xs font-bold text-brand">{L(INTRO.jd.term)}</p>
+          <p className="mt-2 max-w-3xl text-xs leading-relaxed text-slate-600 sm:text-sm">{L(INTRO.jd.note)}</p>
+          <div className="mt-4 space-y-2">
+            {INTRO.jd.departments.map((d, i) => (
+              <JdItem key={d.id || i} dept={d} L={L} tr={tr} />
+            ))}
+          </div>
+          {INTRO.jd.general && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+                <h3 className="text-sm font-extrabold text-slate-900">{L(INTRO.jd.general.requirementsTitle)}</h3>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                  {INTRO.jd.general.requirements.map((x, i) => (
+                    <li key={i}>{L(x)}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+                <h3 className="text-sm font-extrabold text-slate-900">{L(INTRO.jd.general.benefitsTitle)}</h3>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                  {INTRO.jd.general.benefits.map((x, i) => (
+                    <li key={i}>{L(x)}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      <section id="intro-join" className="rounded-3xl bg-gradient-to-br from-brand-soft via-brand-light to-brand-deep p-6 text-white sm:p-9">
+        <span className="float-right ml-2 flex gap-1">
+          <AdminEditButton contentKey="intro.join" />
+          <AdminEditButton contentKey="recruit" />
+        </span>
         <h2 className="text-xl font-extrabold sm:text-2xl">{L(INTRO.join.title)}</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-orange-50">{L(INTRO.join.body)}</p>
+        {RECRUIT.term && <p className="mt-2 text-xs font-bold text-orange-100">{L(RECRUIT.term)}</p>}
+        {!recruitOpen && (
+          <p className="mt-3 max-w-2xl rounded-2xl bg-white/15 px-4 py-2.5 text-xs font-semibold leading-relaxed text-white" data-testid="recruit-closed">
+            {L(RECRUIT.closedNote)}
+          </p>
+        )}
+        {recruitOpen && deadlineText && (
+          <p className="mt-2 text-xs font-bold text-orange-100" data-testid="recruit-deadline">
+            {tr('Hạn nộp đơn', 'Deadline', '截止日期')}: {deadlineText}
+          </p>
+        )}
         <div className="mt-5 flex flex-wrap gap-2.5">
           {recruit && (
             <a
@@ -361,7 +487,7 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           )}
-          {jd && (
+          {jd ? (
             <a
               href={jd}
               target="_blank"
@@ -370,6 +496,12 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
             >
               {tr('Mô tả công việc', 'Job descriptions', '工作说明')}
             </a>
+          ) : (
+            INTRO.jd && (
+              <a href="#mo-ta-cong-viec" className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/25">
+                {tr('Mô tả công việc', 'Job descriptions', '工作说明')}
+              </a>
+            )
           )}
           <a
             href={fb}
