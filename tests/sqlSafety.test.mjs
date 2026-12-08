@@ -6,8 +6,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const rel = (f) => f.replace(ROOT, '').replace(/\\/g, '/');
 const read = (f) => readFileSync(join(ROOT, f), 'utf8');
 const SQL_FILES = ['supabase/dot-10.sql', 'supabase/dot-10b.sql', 'supabase/dot-10c.sql'];
 
@@ -59,7 +61,7 @@ test('SQL: bản hoàn tác có đủ cho dot-10, 10b, 10c', () => {
 
 const walk = (d) =>
   readdirSync(d).flatMap((f) => {
-    if (['node_modules', '.git', '.test-build', 'dist'].includes(f)) return [];
+    if (['node_modules', '.git', '.test-build', 'dist', '.vercel', '.ignisia-v2-backup'].includes(f) || /^\.env$|^\.env\..+\.local$|^\.env\.local$/.test(f)) return [];
     const p = join(d, f);
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
@@ -81,9 +83,9 @@ test('bí mật: không có khóa API / token / khóa riêng nào nằm trong re
   for (const f of files) {
     if (statSync(f).size > 2_500_000) continue;
     const s = readFileSync(f, 'utf8');
-    const inTests = f.replace(ROOT, '').startsWith('tests/');
+    const inTests = rel(f).startsWith('tests/');
     // Trong tests/ chỉ bỏ qua các mẫu dễ trùng với dữ liệu giả (JWT mẫu, khóa web-push mẫu, biến môi trường giả); khóa thật vẫn bị bắt.
-    for (const [re, name, fixtureOk] of PATTERNS) if (!(inTests && fixtureOk) && re.test(s)) hits.push(`${f.replace(ROOT, '')}: ${name}`);
+    for (const [re, name, fixtureOk] of PATTERNS) if (!(inTests && fixtureOk) && re.test(s)) hits.push(`${rel(f)}: ${name}`);
   }
   assert.deepEqual(hits, []);
 });

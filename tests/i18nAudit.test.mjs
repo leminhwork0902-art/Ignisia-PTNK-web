@@ -6,11 +6,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { CONTENT_SECTIONS, CONTENT_GROUPS } from '../src/data/contentRegistry.js';
 import { collectTriples } from '../src/lib/contentCore.js';
 import { MANAGE_TABS } from '../src/lib/manageCore.js';
 
-const ROOT = new URL('../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const letters = (x) => (String(x).match(/\p{L}/gu) || []).length;
 const HAN = /[一-鿿]/;
