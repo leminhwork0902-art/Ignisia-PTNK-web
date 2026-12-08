@@ -329,7 +329,7 @@ export default function CampaignSection({
                     <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-[28px] bg-slate-100 shadow-sm ring-1 ring-slate-200/80 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lg">
                       <img
                         src={optimizeCloudinaryUrl(camp.image, 'f_auto,q_auto,w_800')}
-                        alt={camp.title}
+                        alt={camp.imageDescription || camp.title}
                         width="400"
                         height="420"
                         loading="lazy"

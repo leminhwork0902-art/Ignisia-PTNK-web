@@ -7,6 +7,7 @@ import { confirmDialog } from '../lib/dialog';
 import { isMissingSchemaError } from '../lib/profileApi';
 import { supabase } from '../lib/supabaseClient';
 import { diagnoseDeniedWrite } from '../lib/writeDenied';
+import { MAX_IMAGE_DESCRIPTION, cleanImageDescription } from '../lib/imageDescription';
 import Avatar from './Avatar';
 import { imageFromPasteEvent, POST_IMAGE_OPTS, rehostImages, uploadManyImages } from '../lib/socialUpload';
 import {
@@ -116,6 +117,13 @@ function saveErrorText(dbError, tr) {
       '评论过多或过大（最多 500 条）。请删除一些评论后再保存。'
     );
   }
+  if (/image_description/.test(dbMsg)) {
+    return tr(
+      'Chưa chạy supabase/dot-9.sql trên Supabase nên chưa lưu được mô tả ảnh. Chạy file đó (Supabase > SQL Editor > Run) rồi bấm Lưu bài lại. Hoặc xóa chữ ở ô “Mô tả ảnh” để lưu bài không kèm mô tả.',
+      'supabase/dot-9.sql has not been run, so image descriptions cannot be saved. Run it (Supabase > SQL Editor > Run) and press Save again. Or clear the “Image description” box to save the post without one.',
+      '尚未在 Supabase 运行 supabase/dot-9.sql，无法保存图片说明。请运行该文件（Supabase > SQL Editor > Run）后再点击保存，或清空“图片说明”框以不带说明保存。'
+    );
+  }
   if (/fb_comments/.test(dbMsg)) {
     return tr(
       'Chưa chạy supabase/dot-8.sql trên Supabase nên chưa lưu được bình luận Facebook. Chạy file đó (Supabase > SQL Editor > Run) rồi bấm Lưu bài lại. Hoặc bấm “Xóa tất cả” ở khung bình luận để lưu bài không kèm bình luận.',
@@ -146,12 +154,14 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
   const startImages = useMemo(() => (Array.isArray(initial?.images) ? initial.images.filter(Boolean) : []), [initial]);
   const startPostedAt = initial?.postedAt ? toLocalInput(initial.postedAt) : '';
   const startFbComments = useMemo(() => (isNative ? [] : cleanComments(initial?.fbComments)), [initial, isNative]);
+  const startImageDescription = cleanImageDescription(initial?.imageDescription);
 
   const [url, setUrl] = useState(startUrl);
   const [platform, setPlatform] = useState(startPlatform);
   const [title, setTitle] = useState(startTitle);
   const [content, setContent] = useState(startContent);
   const [images, setImages] = useState(startImages);
+  const [imageDescription, setImageDescription] = useState(startImageDescription);
   const [postedAt, setPostedAt] = useState(startPostedAt);
   const [busy, setBusy] = useState('');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -188,6 +198,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
     title !== startTitle ||
     content !== startContent ||
     postedAt !== startPostedAt ||
+    cleanImageDescription(imageDescription) !== startImageDescription ||
     images.length !== startImages.length ||
     images.some((x, i) => x !== startImages[i]) ||
     fbComments.length !== startFbComments.length ||
@@ -580,6 +591,9 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
     // Chỉ ghi cột fb_comments khi có bình luận (hoặc bài đang có bình luận mà bị xóa hết), để bài không có bình luận vẫn lưu được kể cả khi chưa chạy dot-8.sql.
     const storedComments = commentsForStorage(finalComments);
     if (storedComments.length || startFbComments.length) row.fb_comments = storedComments;
+    // Tương tự: chỉ ghi image_description khi có mô tả (hoặc bài đang có mô tả mà bị xóa), để bài không có mô tả vẫn lưu được kể cả khi chưa chạy dot-9.sql.
+    const savedImageDescription = finalImages.length ? cleanImageDescription(imageDescription) : '';
+    if (savedImageDescription || startImageDescription) row.image_description = savedImageDescription || null;
 
     let dbError = null;
     let savedId = initial?.dbId || '';
@@ -876,6 +890,33 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
                 {tr('Thêm', 'Add', '添加')}
               </button>
             </div>
+            {images.length > 0 && (
+              <div className="mt-3">
+                <label htmlFor="social-image-description" className="mb-1 block text-xs font-bold text-slate-700">
+                  {tr('Mô tả ảnh (không bắt buộc)', 'Image description (optional)', '图片说明（可选）')}
+                </label>
+                <textarea
+                  id="social-image-description"
+                  value={imageDescription}
+                  onChange={(e) => setImageDescription(e.target.value)}
+                  rows={2}
+                  maxLength={MAX_IMAGE_DESCRIPTION}
+                  placeholder={tr(
+                    'Ví dụ: Các bạn trong CLB trao áo ấm cho học sinh ở Bình Thuận.',
+                    'Example: Club members hand out warm coats to students in Binh Thuan.',
+                    '例如：社团成员向平顺的学生发放暖和的外套。'
+                  )}
+                  className={`${field} resize-y`}
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {tr(
+                    `Một hai câu cho cả bài. Giúp người khiếm thị đọc được ảnh và giúp Bé Lửa trả lời đúng về ảnh. (${imageDescription.length}/${MAX_IMAGE_DESCRIPTION})`,
+                    `One or two sentences for the whole post. Helps people who cannot see the images, and helps Little Flame answer questions about them. (${imageDescription.length}/${MAX_IMAGE_DESCRIPTION})`,
+                    `整篇帖子写一两句即可。方便视障用户阅读图片，也能帮助小火苗正确回答与图片相关的问题。（${imageDescription.length}/${MAX_IMAGE_DESCRIPTION}）`
+                  )}
+                </p>
+              </div>
+            )}
           </div>
 
           {progressLabel && progress.total > 0 && (

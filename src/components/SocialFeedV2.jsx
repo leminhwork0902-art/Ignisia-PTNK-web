@@ -44,6 +44,7 @@ import { isMissingSchemaError } from '../lib/profileApi';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import { readPostKeyFromSearch } from '../lib/socialShare';
 import { cleanComments, isVeryLongText, linkifySegments, videoEmbedUrl } from '../lib/socialImport';
+import { cleanImageDescription } from '../lib/imageDescription';
 import {
   NATIVE_PLATFORM,
   legacyKeyForUrl,
@@ -56,7 +57,7 @@ import {
 import { timeAgo, useTr } from '../lib/tr';
 
 /* ------------------------------------------------------------------ ảnh */
-function Lightbox({ images, start, onClose }) {
+function Lightbox({ images, start, onClose, alt = '' }) {
   const [i, setI] = useState(start);
   const n = images.length;
   useEffect(() => {
@@ -112,7 +113,7 @@ function Lightbox({ images, start, onClose }) {
       )}
       <img
         src={optimizeCloudinaryUrl(images[i], 'f_auto,q_auto,w_1600')}
-        alt=""
+        alt={i === 0 ? alt : ''}
         onClick={(e) => e.stopPropagation()}
         className="max-h-[90vh] max-w-full rounded-lg object-contain"
       />
@@ -124,7 +125,7 @@ function Lightbox({ images, start, onClose }) {
 }
 
 /* ------------------------------------------------------------------ ảnh trong thẻ bài */
-function PostImage({ src, width, className, onBroken }) {
+function PostImage({ src, width, className, onBroken, alt = '' }) {
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
@@ -137,7 +138,7 @@ function PostImage({ src, width, className, onBroken }) {
   return (
     <img
       src={optimizeCloudinaryUrl(src, `f_auto,q_auto,w_${width}`)}
-      alt=""
+      alt={alt}
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
@@ -151,7 +152,7 @@ function PostImage({ src, width, className, onBroken }) {
 }
 
 /* Cách xếp ảnh giống Facebook: 1 ảnh lớn, 2 ảnh vuông, 3 ảnh (1 dọc + 2 vuông), 4 ảnh (lưới 2x2), 5 ảnh trở lên (2 trên + 3 dưới, "+N" ở ô cuối). */
-function ImageGrid({ images, onOpen, onBroken }) {
+function ImageGrid({ images, onOpen, onBroken, alt = '' }) {
   const list = images.filter(Boolean);
   const n = list.length;
   if (n === 0) return null;
@@ -163,7 +164,7 @@ function ImageGrid({ images, onOpen, onBroken }) {
       onClick={() => onOpen(idx)}
       className={`relative block overflow-hidden bg-slate-100 ${cls}`}
     >
-      <PostImage src={src} width={width} onBroken={onBroken} className="h-full w-full object-cover transition duration-300 hover:scale-[1.02]" />
+      <PostImage src={src} width={width} onBroken={onBroken} alt={idx === 0 ? alt : ''} className="h-full w-full object-cover transition duration-300 hover:scale-[1.02]" />
       {extra > 0 && (
         <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-2xl font-extrabold text-white">+{extra}</span>
       )}
@@ -172,7 +173,7 @@ function ImageGrid({ images, onOpen, onBroken }) {
   if (n === 1) {
     return (
       <button type="button" aria-label="Xem ảnh" onClick={() => onOpen(0)} className="block w-full overflow-hidden bg-slate-100">
-        <PostImage src={list[0]} width={1000} onBroken={onBroken} className="max-h-[32rem] w-full object-cover" />
+        <PostImage src={list[0]} width={1000} onBroken={onBroken} alt={alt} className="max-h-[32rem] w-full object-cover" />
       </button>
     );
   }
@@ -478,11 +479,11 @@ const PostCard = memo(function PostCard({ post, clubConfig, isAdmin, canDeleteOw
         <>
           <VideoBlock post={post} thumb={thumb} url={url} tr={tr} />
           {images.length > 1 && (
-            <ImageGrid images={images} onOpen={(i) => setLightbox(i)} onBroken={onBroken} />
+            <ImageGrid images={images} onOpen={(i) => setLightbox(i)} onBroken={onBroken} alt={post.imageDescription || ''} />
           )}
         </>
       ) : (
-        <ImageGrid images={images.length ? images : thumb ? [thumb] : []} onOpen={(i) => setLightbox(i)} onBroken={onBroken} />
+        <ImageGrid images={images.length ? images : thumb ? [thumb] : []} onOpen={(i) => setLightbox(i)} onBroken={onBroken} alt={post.imageDescription || ''} />
       )}
 
       {empty && !isVideo && (
@@ -553,7 +554,7 @@ const PostCard = memo(function PostCard({ post, clubConfig, isAdmin, canDeleteOw
       </div>
 
       {lightbox !== null && (
-        <Lightbox images={images.length ? images : [thumb]} start={lightbox} onClose={() => setLightbox(null)} />
+        <Lightbox images={images.length ? images : [thumb]} start={lightbox} onClose={() => setLightbox(null)} alt={post.imageDescription || ''} />
       )}
     </article>
   );
@@ -677,6 +678,7 @@ export default function SocialFeedV2({
         postedAt: r.posted_at,
         createdAt: r.created_at,
         fbComments: cleanComments(r.fb_comments),
+        imageDescription: cleanImageDescription(r.image_description),
       })),
     [rows]
   );

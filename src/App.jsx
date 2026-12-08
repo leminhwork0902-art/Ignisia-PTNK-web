@@ -1557,6 +1557,7 @@ export default function App() {
       registrationUrl: savedItem.registrationUrl || '',
       recipientOrg: savedItem.recipientOrg || '',
       recipientAddress: savedItem.recipientAddress || '',
+      imageDescription: savedItem.imageDescription || '',
       storyTitle: savedItem.storyTitle || '',
       storyContent: savedItem.storyContent || '',
       contentBlocks: Array.isArray(savedItem.contentBlocks) ? savedItem.contentBlocks : [],

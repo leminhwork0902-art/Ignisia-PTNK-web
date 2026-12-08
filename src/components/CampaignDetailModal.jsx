@@ -326,7 +326,7 @@ export default function CampaignDetailModal({
             <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
               <img
                 src={optimizeCloudinaryUrl(campaign.image, 'f_auto,q_auto,w_1200')}
-                alt={campaign.title}
+                alt={campaign.imageDescription || campaign.title}
                 decoding="async"
                 className="aspect-[16/10] w-full object-cover"
               />

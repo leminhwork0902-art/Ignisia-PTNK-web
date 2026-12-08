@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'ignisia-ptnk-static-v17';
+const STATIC_CACHE = 'ignisia-ptnk-static-v18';
 const APP_SHELL = ['/', '/manifest.json', '/images/logo-ignisia-160.jpg', '/images/logo-ptnk.png'];
 
 self.addEventListener('install', (event) => {

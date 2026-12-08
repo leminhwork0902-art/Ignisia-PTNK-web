@@ -4,6 +4,7 @@ import { CLUB_CONFIG } from '../data/clubConfig';
 import { useLanguage } from '../lib/i18n';
 import { getTodayVn } from '../lib/time';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
+import { FALLBACK_REPLIES, QUICK_PROMPTS, matchFaq } from '../data/chatbotFaq';
 
 const MAX_INPUT_LENGTH = 400;
 const COOLDOWN_MS = 3000;
@@ -108,47 +109,6 @@ ${leadershipBlock}
 `.trim();
 }
 
-// Câu trả lời dự phòng khi máy chủ không phản hồi hoặc đã hết lượt trong ngày.
-// Viết sẵn đủ vi/en/zh vì đây là chuỗi ghép từ dữ liệu, bộ dịch giao diện không dịch được.
-const FALLBACK_REPLIES = {
-  vi: {
-    donate: ({ owner, account }) =>
-      `Cảm ơn bạn đã muốn ủng hộ! 🧡 Bấm nút "Ủng hộ ngay" trên web để quét mã VietQR của quỹ nhóm MoMo:\n• Chủ tài khoản: ${owner}\n• Mã quỹ/STK: ${account}\n• Nội dung chuyển khoản: IGNISIA UNG HO QUYCHUNG`,
-    ledger: ({ name, totalIn, totalOut, balance }) =>
-      `Số liệu công khai ở mục "Sao kê" của ${name} hiện ghi nhận:\n• Tổng thu: ${totalIn}\n• Tổng chi: ${totalOut}\n• Số dư: ${balance}`,
-    campaigns: ({ count, titles }) =>
-      `Hiện trên web có ${count} chiến dịch: ${titles}. Bạn vào mục Chiến dịch để xem chi tiết nhé.`,
-    noCampaigns:
-      'Ban Điều Hành đang cập nhật danh sách chiến dịch mới. Bạn có thể theo dõi fanpage, hoặc ủng hộ trước vào quỹ chung IGNISIA qua VietQR.',
-    fallback: ({ name }) =>
-      `Cảm ơn bạn đã nhắn cho Bé Lửa! Bạn có thể xem mục Sao kê và Chiến dịch trên web của ${name}, hoặc nhắn thẳng fanpage IGNISIA PTNK để được trả lời chi tiết hơn.`,
-  },
-  en: {
-    donate: ({ owner, account }) =>
-      `Thank you for wanting to donate! 🧡 Press the "Donate now" button on the site to scan the VietQR code of the MoMo group fund:\n• Account holder: ${owner}\n• Fund code/account no.: ${account}\n• Transfer note: IGNISIA UNG HO QUYCHUNG`,
-    ledger: ({ name, totalIn, totalOut, balance }) =>
-      `The public "Statement" page of ${name} currently shows:\n• Total income: ${totalIn}\n• Total spent: ${totalOut}\n• Balance: ${balance}`,
-    campaigns: ({ count, titles }) =>
-      `There are ${count} campaigns on the site right now: ${titles}. Open the Campaigns section for details.`,
-    noCampaigns:
-      'The club board is still updating the list of new campaigns. You can follow the fanpage, or donate to the general IGNISIA fund through VietQR in the meantime.',
-    fallback: ({ name }) =>
-      `Thanks for messaging Little Flame! You can check the Statement and Campaigns sections on the ${name} site, or message the IGNISIA PTNK fanpage directly for a more detailed answer.`,
-  },
-  zh: {
-    donate: ({ owner, account }) =>
-      `感谢您愿意捐款！🧡 请点击网站上的“立即捐款”按钮，扫描 MoMo 小组基金的 VietQR 二维码：\n• 账户持有人：${owner}\n• 基金代码/账号：${account}\n• 转账备注：IGNISIA UNG HO QUYCHUNG`,
-    ledger: ({ name, totalIn, totalOut, balance }) =>
-      `${name} 的公开“收支明细”页面目前显示：\n• 收入总额：${totalIn}\n• 支出总额：${totalOut}\n• 余额：${balance}`,
-    campaigns: ({ count, titles }) =>
-      `网站上目前有 ${count} 个项目：${titles}。请打开“项目”栏目查看详情。`,
-    noCampaigns:
-      '理事会正在更新新项目列表。您可以关注粉丝页，或先通过 VietQR 捐给 IGNISIA 总基金。',
-    fallback: ({ name }) =>
-      `感谢您联系小火苗！您可以查看 ${name} 网站上的“收支明细”和“项目”栏目，或直接给 IGNISIA PTNK 粉丝页留言，获得更详细的回答。`,
-  },
-};
-
 function getFallbackReply(
   text,
   { campaigns = [], clubConfig = CLUB_CONFIG, stats = {} },
@@ -234,6 +194,15 @@ export default function IgnisiaChatbot({
     setLoading(true);
 
     try {
+      // 1b. Câu hỏi thường gặp (cách ủng hộ, sao kê, chiến dịch đang mở, liên hệ...): trả lời ngay trên trình duyệt,
+      //     không gọi AI nên không tốn lượt Groq và không tính vào giới hạn trong ngày.
+      const faq = matchFaq(text, lang, { clubConfig, stats, campaigns });
+      if (faq) {
+        await new Promise((r) => setTimeout(r, 300));
+        setMessages((prev) => [...prev, { role: 'model', text: faq.text }]);
+        return;
+      }
+
       // 2. Giới hạn 25 câu AI/ngày/trình duyệt; vượt ngưỡng tự dùng trả lời cục bộ 0đ
       if (getDailyUsageCount() >= DAILY_LIMIT) {
         await new Promise((r) => setTimeout(r, 300));
@@ -261,7 +230,7 @@ export default function IgnisiaChatbot({
               orgMembers,
             }),
             language: lang,
-            messages: nextMessages.slice(-6).map((m) => ({
+            messages: nextMessages.slice(-4).map((m) => ({
               role: m.role === 'user' ? 'user' : 'assistant',
               content: m.text,
             })),
@@ -294,7 +263,7 @@ export default function IgnisiaChatbot({
     }
   };
 
-  const quickPrompts = ['Cách quyên góp qua VietQR?', 'Số dư quỹ hiện tại?', 'Xem sao kê ở đâu?'];
+  const quickPrompts = QUICK_PROMPTS[lang] || QUICK_PROMPTS.vi;
 
   return (
     <div className="fixed bottom-5 right-5 z-40">

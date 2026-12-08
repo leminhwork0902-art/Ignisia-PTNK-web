@@ -29,6 +29,7 @@ import {
 import { optimizeCloudinaryUrl, uploadErrorMessage, uploadImageToCloudinary } from '../lib/cloudinary';
 import { confirmDialog } from '../lib/dialog';
 import { formatMoneyInput, moneyHint, parseMoneyInput } from '../lib/moneyInput';
+import { MAX_IMAGE_DESCRIPTION } from '../lib/imageDescription';
 import { POST_IMAGE_OPTS } from '../lib/socialUpload';
 import { getDaysLeftFromEndDate, isValidIsoDate } from '../lib/time';
 import { EMPTY_FORM, EMPTY_POST_REPORT, buildCampaignPayload, buildFormFromCampaign, isObj, validateCampaignForm } from '../lib/campaignForm';
@@ -952,6 +953,30 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
                     />
                   </div>
                 )}
+
+                <label htmlFor="campaign-image-description" className="mt-3 block text-xs font-bold text-slate-600">
+                  {tr('Mô tả ảnh (không bắt buộc)', 'Image description (optional)', '图片说明（可选）')}
+                </label>
+                <textarea
+                  id="campaign-image-description"
+                  rows={2}
+                  maxLength={MAX_IMAGE_DESCRIPTION}
+                  value={form.imageDescription || ''}
+                  onChange={(e) => setForm({ ...form, imageDescription: e.target.value })}
+                  placeholder={tr(
+                    'Ví dụ: Các bạn tình nguyện viên trao áo ấm cho học sinh vùng cao.',
+                    'Example: Volunteers hand out warm coats to highland students.',
+                    '例如：志愿者向高原地区的学生发放暖和的外套。'
+                  )}
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs outline-none focus:border-brand"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {tr(
+                    `Một hai câu. Giúp người khiếm thị đọc được ảnh và giúp Bé Lửa trả lời đúng về ảnh. (${(form.imageDescription || '').length}/${MAX_IMAGE_DESCRIPTION})`,
+                    `One or two sentences. Helps people who cannot see the image, and helps Little Flame answer questions about it. (${(form.imageDescription || '').length}/${MAX_IMAGE_DESCRIPTION})`,
+                    `写一两句即可。方便视障用户阅读图片，也能帮助小火苗正确回答与图片相关的问题。（${(form.imageDescription || '').length}/${MAX_IMAGE_DESCRIPTION}）`
+                  )}
+                </p>
               </div>
 
               <div>

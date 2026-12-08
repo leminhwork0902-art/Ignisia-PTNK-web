@@ -4,6 +4,7 @@
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { formatMoneyInput, parseMoneyInput } from './moneyInput';
 import { getDaysLeftFromEndDate, isValidIsoDate } from './time';
+import { cleanImageDescription } from './imageDescription';
 
 export const EMPTY_POST_REPORT = {
   isVerified: false,
@@ -34,6 +35,7 @@ export const EMPTY_FORM = {
   endDate: '',
   eventDate: '',
   image: CLUB_CONFIG.banner,
+  imageDescription: '',
   summary: '',
   storyTitle: '',
   storyContent: '',
@@ -82,6 +84,7 @@ export function buildFormFromCampaign(c) {
     endDate: ended ? '' : isValidIsoDate(src.endDate) ? src.endDate : '',
     eventDate: isValidIsoDate(src.eventDate) ? src.eventDate : '',
     image: str(src.image) || CLUB_CONFIG.banner,
+    imageDescription: cleanImageDescription(src.imageDescription),
     summary: str(src.summary),
     storyTitle: str(src.storyTitle),
     storyContent: str(src.storyContent),
@@ -223,6 +226,7 @@ export function buildCampaignPayload(form, { id, now = Date.now() } = {}) {
     endDate: finalEndDate,
     eventDate: form.itemType === 'merch_workshop' && isValidIsoDate(form.eventDate) ? form.eventDate : '',
     image: str(form.image).trim() || CLUB_CONFIG.banner,
+    imageDescription: cleanImageDescription(form.imageDescription),
     summary: str(form.summary).trim(),
     storyTitle: str(form.storyTitle).trim(),
     storyContent: str(form.storyContent).trim(),

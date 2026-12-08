@@ -94,6 +94,12 @@ Từ bản này, sau khi lưu web **tự chuyển sang đúng tab và cuộn t�
 3. Link trùng với một bài đã có: web hiện nút **Mở bài đã có** thay vì tạo bản trùng.
 4. Tải lại trang bằng Ctrl+F5. Nếu vừa cập nhật web, thiết bị di động cần mở lại hai lần để lấy phiên bản cache mới.
 
+### Mô tả ảnh (giúp người khiếm thị và giúp Bé Lửa)
+
+Trong cửa sổ **Sửa bài đăng**, bài có ảnh sẽ hiện ô **Mô tả ảnh (không bắt buộc)**. Gõ một hai câu cho cả bài, ví dụ "Các bạn trong CLB trao áo ấm cho học sinh ở Bình Thuận" (tối đa 300 ký tự). Chữ này được dùng làm chữ thay thế của ảnh đầu tiên (người dùng đọc màn hình sẽ nghe được) và để Bé Lửa trả lời đúng khi có người hỏi về bài. Bé Lửa chỉ đọc được chữ, không nhìn được ảnh, nên ảnh nào không có mô tả thì Bé Lửa không biết trong ảnh có gì.
+
+**Làm một lần trước khi dùng:** vào Supabase, **SQL Editor**, dán toàn bộ file `supabase/dot-9.sql`, bấm **Run**. File chỉ thêm một cột `image_description` cho bảng `social_posts`, chạy lại nhiều lần không sao, không chứa bí mật. Chưa chạy thì mọi bài **không nhập mô tả** vẫn lưu bình thường; chỉ khi nhập mô tả mới báo "Chưa chạy supabase/dot-9.sql". Hoàn tác: `supabase/dot-9-rollback.sql`.
+
 ## 3. Chiến dịch và Workshop ấn phẩm
 
 Vào trang **Chiến dịch**, bấm **Tạo dự án / Workshop** (hoặc nút sửa trên thẻ chiến dịch).
@@ -112,6 +118,10 @@ Các ô tiền nhận kiểu gõ quen thuộc ở Việt Nam: `1500000`, `1.500.
 ### Bản nháp
 
 Đang sửa dở mà đóng cửa sổ hoặc nhấn Esc: web hỏi lại và giữ nội dung thành bản nháp trên máy này (khóa `ignisia:campaign-draft:v1:...`). Lần sau mở lại có thanh **Khôi phục** hoặc **Bỏ nháp**. Bản nháp chỉ nằm trên trình duyệt của bạn, không gửi đi đâu.
+
+### Mô tả ảnh bìa
+
+Ở tab 1 có ô **Mô tả ảnh (không bắt buộc)** ngay dưới ảnh bìa, dùng như phần trên (chữ thay thế của ảnh bìa và để Bé Lửa trả lời về ảnh). Mô tả này lưu cùng chi tiết chiến dịch trong cấu hình CLB nên **không cần chạy SQL mới**.
 
 ### Workshop ấn phẩm
 

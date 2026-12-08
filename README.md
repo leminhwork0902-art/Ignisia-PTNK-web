@@ -43,6 +43,7 @@ Biến có tiền tố `VITE_` được đóng gói vào JavaScript gửi tới 
 | `VITE_ADMIN_EMAILS` | trình duyệt | Chỉ để trống hoặc một email dự phòng |
 | `VITE_ADMIN_PASSWORD` | chỉ `npm run dev` | Không có tác dụng trong bản build |
 | `GROQ_API_KEY` | `api/chat.js` | Bí mật |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | `api/chat.js` | Tùy chọn: để trống thì dùng `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`. Máy chủ đọc dữ liệu công khai cho Bé Lửa bằng khóa anon (không dùng service role) |
 | `APPS_SCRIPT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` | `api/sync-statement.js` | Bí mật |
 | `FB_PAGE_ID`, `FB_PAGE_TOKEN` | `api/sync-social.js` | Bí mật. Tùy chọn: tự kéo bài Facebook về bảng tin, xem `HUONG_DAN_BANG_TIN.md` mục 5 |
 | `TIKTOK_RSS_URL`, `FACEBOOK_RSS_URL`, `TIKTOK_HANDLE` | `api/sync-social.js` | Tùy chọn: nguồn cấp RSS cho TikTok (hoặc Facebook). Đường dẫn RSS coi như bí mật |
@@ -58,7 +59,7 @@ Biến có tiền tố `VITE_` được đóng gói vào JavaScript gửi tới 
 
 ```
 api/                      hàm máy chủ của Vercel
-  chat.js                 trợ lý Bé Lửa (gọi Groq, prompt nằm ở máy chủ)
+  chat.js                 trợ lý Bé Lửa (gọi Groq, tự đọc dữ liệu công khai từ Supabase bằng khóa anon, prompt nằm ở máy chủ)
   sync-statement.js       đồng bộ Google Sheets sang Supabase, chạy bằng cron
   sync-social.js          kéo bài mới từ Facebook / TikTok về bảng tin mạng xã hội (Graph API hoặc RSS)
   og.js                   thẻ xem trước khi chia sẻ link chiến dịch
