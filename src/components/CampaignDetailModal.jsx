@@ -3,6 +3,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import {
   ArrowLeft,
   Award,
+  BookOpen,
   Calendar,
   Check,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
   FileSpreadsheet,
   HeartHandshake,
   Image as ImageIcon,
+  Layers,
   Lock,
   MapPin,
   QrCode,
@@ -33,7 +35,12 @@ import { csvLabels, downloadCsv } from '../lib/csv';
 import { useLanguage } from '../lib/i18n';
 import { safeUrl } from '../lib/safeUrl';
 import CampaignEngagement from './CampaignEngagement';
-import { CampaignPhotoSubmit, CampaignSharePanel, CampaignVolunteerPanel, campaignShareLink } from './CampaignExtras';
+import {
+  CampaignPhotoSubmit,
+  CampaignSharePanel,
+  CampaignVolunteerPanel,
+  campaignShareLink,
+} from './CampaignExtras';
 import { copyToClipboard } from '../lib/socialShare';
 
 /** Chữ đã cắt khoảng trắng; số, null hay giá trị lạ đều không gây lỗi. */
@@ -48,7 +55,19 @@ function isLikelyImageUrl(url) {
   if (!url || typeof url !== 'string') return false;
   const clean = url.trim().toLowerCase();
   if (clean.includes('res.cloudinary.com/') && clean.includes('/image/')) return true;
+  if (clean.startsWith('/images/') || clean.startsWith('data:image/')) return true;
   return /\.(jpg|jpeg|png|webp|gif|avif)(\?.*)?$/i.test(clean);
+}
+
+function resolveGenerationBadge(campaign) {
+  if (!campaign) return '';
+  if (tx(campaign.generation)) return tx(campaign.generation);
+  const id = tx(campaign.id).toLowerCase();
+  if (id.includes('2026') && !id.includes('goi-gon-yeu-thuong')) return 'Gen 4.0 • 2026–Nay';
+  if (id.includes('goi-gon-yeu-thuong') || id.includes('2025')) return 'Gen 3.0 • 2025–2026';
+  if (id.includes('2024')) return 'Gen 2.0 • 2024–2025';
+  if (id.includes('2023') || id.includes('2022')) return 'Gen 1.0 • Khởi nguồn';
+  return '';
 }
 
 export default function CampaignDetailModal({
@@ -102,11 +121,14 @@ export default function CampaignDetailModal({
 
   const campaignTransactions = useMemo(() => {
     if (!campaign) return [];
+    const campId = String(campaign.id || '').trim().toLowerCase();
     const code = String(campaign.code || '').trim().toLowerCase();
     const title = String(campaign.title || '').trim().toLowerCase();
-    return transactions.filter((tx) => {
-      const txCamp = String(tx.campaign || '').toLowerCase();
-      const txNote = String(tx.note || '').toLowerCase();
+    return transactions.filter((item) => {
+      const txCampId = String(item.campaignId || item.campaign_id || '').trim().toLowerCase();
+      const txCamp = String(item.campaign || '').toLowerCase();
+      const txNote = String(item.note || '').toLowerCase();
+      if (campId && txCampId && txCampId === campId) return true;
       if (code && (txCamp.includes(code) || txNote.includes(code))) return true;
       if (title && txCamp.includes(title)) return true;
       return false;
@@ -126,14 +148,41 @@ export default function CampaignDetailModal({
   if (!campaign) return null;
 
   const isEnded = (Number(campaign.daysLeft) || 0) <= 0;
-  const pct =
-    campaign.goal > 0 ? Math.min(100, Math.round((campaign.raised / campaign.goal) * 100)) : 0;
+  const goalAmount = Number(campaign.goal) || 0;
+  const raisedAmount = Number(campaign.raised) || 0;
+  const isCompanionOnly = goalAmount <= 0 && raisedAmount <= 0;
+  const pct = goalAmount > 0 ? Math.min(100, Math.round((raisedAmount / goalAmount) * 100)) : 0;
+  const generationBadge = resolveGenerationBadge(campaign);
+
   const recipientOrg = campaign.recipientOrg || `Quỹ Thiện nguyện ${clubConfig.name}`;
   const contentBlocks = Array.isArray(campaign.contentBlocks) ? campaign.contentBlocks : [];
   const activities = Array.isArray(campaign.activities) ? campaign.activities : [];
   const expenseBreakdown = Array.isArray(campaign.expenseBreakdown)
     ? campaign.expenseBreakdown
     : [];
+
+  // Thư viện ảnh hoạt động / ấn phẩm đính kèm trên chiến dịch
+  const rawGallery = Array.isArray(campaign.gallery)
+    ? campaign.gallery
+    : Array.isArray(campaign.photos)
+      ? campaign.photos
+      : [];
+  const galleryPhotos = rawGallery
+    .map((item, idx) => {
+      if (typeof item === 'string') {
+        return tx(item)
+          ? { url: tx(item), caption: `${campaign.title} • Ảnh #${idx + 1}` }
+          : null;
+      }
+      if (item && tx(item.url)) {
+        return {
+          url: tx(item.url),
+          caption: tx(item.caption) || `${campaign.title} • Ảnh #${idx + 1}`,
+        };
+      }
+      return null;
+    })
+    .filter(Boolean);
 
   // Dữ liệu Báo cáo Tổng kết & Nghiệm thu (Chặng 3)
   const postReport =
@@ -157,7 +206,7 @@ export default function CampaignDetailModal({
         impactMetrics.length > 0)
   );
 
-  // Danh sách toàn bộ ảnh nghiệm thu + ảnh thư cảm ơn (nếu là ảnh) để mở Lightbox
+  // Danh sách toàn bộ ảnh nghiệm thu + thư cảm ơn để mở Lightbox
   const allReportLightboxPhotos = [
     ...(postReport?.thankYouLetterUrl && isLikelyImageUrl(postReport.thankYouLetterUrl)
       ? [
@@ -180,6 +229,15 @@ export default function CampaignDetailModal({
       open: true,
       photos: allReportLightboxPhotos,
       index: foundIdx >= 0 ? foundIdx : 0,
+    });
+  };
+
+  const openGalleryLightbox = (startIndex = 0) => {
+    if (galleryPhotos.length === 0) return;
+    setLightboxState({
+      open: true,
+      photos: galleryPhotos,
+      index: Math.max(0, Math.min(startIndex, galleryPhotos.length - 1)),
     });
   };
 
@@ -206,9 +264,11 @@ export default function CampaignDetailModal({
     0
   );
 
-  // Chép liên kết thẳng tới trang chiến dịch này (không phải trang danh sách).
+  // Chép liên kết thẳng tới trang chiến dịch này.
   const handleShareCampaign = async () => {
-    const ok = await copyToClipboard(`${campaign.title}. Cùng IGNISIA PTNK (mã: ${campaign.code}): ${campaignShareLink(campaign)}`);
+    const ok = await copyToClipboard(
+      `${campaign.title}. Cùng IGNISIA PTNK (mã: ${campaign.code}): ${campaignShareLink(campaign)}`
+    );
     if (!ok) return;
     setCopiedShare(true);
     setTimeout(() => setCopiedShare(false), 2500);
@@ -219,13 +279,13 @@ export default function CampaignDetailModal({
     if (!rowsToExport || rowsToExport.length === 0) return;
     const L = csvLabels(lang);
     const headers = [L.id, L.date, L.type, L.sender, L.note, L.amount];
-    const rows = rowsToExport.map((tx) => [
-      tx.id || '',
-      tx.date || '',
-      tx.type === 'IN' ? L.income : L.expense,
-      tx.sender || '',
-      tx.note || '',
-      Number(tx.amount) || 0,
+    const rows = rowsToExport.map((item) => [
+      item.id || '',
+      item.date || '',
+      item.type === 'IN' ? L.income : L.expense,
+      item.sender || '',
+      item.note || '',
+      Number(item.amount) || 0,
     ]);
     downloadCsv(`${L.file}-${campaign.code || 'IGNISIA'}.csv`, headers, rows);
   };
@@ -234,6 +294,9 @@ export default function CampaignDetailModal({
     .split('\n')
     .map((p) => p.trim())
     .filter(Boolean);
+
+  const bookletHref = tx(campaign.bookletUrl || campaign.catalogUrl);
+  const socialPostHref = tx(campaign.socialUrl || campaign.postUrl);
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-50">
@@ -248,6 +311,11 @@ export default function CampaignDetailModal({
             <span>Quay lại danh sách</span>
           </button>
           <div className="flex items-center gap-2">
+            {generationBadge && (
+              <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700 md:inline-block">
+                {generationBadge}
+              </span>
+            )}
             <span className="hidden rounded-full bg-orange-50 px-3 py-1 font-mono text-xs font-bold text-brand sm:inline-block">
               Mã CK: {campaign.code}
             </span>
@@ -277,7 +345,7 @@ export default function CampaignDetailModal({
               {isEnded ? (
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Đã diễn ra</span>
+                  <span>{isCompanionOnly ? 'Đã đồng hành' : 'Đã diễn ra'}</span>
                 </>
               ) : (
                 <>
@@ -286,6 +354,12 @@ export default function CampaignDetailModal({
                 </>
               )}
             </span>
+            {generationBadge && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 font-extrabold text-brand shadow-2xs">
+                <Layers className="h-3.5 w-3.5" />
+                <span>{generationBadge}</span>
+              </span>
+            )}
             {hasAcceptanceReport && (
               <button
                 type="button"
@@ -301,6 +375,12 @@ export default function CampaignDetailModal({
               <Tag className="h-3.5 w-3.5 text-brand" />
               {campaign.category}
             </span>
+            {(campaign.eventDate || campaign.dateLabel) && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-600 shadow-2xs">
+                <Calendar className="h-3.5 w-3.5 text-brand" />
+                {campaign.dateLabel || campaign.eventDate}
+              </span>
+            )}
             {onOpenMap && (campaign.eventAddress || campaign.recipientAddress || campaign.location) ? (
               <button
                 type="button"
@@ -331,6 +411,40 @@ export default function CampaignDetailModal({
                 className="aspect-[16/10] w-full object-cover"
               />
             </div>
+
+            {/* Thư viện ảnh sự kiện / ấn phẩm nếu có */}
+            {galleryPhotos.length > 0 && (
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                    <ImageIcon className="h-4 w-4 text-brand" />
+                    <span>Khoảnh khắc &amp; Ấn phẩm ({galleryPhotos.length})</span>
+                  </span>
+                  <span className="text-[11px] text-slate-500">Bấm vào ảnh để phóng to</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                  {galleryPhotos.map((photo, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => openGalleryLightbox(idx)}
+                      className="group relative aspect-square overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 focus:outline-none"
+                    >
+                      <img
+                        src={optimizeCloudinaryUrl(photo.url, 'f_auto,q_auto,w_500')}
+                        alt={photo.caption}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                      <span className="absolute right-1.5 bottom-1.5 rounded-full bg-slate-900/75 p-1 text-white opacity-0 transition group-hover:opacity-100">
+                        <ZoomIn className="h-3 w-3" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Banner mời xem Hồ sơ nghiệm thu nếu đã có */}
             {hasAcceptanceReport && activeTab !== 'report' && (
@@ -430,11 +544,42 @@ export default function CampaignDetailModal({
                   ) : (
                     contentBlocks.length === 0 && (
                       <p className="text-sm leading-relaxed text-slate-500">
-                        Hoạt động được khởi xướng bởi {clubConfig.fullName} nhằm kết nối sự chung tay của thầy cô, học sinh và các nhà hảo tâm. Toàn bộ đóng góp được sao kê công khai theo mã cú pháp{' '}
+                        Hoạt động được khởi xướng bởi {clubConfig.fullName} nhằm kết nối sự chung tay
+                        của thầy cô, học sinh và các nhà hảo tâm. Toàn bộ đóng góp được sao kê công
+                        khai theo mã cú pháp{' '}
                         <strong className="font-mono text-brand">{campaign.code}</strong>.
                       </p>
                     )
                   )}
+
+                  {(bookletHref || socialPostHref) && (
+                    <div className="flex flex-wrap gap-2.5 pt-1">
+                      {bookletHref && (
+                        <a
+                          href={safeUrl(bookletHref)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-extrabold text-brand transition hover:bg-orange-100"
+                        >
+                          <BookOpen className="h-4 w-4" />
+                          <span>Xem Booklet &amp; Danh mục ấn phẩm</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                      {socialPostHref && (
+                        <a
+                          href={safeUrl(socialPostHref)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-extrabold text-slate-700 transition hover:border-brand hover:text-brand"
+                        >
+                          <span>Bài đăng chính thức của CLB</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  )}
+
                   {contentBlocks.length > 0 && (
                     <div className="space-y-5 pt-1">
                       {contentBlocks.map((block) => {
@@ -559,9 +704,7 @@ export default function CampaignDetailModal({
                                     className="flex items-center justify-between gap-3 px-4 py-2.5"
                                   >
                                     <span className="text-slate-700">{row.item}</span>
-                                    <span className="font-extrabold text-brand">
-                                      {row.amount}
-                                    </span>
+                                    <span className="font-extrabold text-brand">{row.amount}</span>
                                   </div>
                                 ))}
                               </div>
@@ -617,11 +760,13 @@ export default function CampaignDetailModal({
                   {donorTransactions.length === 0 ? (
                     <div className="rounded-2xl bg-slate-50 p-8 text-center">
                       <p className="text-xs text-slate-500">
-                        {isEnded
-                          ? `Hoạt động đã tổng kết. Không ghi nhận giao dịch mới chứa mã ${campaign.code} trên bảng sao kê tự động.`
-                          : `Chưa ghi nhận giao dịch chuyển khoản chứa mã ${campaign.code} trên bảng sao kê tự động. Hãy là người đầu tiên đồng hành cùng hoạt động!`}
+                        {isCompanionOnly
+                          ? 'Đây là hoạt động đồng hành truyền thông / kết nối cộng đồng của IGNISIA PTNK, không mở cổng quyên góp tiền mặt.'
+                          : isEnded
+                            ? `Hoạt động đã tổng kết. Không ghi nhận giao dịch mới chứa mã ${campaign.code} trên bảng sao kê tự động.`
+                            : `Chưa ghi nhận giao dịch chuyển khoản chứa mã ${campaign.code} trên bảng sao kê tự động. Hãy là người đầu tiên đồng hành cùng hoạt động!`}
                       </p>
-                      {!isEnded && (
+                      {!isEnded && !isCompanionOnly && (
                         <button
                           type="button"
                           onClick={() => onOpenDonate(campaign)}
@@ -635,18 +780,18 @@ export default function CampaignDetailModal({
                   ) : (
                     <>
                       <div className="divide-y divide-slate-100">
-                        {donorTransactions.slice(0, visibleDonors).map((tx) => (
+                        {donorTransactions.slice(0, visibleDonors).map((item) => (
                           <div
-                            key={tx.id}
+                            key={item.id}
                             className="flex items-center justify-between gap-3 py-3 text-xs"
                           >
                             <div className="min-w-0">
-                              <p className="truncate font-bold text-slate-900">{tx.sender}</p>
-                              <p className="truncate text-[11px] text-slate-500">{tx.note}</p>
-                              <p className="text-[10px] text-slate-500">{tx.date}</p>
+                              <p className="truncate font-bold text-slate-900">{item.sender}</p>
+                              <p className="truncate text-[11px] text-slate-500">{item.note}</p>
+                              <p className="text-[10px] text-slate-500">{item.date}</p>
                             </div>
                             <span className="shrink-0 font-extrabold text-emerald-700">
-                              +{formatVND(tx.amount)}
+                              +{formatVND(item.amount)}
                             </span>
                           </div>
                         ))}
@@ -710,7 +855,7 @@ export default function CampaignDetailModal({
                           <strong className="text-slate-900">{recipientOrg}</strong>
                           <span>•</span>
                           <span>Tổng quỹ tiếp nhận:</span>
-                          <strong className="text-brand">{formatVND(campaign.raised)}</strong>
+                          <strong className="text-brand">{formatVND(raisedAmount)}</strong>
                         </div>
                       </div>
 
@@ -780,9 +925,9 @@ export default function CampaignDetailModal({
                                     alt={`Thư cảm ơn từ ${recipientOrg}`}
                                     loading="lazy"
                                     decoding="async"
-                                    className="max-h-96 w-full object-contain bg-slate-50 transition duration-300 group-hover:scale-[1.01]"
+                                    className="max-h-96 w-full bg-slate-50 object-contain transition duration-300 group-hover:scale-[1.01]"
                                   />
-                                  <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 px-3 py-1.5 text-[11px] font-bold text-white">
+                                  <div className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 px-3 py-1.5 text-[11px] font-bold text-white">
                                     <ZoomIn className="h-3.5 w-3.5" />
                                     <span>Bấm phóng to thư cảm ơn</span>
                                   </div>
@@ -812,7 +957,9 @@ export default function CampaignDetailModal({
                           <div className="mb-3 flex items-center justify-between">
                             <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
                               <ImageIcon className="h-4 w-4 text-emerald-700" />
-                              <span>Hình ảnh trao quà &amp; Nghiệm thu thực địa ({acceptancePhotos.length})</span>
+                              <span>
+                                Hình ảnh trao quà &amp; Nghiệm thu thực địa ({acceptancePhotos.length})
+                              </span>
                             </h3>
                             <span className="text-[11px] text-slate-500">Bấm vào ảnh để phóng to</span>
                           </div>
@@ -873,7 +1020,7 @@ export default function CampaignDetailModal({
                 </div>
               )}
             </div>
-          <CampaignEngagement campaign={campaign} />
+            <CampaignEngagement campaign={campaign} />
           </div>
 
           {/* CỘT PHẢI */}
@@ -898,10 +1045,14 @@ export default function CampaignDetailModal({
                     </p>
                   </div>
                 </div>
-                {isEnded ? (
+                {isEnded || isCompanionOnly ? (
                   <div
                     className="rounded-2xl border border-slate-200 bg-slate-100 p-2.5 text-slate-500"
-                    title="Hoạt động đã diễn ra, đã khóa mã QR chuyển khoản"
+                    title={
+                      isCompanionOnly
+                        ? 'Hoạt động đồng hành truyền thông, không mở mã QR quyên góp'
+                        : 'Hoạt động đã diễn ra, đã khóa mã QR chuyển khoản'
+                    }
                   >
                     <Lock className="h-5 w-5" />
                   </div>
@@ -923,9 +1074,11 @@ export default function CampaignDetailModal({
                     <Sparkles className="h-4 w-4" />
                   </span>
                   <div>
-                    <p className="text-[11px] text-slate-500">Mục tiêu</p>
+                    <p className="text-[11px] text-slate-500">
+                      {isCompanionOnly ? 'Hình thức' : 'Mục tiêu'}
+                    </p>
                     <p className="text-sm font-extrabold text-slate-900">
-                      {formatVND(campaign.goal)}
+                      {isCompanionOnly ? 'Đồng hành truyền thông' : formatVND(goalAmount)}
                     </p>
                   </div>
                 </div>
@@ -938,53 +1091,65 @@ export default function CampaignDetailModal({
                     <p className="text-sm font-extrabold text-slate-900">
                       {hasAcceptanceReport
                         ? 'Đã nghiệm thu'
-                        : isEnded
-                          ? 'Đã tổng kết'
-                          : `Còn ${campaign.daysLeft} ngày`}
+                        : isCompanionOnly
+                          ? 'Đã hoàn thành'
+                          : isEnded
+                            ? 'Đã tổng kết'
+                            : `Còn ${campaign.daysLeft} ngày`}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-5">
-                <div className="flex items-baseline justify-between text-xs">
-                  <span className="text-slate-500">
-                    Đã đạt được{' '}
-                    <strong className="text-base font-extrabold text-brand">
-                      {formatVND(campaign.raised)}
-                    </strong>
-                  </span>
-                  <span className="font-extrabold text-slate-800">{pct}%</span>
+              {isCompanionOnly ? (
+                <div className="mt-5 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600">
+                  Hoạt động kết nối &amp; lan tỏa tinh thần cộng đồng do{' '}
+                  <strong className="text-slate-900">{clubConfig.name}</strong> phối hợp thực
+                  hiện.
                 </div>
-                <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      isEnded
-                        ? 'bg-emerald-500'
-                        : 'bg-gradient-to-r from-glow-400 via-brand to-rose-500'
-                    }`}
-                    style={{ width: `${pct}%` }}
-                  />
+              ) : (
+                <div className="mt-5">
+                  <div className="flex items-baseline justify-between text-xs">
+                    <span className="text-slate-500">
+                      Đã đạt được{' '}
+                      <strong className="text-base font-extrabold text-brand">
+                        {formatVND(raisedAmount)}
+                      </strong>
+                    </span>
+                    <span className="font-extrabold text-slate-800">{pct}%</span>
+                  </div>
+                  <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        isEnded
+                          ? 'bg-emerald-500'
+                          : 'bg-gradient-to-r from-glow-400 via-brand to-rose-500'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+                    <Users className="h-3.5 w-3.5 text-brand" />
+                    <span>
+                      Lượt ủng hộ:{' '}
+                      <strong className="font-bold text-slate-800">
+                        {donorTransactions.length || campaign.supporters || 0}
+                      </strong>
+                    </span>
+                  </p>
                 </div>
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
-                  <Users className="h-3.5 w-3.5 text-brand" />
-                  <span>
-                    Lượt ủng hộ:{' '}
-                    <strong className="font-bold text-slate-800">
-                      {donorTransactions.length || campaign.supporters || 0}
-                    </strong>
-                  </span>
-                </p>
-              </div>
+              )}
 
-              <button
-                type="button"
-                onClick={handleExportCampaignCSV}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-brand"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Xuất sao kê hoạt động</span>
-              </button>
+              {!isCompanionOnly && (
+                <button
+                  type="button"
+                  onClick={handleExportCampaignCSV}
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-brand"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Xuất sao kê hoạt động</span>
+                </button>
+              )}
 
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <button
@@ -995,13 +1160,17 @@ export default function CampaignDetailModal({
                   {copiedShare ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
                   <span>{copiedShare ? 'Đã chép link' : 'Đồng hành gây quỹ'}</span>
                 </button>
-                {isEnded ? (
+                {isEnded || isCompanionOnly ? (
                   <div
                     className="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 px-3 py-3 text-xs font-extrabold text-slate-500"
-                    title="Hoạt động đã diễn ra, đã khóa chuyển khoản"
+                    title={
+                      isCompanionOnly
+                        ? 'Hoạt động không nhận chuyển khoản'
+                        : 'Hoạt động đã diễn ra, đã khóa chuyển khoản'
+                    }
                   >
                     <Lock className="h-4 w-4" />
-                    <span>Đã đóng CK</span>
+                    <span>{isCompanionOnly ? 'Không nhận CK' : 'Đã đóng CK'}</span>
                   </div>
                 ) : (
                   <button
@@ -1023,6 +1192,19 @@ export default function CampaignDetailModal({
                   className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-orange-200 bg-orange-50/80 py-2.5 text-xs font-extrabold text-brand transition hover:bg-orange-100"
                 >
                   <span>Điền Form đăng ký Workshop / Đặt ấn phẩm</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
+
+              {bookletHref && (
+                <a
+                  href={safeUrl(bookletHref)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-extrabold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-brand"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-brand" />
+                  <span>Mở Booklet / Catalogue chi tiết</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
@@ -1169,7 +1351,7 @@ export default function CampaignDetailModal({
         </div>
       </div>
 
-      {/* LIGHTBOX PHÓNG TO ẢNH NGHIỆM THU & THƯ CẢM ƠN */}
+      {/* LIGHTBOX PHÓNG TO ẢNH SỰ KIỆN, NGHIỆM THU & THƯ CẢM ƠN */}
       {lightboxState.open && lightboxState.photos.length > 0 && (
         <div
           onClick={() => setLightboxState({ open: false, photos: [], index: 0 })}
@@ -1232,7 +1414,7 @@ export default function CampaignDetailModal({
                 {lightboxState.photos[lightboxState.index].caption}
               </p>
               {lightboxState.photos.length > 1 && (
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] text-slate-400">
                   Ảnh {lightboxState.index + 1} / {lightboxState.photos.length} • Dùng phím ← / → để
                   chuyển ảnh
                 </p>

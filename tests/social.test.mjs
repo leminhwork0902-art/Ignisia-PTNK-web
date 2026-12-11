@@ -286,7 +286,7 @@ test('commentsCsvRows: STT, người bình luận, thời gian, nội dung', () 
 
 /* ------------------------------------------------------------------ đọc dữ liệu bookmarklet */
 test('parseImportPayload: JSON hợp lệ giữ link đầy đủ, cắt độ dài, bỏ ảnh http / trùng / quá 20', () => {
-  const many = Array.from({ length: 30 }, (_, i) => `https://scontent.xx.fbcdn.net/v/t39/${i}.jpg?oh=a&oe=b`);
+  const many = Array.from({ length: MAX_IMPORT_IMAGES + 10 }, (_, i) => `https://scontent.xx.fbcdn.net/v/t39/${i}.jpg?oh=a&oe=b`);
   const raw = JSON.stringify({
     v: 2,
     url: 'https://www.facebook.com/permalink.php?story_fbid=10&id=20',

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ExternalLink, Flame, HeartHandshake, ShieldCheck } from 'lucide-react';
+import { ExternalLink, Flame, HeartHandshake, Phone, ShieldCheck } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { buildLegalLinks, buildNavGroups } from '../lib/navConfig';
@@ -12,6 +12,7 @@ import { useEscapeKey } from '../lib/useEscapeKey';
 import PolicyDialog from './PolicyDialog';
 import NewsletterForm from './NewsletterForm';
 import { FacebookIcon, FooterContactLinks, TikTokIcon } from './SocialIcons';
+
 export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpenLegal, onOpenDonate }) {
   const tr = useTr();
   const [localLegalTab, setLocalLegalTab] = useState(null);
@@ -25,17 +26,29 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
   );
   const legalLinks = useMemo(() => buildLegalLinks(tr), [tr]);
 
+  const executiveContacts = useMemo(() => {
+    const list = Array.isArray(clubConfig?.executiveContacts) && clubConfig.executiveContacts.length > 0
+      ? clubConfig.executiveContacts
+      : CLUB_CONFIG.executiveContacts || [];
+    return list;
+  }, [clubConfig]);
+
   const handleNav = (e, item) => {
     e.preventDefault();
-    if (item.action === 'donate') onOpenDonate?.(null);
-    else if (onNavigatePage) onNavigatePage(item.page, item.subTab);
+    if (item.action === 'donate') {
+      onOpenDonate?.(null);
+    } else if (onNavigatePage) {
+      onNavigatePage(item.page, item.subTab);
+    } else if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   return (
     <>
       <footer className="border-t border-slate-200 bg-slate-900 text-slate-300">
-        {/* pb-24: chừa chỗ cho nút "Hỏi Bé Lửa AI" nổi ở góc phải dưới, không che dòng cuối chân trang */}
-        <div className="mx-auto max-w-7xl px-4 pb-24 pt-12 sm:px-6 lg:px-8">
+        {/* pb-28 md:pb-24: chừa chỗ cho thanh điều hướng mobile và nút "Hỏi Bé Lửa AI" nổi ở góc phải dưới */}
+        <div className="mx-auto max-w-7xl px-4 pb-28 pt-12 sm:px-6 md:pb-24 lg:px-8">
           <div className="grid gap-8 md:grid-cols-12">
             <div className="md:col-span-5">
               <div className="flex items-center gap-3">
@@ -96,6 +109,32 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
                 </p>
                 <p className="mt-0.5 text-slate-400">{clubConfig.fundAccount.owner}</p>
               </div>
+
+              {executiveContacts.length > 0 && (
+                <div className="mt-3 rounded-2xl border border-slate-800 bg-slate-800/40 p-3.5 text-xs">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
+                    {tr('Liên hệ Ban Điều hành Gen 4.0', 'Gen 4.0 Executive contacts', 'Gen 4.0 执行委员会联系')}
+                  </p>
+                  <ul className="mt-2 space-y-1.5">
+                    {executiveContacts.map((person) => (
+                      <li key={person.id || person.phone} className="flex items-center justify-between gap-2">
+                        <span className="truncate text-slate-300" translate="no">
+                          {person.name}
+                        </span>
+                        <a
+                          href={`tel:${String(person.phone || '').replace(/\s+/g, '')}`}
+                          className="inline-flex shrink-0 items-center gap-1 font-mono font-bold text-brand-on-dark transition hover:text-white"
+                          translate="no"
+                        >
+                          <Phone className="h-3 w-3" aria-hidden="true" />
+                          <span>{person.phone}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               <div className="mt-3 flex flex-wrap gap-2">
                 {clubConfig.socials?.facebook && (
                   <a

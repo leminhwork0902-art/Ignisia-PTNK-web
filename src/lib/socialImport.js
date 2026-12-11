@@ -5,10 +5,24 @@
  */
 import { safeHttpUrl, safeImageUrl } from './socialUtil';
 
-export const MAX_IMPORT_IMAGES = 20;
+export const MAX_IMPORT_IMAGES = 200;
 export const MAX_IMPORT_TEXT = 5000;
 export const MAX_IMPORT_TITLE = 140;
 export const MAX_IMPORT_COMMENTS = 500;
+export const DEFAULT_POST_CLOCK = '09:31:00+07:00';
+export const PRESERVE_EARLIEST_COUNT = 4;
+
+/** Chuẩn hóa chuỗi ngày YYYY-MM-DD thành mốc ISO với giờ mặc định 09:31 AM (+07:00). */
+export function withDefaultPostClock(dateOrIso) {
+  const raw = String(dateOrIso ?? '').trim();
+  if (!raw) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const d = new Date(`${raw}T${DEFAULT_POST_CLOCK}`);
+    return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+  }
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+}
 
 /* ------------------------------------------------------------------ bookmarklet */
 
@@ -153,14 +167,14 @@ function cleanText(value, max) {
     .slice(0, max);
 }
 
-/** Danh sách ảnh hợp lệ (chỉ https), không trùng, tối đa MAX_IMPORT_IMAGES. */
-export function cleanImageList(list) {
+/** Danh sách ảnh hợp lệ (chỉ https), không trùng, tối đa limit (mặc định MAX_IMPORT_IMAGES). */
+export function cleanImageList(list, limit = MAX_IMPORT_IMAGES) {
   const out = [];
   (Array.isArray(list) ? list : []).forEach((x) => {
     const s = safeImageUrl(typeof x === 'string' ? x : '');
     if (s && !out.includes(s)) out.push(s);
   });
-  return out.slice(0, MAX_IMPORT_IMAGES);
+  return Number.isFinite(limit) ? out.slice(0, limit) : out;
 }
 
 /* ------------------------------------------------------------------ bình luận Facebook đăng lên web */
@@ -222,14 +236,13 @@ function absoluteMs(value, now) {
   if (m) return withYear(m[3] ? Number(m[3]) : 0, Number(m[2]), Number(m[1]));
   m = raw.match(/(?:((?:19|20)\d{2})年)?\s*(\d{1,2})月\s*(\d{1,2})[日号號]/);
   if (m) return withYear(m[1] ? Number(m[1]) : 0, Number(m[2]), Number(m[3]));
-  // Date.parse của trình duyệt bỏ qua chữ lạ ("abc 2026" thành ngày 1/1/2026), nên chỉ thử khi có tên tháng tiếng Anh.
   if (!/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i.test(raw)) return 0;
   const hasYear = /\b(19|20)\d{2}\b/.test(raw);
   const hasClock = /\d{1,2}:\d{2}/.test(raw);
   const text = raw.replace(/\s+(at|lúc)\s+/i, ' ');
   let ms = Date.parse(hasYear ? text : `${text} ${nowYear}`);
   if (!hasYear && Number.isFinite(ms) && ms > now + MS.d) ms = Date.parse(`${text} ${nowYear - 1}`);
-  if (Number.isFinite(ms) && !hasClock) ms += 12 * 3600000; // chỉ có ngày: lấy giữa trưa cho khỏi lệch ngày khi đổi múi giờ
+  if (Number.isFinite(ms) && !hasClock) ms += 12 * 3600000;
   return validMs(ms, now);
 }
 
@@ -265,14 +278,6 @@ function epochIso(sec, now) {
   return ms ? new Date(ms).toISOString() : '';
 }
 
-/**
- * Ngày giờ đăng của bài từ dữ liệu bookmarklet: { texts: chữ thời gian trên bài (VD "23 December 2024", "1y"), epochs: [[giây Unix, số lần gặp], ...] }.
- * Giờ Unix do Facebook nhúng trong trang là chính xác đến giây nhưng trang có thể chứa giờ của bài khác, nên luôn đối chiếu với chữ hiển thị trên bài:
- *  - chữ là ngày đầy đủ: lấy giờ Unix lệch không quá 36 giờ (không có thì dùng chính ngày đó, giữa trưa);
- *  - chữ là "1y", "3d"...: lấy giờ Unix nằm trong khoảng tuổi tương ứng (không có thì để trống, không đoán);
- *  - không có chữ nào dùng được: chỉ nhận giờ Unix khi nó xuất hiện nhiều lần và nhiều hơn hẳn các giờ khác.
- * Không chắc chắn thì trả về '' (ngày đăng quyết định thứ tự bài trong bảng tin nên không được điền sai).
- */
 export function resolvePostedAt(src, now = Date.now()) {
   const rawTexts = Array.isArray(src?.texts) ? src.texts : typeof src?.texts === 'string' ? [src.texts] : [];
   const texts = rawTexts.map((t) => String(t ?? '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length <= 60).slice(0, 8);
@@ -312,12 +317,6 @@ function validIso(value, now) {
   return ms ? new Date(ms).toISOString() : '';
 }
 
-/**
- * Bình luận Facebook, làm sạch và giới hạn độ dài. Nhận cả dạng bookmarklet ({ n, x, t, a, e: giây Unix }) lẫn dạng đã lưu
- * ({ name, text, time, avatar, at }). Trả về luôn đủ 5 khóa: { name, text, time, avatar, at }.
- *  - avatar: chỉ link https (ảnh đại diện, hiển thị tròn, KHÔNG gắn link sang Facebook của người đó).
- *  - at: thời điểm ISO (ưu tiên giờ chính xác `e` do Facebook nhúng trong trang, rồi `at` đã lưu, cuối cùng mới ước lượng từ chữ "3d", "5 giờ"...).
- */
 export function cleanComments(list, now = Date.now()) {
   const out = [];
   let bytes = 2;
@@ -362,12 +361,6 @@ export function extractImageUrls(text) {
   return cleanImageList(found.map((u) => u.replace(/[),.;]+$/, '')));
 }
 
-/**
- * Đọc chuỗi người dùng dán vào ô "Dữ liệu từ bookmarklet".
- *  - Là JSON do bookmarklet tạo (kể cả khi có chữ thừa phía trước / sau): lấy url, nội dung, ảnh.
- *  - Bắt đầu bằng { hoặc [ nhưng hỏng / không phải dữ liệu bookmarklet: báo lỗi (không biến đống mã thành nội dung bài).
- *  - Chữ thường: coi là nội dung bài (cách dự phòng: tự bôi đen chữ trên Facebook, Ctrl+C rồi dán).
- */
 export function parseImportPayload(raw) {
   const text = String(raw ?? '').trim();
   if (!text) return { ok: false, error: 'empty' };
@@ -380,9 +373,18 @@ export function parseImportPayload(raw) {
     } catch {
       data = null;
     }
-    const isPayload =
-      data && typeof data === 'object' && !Array.isArray(data) && ('content' in data || 'images' in data || 'url' in data || 'comments' in data);
-    if (isPayload) {
+    const isBookmarkletPayload =
+      data &&
+      typeof data === 'object' &&
+      !Array.isArray(data) &&
+      ('content' in data || 'images' in data || 'url' in data || 'comments' in data);
+    const isFbInteractivePayload =
+      data &&
+      typeof data === 'object' &&
+      !Array.isArray(data) &&
+      ('noi_dung' in data || 'danh_sach_anh' in data || 'link_bai_viet' in data);
+
+    if (isBookmarkletPayload) {
       const postedAt = Number.isNaN(Date.parse(data.postedAt || '')) ? resolvePostedAt({ texts: data.pt, epochs: data.pe }) : String(data.postedAt);
       return {
         ok: true,
@@ -393,6 +395,20 @@ export function parseImportPayload(raw) {
         images: cleanImageList(data.images),
         comments: cleanComments(data.comments),
         postedAt,
+      };
+    }
+    if (isFbInteractivePayload) {
+      const content = cleanText(data.noi_dung || data.noi_dung_bai_chia_se || '', MAX_IMPORT_TEXT);
+      const { iso } = parseFbExportPostedAt(data);
+      return {
+        ok: true,
+        kind: 'json',
+        url: safeHttpUrl(String(data.link_bai_viet || '')),
+        title: cleanText(data.tieu_de || '', MAX_IMPORT_TITLE),
+        content,
+        images: cleanImageList(data.danh_sach_anh),
+        comments: cleanComments(data.binh_luan),
+        postedAt: iso,
       };
     }
     if (first === 0) return { ok: false, error: 'bad_json' };
@@ -441,10 +457,6 @@ export function describeImport(parsed) {
 const URL_RE = /https?:\/\/[^\s<>"'`]+/gi;
 const TRAILING = /[).,;:!?\]}»”’]+$/;
 
-/**
- * Tách chữ thành các đoạn { type: 'text' | 'link' | 'tag', value, href? }.
- * Chỉ link http / https mới thành link bấm được. Nối lại các đoạn ra đúng chữ ban đầu.
- */
 export function linkifySegments(text) {
   const src = String(text ?? '');
   const out = [];
@@ -486,7 +498,6 @@ export function isVeryLongText(text) {
 
 /* ------------------------------------------------------------------ video nhúng */
 
-/** Địa chỉ khung phát video tại chỗ (chỉ Facebook và TikTok, đúng các miền đã cho phép trong CSP). Không có thì trả chuỗi rỗng. */
 export function videoEmbedUrl(platform, url) {
   const href = safeHttpUrl(url);
   if (!href) return '';
@@ -506,4 +517,211 @@ export function videoEmbedUrl(platform, url) {
     return '';
   }
   return '';
+}
+
+/* ------------------------------------------------------------------ nhập hàng loạt từ JSON Facebook (Đợt 11) */
+
+/**
+ * Đọc ngày đăng từ một bản ghi trong tệp FB_Interactive_V13_2_*.json.
+ * - Ưu tiên `unix_timestamp` nếu hợp lệ.
+ * - Bỏ qua rác scraper ("+20", URL, "Không rõ ngày đăng").
+ * - Nếu chỉ có ngày (DD/MM/YYYY hoặc YYYY-MM-DD) -> gắn giờ mặc định DEFAULT_POST_CLOCK (09:31:00+07:00).
+ */
+export function parseFbExportPostedAt(post, now = Date.now()) {
+  const fromEpoch = epochIso(post?.unix_timestamp, now);
+  if (fromEpoch) return { iso: fromEpoch, estimated: false };
+
+  const candidates = [post?.ngay_dang, post?.ngay_hien_thi];
+  for (const cand of candidates) {
+    const raw = String(cand ?? '').replace(/\s+/g, ' ').trim();
+    if (!raw || /^https?:/i.test(raw) || /^\+\d+$/.test(raw) || /không rõ/i.test(raw)) continue;
+
+    // Dạng "HH:mm:ss DD/MM/YYYY" hoặc "HH:mm DD/MM/YYYY"
+    const hmsDmy = raw.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(\d{1,2})\/(\d{1,2})\/((?:19|20)\d{2})$/);
+    if (hmsDmy) {
+      const [, hh, mm, ss = '00', dd, mo, yyyy] = hmsDmy;
+      const pad = (v) => String(v).padStart(2, '0');
+      const ms = validMs(Date.parse(`${yyyy}-${pad(mo)}-${pad(dd)}T${pad(hh)}:${pad(mm)}:${pad(ss)}+07:00`), now);
+      if (ms) return { iso: new Date(ms).toISOString(), estimated: false };
+    }
+
+    // Dạng chỉ có ngày "DD/MM/YYYY" -> gắn DEFAULT_POST_CLOCK (09:31 AM +07:00)
+    const dmy = raw.match(/^(\d{1,2})\/(\d{1,2})\/((?:19|20)\d{2})$/);
+    if (dmy) {
+      const [, dd, mo, yyyy] = dmy;
+      const pad = (v) => String(v).padStart(2, '0');
+      const iso = withDefaultPostClock(`${yyyy}-${pad(mo)}-${pad(dd)}`);
+      if (iso && validMs(Date.parse(iso), now)) return { iso, estimated: false };
+    }
+
+    // Dạng ISO YYYY-MM-DD
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      const iso = withDefaultPostClock(raw);
+      if (iso && validMs(Date.parse(iso), now)) return { iso, estimated: false };
+    }
+
+    // Dạng ngày chữ Facebook ("3 tháng 12, 2025", "December 3, 2025"...)
+    const absIso = parseAbsoluteTime(raw, now);
+    if (absIso) {
+      const d = new Date(absIso);
+      const hasClock = /\d{1,2}:\d{2}/.test(raw);
+      if (hasClock) return { iso: absIso, estimated: false };
+      const ymd = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+      return { iso: withDefaultPostClock(ymd), estimated: false };
+    }
+  }
+
+  return { iso: '', estimated: true };
+}
+
+/** Nhận diện bài Video / Reel từ JSON Facebook (FB_Interactive_V13_2). */
+export function isFbExportVideoPost(post) {
+  if (post?.video?.co_video === true) return true;
+  if (Array.isArray(post?.video?.danh_sach_video) && post.video.danh_sach_video.length > 0) return true;
+  if (String(post?.tuong_tac?.luot_xem_video || '').trim()) return true;
+  const href = safeHttpUrl(String(post?.link_bai_viet || ''));
+  if (!href) return false;
+  try {
+    const u = new URL(href);
+    const host = u.hostname.toLowerCase();
+    if (host === 'fb.watch') return true;
+    return /\/(videos?|reels?|watch)(\/|$)/i.test(u.pathname) || u.searchParams.has('v');
+  } catch {
+    return false;
+  }
+}
+
+/** Ánh xạ nội dung bài đăng tới đúng 18 ID chiến dịch/workshop/ấn phẩm trong supabase/dot-11.sql. */
+export function inferRelatedCampaignId(text = '') {
+  const s = String(text || '').toLowerCase();
+  if (!s) return '';
+  if (/springlebell/.test(s)) return 'ws-springlebell-2026';
+  if (/wrapped in wonder|pre-order merchandise/.test(s)) return 'merch-wrapped-in-wonder-2026';
+  if (/thời niên\s*[“"']?khiếu/.test(s)) return 'camp-thoi-nien-khieu-2026';
+  if (/club day|gian hàng 19|ignisia merch collection/.test(s)) return 'merch-club-day-2026';
+  if (/ignisia\.handmade|đôi bàn tay nhỏ|vòng tay thủ công/.test(s)) return 'merch-vong-tay-handmade-2026';
+  if (/hè trong nắng|mái ấm truyền tin/.test(s)) return 'camp-he-trong-nang-2026';
+  if (/gói gọn yêu thương|300 suất ăn/.test(s)) return 'camp-goi-gon-yeu-thuong-2026';
+  if (/pinocchia/.test(s)) return 'ws-pinocchia-2025';
+  if (/người lái đò thầm lặng/.test(s)) return 'camp-nguoi-lai-do-2025';
+  if (/gửi miền trung|7\.000\.000|bão lũ miền trung/.test(s)) return 'camp-gui-mien-trung-2025';
+  if (/80 năm quốc khánh|long đất/.test(s)) return 'camp-tri-an-2-9-2025';
+  if (/reverie/.test(s)) return 'ws-reverie-2025';
+  if (/trao em chú gấu nhỏ|mái ấm kim chi/.test(s)) return 'camp-trao-em-chu-gau-nho-2025';
+  if (/set quà 8\/3|vở học sinh benignity|vở benignity/.test(s)) return 'merch-set-qua-8-3-vo-2025';
+  if (/500 phần ăn/.test(s)) return 'camp-500-phan-an-2025';
+  if (/solace/.test(s)) return 'ws-solace-2024';
+  if (/cô chú lao công/.test(s)) return 'camp-tri-an-lao-cong-2023';
+  if (/chuyến đi.*\bmộc\b|dự án.*\bmộc\b/.test(s)) return 'camp-moc-2023';
+  return '';
+}
+
+/**
+ * Nội suy ngày đăng còn thiếu bằng trung bình tuyến tính giữa 2 bài lân cận có ngày hợp lệ.
+ * Ngày ước lượng được chuẩn hóa về giờ mặc định DEFAULT_POST_CLOCK (09:31:00+07:00).
+ */
+export function interpolateMissingPostDates(items, fallbackLatestIso = '2026-12-11T09:31:00+07:00') {
+  const list = Array.isArray(items) ? items : [];
+  const msList = list.map((it) => {
+    const t = it?.postedAt ? Date.parse(it.postedAt) : NaN;
+    return Number.isFinite(t) ? t : null;
+  });
+
+  // Tính nhịp đăng trung bình thực tế (median-like clamp 1–7 ngày) từ các cặp bài có ngày
+  const diffs = [];
+  for (let i = 0; i < msList.length; i += 1) {
+    if (msList[i] === null) continue;
+    for (let j = i + 1; j < msList.length; j += 1) {
+      if (msList[j] === null) continue;
+      const step = Math.abs(msList[i] - msList[j]) / (j - i);
+      if (step > 0 && step <= 30 * MS.d) diffs.push(step);
+      break;
+    }
+  }
+  diffs.sort((a, b) => a - b);
+  const medianStepMs = diffs.length ? diffs[Math.floor(diffs.length / 2)] : 3 * MS.d;
+
+  return list.map((item, idx) => {
+    if (msList[idx] !== null) return item;
+
+    let prev = idx - 1;
+    while (prev >= 0 && msList[prev] === null) prev -= 1;
+
+    let next = idx + 1;
+    while (next < msList.length && msList[next] === null) next += 1;
+
+    let estMs;
+    if (prev >= 0 && next < msList.length) {
+      const ratio = (idx - prev) / (next - prev);
+      estMs = Math.round(msList[prev] + (msList[next] - msList[prev]) * ratio);
+    } else if (next < msList.length) {
+      estMs = Math.round(msList[next] + (next - idx) * medianStepMs);
+    } else if (prev >= 0) {
+      estMs = Math.round(msList[prev] - (idx - prev) * medianStepMs);
+    } else {
+      estMs = Date.parse(fallbackLatestIso) - idx * medianStepMs;
+    }
+
+    const vnDate = new Date(estMs + 7 * 3600000);
+    const ymd = `${vnDate.getUTCFullYear()}-${String(vnDate.getUTCMonth() + 1).padStart(2, '0')}-${String(vnDate.getUTCDate()).padStart(2, '0')}`;
+    return {
+      ...item,
+      postedAt: withDefaultPostClock(ymd),
+      postedAtEstimated: true,
+    };
+  });
+}
+
+/**
+ * Chuẩn hóa danh sách gộp từ các tệp FB_Interactive_V13_2_*.json.
+ * - Giữ đủ 100% ảnh (không giới hạn 20 ảnh), ưu tiên URL Cloudinary vĩnh viễn nếu truyền `cloudinaryMap`.
+ * - Đánh dấu `preserveExisting: true` cho `PRESERVE_EARLIEST_COUNT` (4) bài sớm nhất.
+ * - Gắn `platform: 'facebook_video'` + thẻ `'facebook_video'` cho bài video/reel.
+ * - Nội suy ngày thiếu và gắn `relatedCampaignId` cho liên kết chéo trên Bảng tin.
+ */
+export function normalizeFbExportBatch(
+  rawPosts = [],
+  { protectedUrls = new Set(), cloudinaryMap = {}, now = Date.now(), imageLimit = Infinity } = {}
+) {
+  const prepared = (Array.isArray(rawPosts) ? rawPosts : []).map((post, idx) => {
+    const url = safeHttpUrl(String(post?.link_bai_viet || ''));
+    const content = cleanText(post?.noi_dung || post?.noi_dung_bai_chia_se || '', MAX_IMPORT_TEXT);
+    const { iso, estimated } = parseFbExportPostedAt(post, now);
+    const isVideo = isFbExportVideoPost(post);
+    const rawImages = Array.isArray(post?.danh_sach_anh) ? post.danh_sach_anh : [];
+    const mappedImages = rawImages.map((u) => (typeof u === 'string' && cloudinaryMap[u] ? cloudinaryMap[u] : u));
+    const images = cleanImageList(mappedImages, imageLimit);
+    const tags = Array.isArray(post?.hashtags) ? post.hashtags.map((t) => String(t || '').trim()).filter(Boolean) : [];
+    if (isVideo && !tags.includes('facebook_video')) tags.push('facebook_video');
+
+    return {
+      sourceStt: post?.stt ?? idx + 1,
+      author: cleanText(post?.tac_gia || 'Ignisia PTNK', 120),
+      url,
+      platform: isVideo ? 'facebook_video' : 'facebook_post',
+      content,
+      images,
+      postedAt: iso,
+      postedAtEstimated: estimated,
+      tags,
+      sharedLinks: Array.isArray(post?.lien_ket_web_chia_se) ? post.lien_ket_web_chia_se.map(safeHttpUrl).filter(Boolean) : [],
+      relatedCampaignId: inferRelatedCampaignId(content),
+      preserveExisting: Boolean(url && protectedUrls.has(url)),
+    };
+  });
+
+  const withDates = interpolateMissingPostDates(prepared);
+
+  if (protectedUrls.size === 0 && withDates.length > PRESERVE_EARLIEST_COUNT) {
+    const earliest = [...withDates]
+      .sort((a, b) => Date.parse(a.postedAt) - Date.parse(b.postedAt))
+      .slice(0, PRESERVE_EARLIEST_COUNT);
+    const earliestSet = new Set(earliest);
+    return withDates.map((item) => ({
+      ...item,
+      preserveExisting: earliestSet.has(item),
+    }));
+  }
+
+  return withDates;
 }

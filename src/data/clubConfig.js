@@ -25,6 +25,26 @@ export const CLUB_CONFIG = {
     accountNumber: 'PSG2624919500000028',
     defaultSyntax: 'IGNISIA UNG HO',
   },
+  executiveContacts: [
+    {
+      id: 'exec-1',
+      name: 'Võ Phan Gia Hân',
+      role: 'President • Chủ nhiệm',
+      phone: '0906602214',
+    },
+    {
+      id: 'exec-3',
+      name: 'Đặng Nguyễn Bảo Trân',
+      role: 'Vice President • Phó Chủ nhiệm',
+      phone: '0938250302',
+    },
+    {
+      id: 'exec-2',
+      name: 'Nguyễn Thụy Thư Khanh',
+      role: 'Vice President • Phó Chủ nhiệm',
+      phone: '0983888068',
+    },
+  ],
   socials: {
     facebook: 'https://www.facebook.com/ignisiaptnk',
     tiktok: 'https://www.tiktok.com/@ignisia.ptnk_',

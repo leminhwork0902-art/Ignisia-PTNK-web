@@ -1,204 +1,429 @@
-import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Check, Inbox, Loader2, Trash2, X } from 'lucide-react';
+// Hộp thư đề xuất thay đổi:
+//  - Ban điều hành / Dev thấy tất cả đề xuất chờ duyệt và duyệt / từ chối ngay tại đây.
+//  - Trưởng/Phó ban và Thành viên CLB thấy danh sách đề xuất mình đã gửi cùng kết quả duyệt.
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Clock, RefreshCw, X, XCircle } from 'lucide-react';
 import { TIER } from '../lib/permissions';
-import { proposalKindLabel, withdrawProposal } from '../lib/proposals';
-import { promptDialog, confirmDialog, noticeDialog } from '../lib/dialog';
-import { safeImageUrl } from '../lib/socialUtil';
-import { timeAgo, useTr } from '../lib/tr';
-import { useEscapeKey } from '../lib/useEscapeKey';
+import { buildContentDiffRows, proposalKindLabel } from '../lib/proposals';
+import { contentStore } from '../lib/contentApp';
+import { getSection } from '../data/contentRegistry';
+import { safeContentUrl } from '../lib/contentCore';
+import { useTr } from '../lib/tr';
 
-function PayloadPreview({ p, tr }) {
-  const pl = p.payload || {};
-  const rows = [];
-  if (p.kind === 'campaign' && pl.campaign) {
-    const c = pl.campaign;
-    rows.push([tr('Tiêu đề', 'Title', '标题'), c.title], [tr('Mục tiêu', 'Goal', '目标'), c.goal ? `${Number(c.goal).toLocaleString('vi-VN')}đ` : ''], [tr('Địa điểm', 'Location', '地点'), c.location], [tr('Ngày diễn ra', 'Event date', '活动日期'), c.eventDate], [tr('Hạn đóng góp', 'Deadline', '截止日期'), c.endDate]);
-  } else if (p.kind === 'schedule' && pl.item) {
-    const i = pl.item;
-    rows.push([tr('Hoạt động', 'Activity', '活动'), i.title], [tr('Ngày', 'Date', '日期'), i.date], [tr('Giờ', 'Time', '时间'), [i.startTime, i.endTime].filter(Boolean).join(' – ')], [tr('Địa điểm', 'Location', '地点'), i.address || i.location], [tr('Ban', 'Department', '部门'), i.department]);
-  } else if (p.kind === 'hub' && pl.location) {
-    rows.push([tr('Tên điểm', 'Name', '名称'), pl.location.title], [tr('Địa chỉ', 'Address', '地址'), pl.location.address]);
-  } else if (p.kind === 'member' && pl.member) {
-    rows.push([tr('Họ tên', 'Name', '姓名'), pl.member.fullName], [tr('Ban', 'Department', '部门'), pl.member.department], [tr('Vai trò', 'Role', '职务'), pl.member.role]);
-  } else if (p.kind === 'campaign_photo') {
-    const url = safeImageUrl(pl.url);
-    return (
-      <div className="mt-2 flex items-start gap-3">
-        {url && <img src={url} alt="" loading="lazy" className="h-20 w-28 rounded-xl border border-slate-200 object-cover" />}
-        <p className="text-xs text-slate-600">{pl.caption || tr('(không có chú thích)', '(no caption)', '（无说明）')}</p>
-      </div>
-    );
+const LONG_TEXT_LIMIT = 220;
+
+function DiffCell({ value, emptyLabel, isImage, tone, tr }) {
+  const [expanded, setExpanded] = useState(false);
+  if (!value) {
+    return <span className="italic text-slate-400">{emptyLabel}</span>;
   }
-  const shown = rows.filter(([, v]) => v);
-  if (!shown.length) return null;
+  const safeImg = isImage ? safeContentUrl(value) : '';
+  const isLong = value.length > LONG_TEXT_LIMIT;
+  const shown = isLong && !expanded ? `${value.slice(0, LONG_TEXT_LIMIT)}…` : value;
+
   return (
-    <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
-      {shown.map(([k, v]) => (
-        <div key={k} className="flex gap-1.5">
-          <dt className="shrink-0 font-bold text-slate-500">{k}:</dt>
-          <dd className="min-w-0 truncate text-slate-800">{String(v)}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="space-y-1.5">
+      {safeImg && (
+        <img
+          src={safeImg}
+          alt=""
+          className="w-20 h-14 object-cover rounded border border-slate-200 bg-white"
+        />
+      )}
+      <div className={`whitespace-pre-wrap break-words leading-relaxed ${tone}`}>
+        {shown}
+      </div>
+      {isLong && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className="text-[11px] font-medium text-sky-700 hover:underline"
+        >
+          {expanded
+            ? tr('Thu gọn', 'Show less', '收起')
+            : tr(`Xem đầy đủ (${value.length} ký tự)`, `Show all (${value.length} chars)`, `展开全部（${value.length} 字）`)}
+        </button>
+      )}
+    </div>
   );
 }
 
-/**
- * Hộp thư đề xuất.
- *  - Ban điều hành + Dev: xem các đề xuất đang chờ, Duyệt (áp dụng ngay) hoặc Từ chối kèm lý do.
- *  - Trưởng/Phó ban, thành viên: xem trạng thái các đề xuất của chính mình, rút lại đề xuất đang chờ.
- */
-export default function ProposalsInbox({ tier, items = [], onClose, onRefresh, onApprove, onReject, currentUserId }) {
+function SiteContentDiff({ proposal, tr }) {
+  const pl = proposal.payload || {};
+  const key = String(pl.key || proposal.target_id || '').trim();
+  const isPending = proposal.status === 'pending';
+  const [open, setOpen] = useState(isPending);
+
+  const { rows, truncated, drifted, sectionTitle } = useMemo(() => {
+    const sec = key ? getSection(key) : null;
+    const stored = key ? contentStore.get(key, undefined) : undefined;
+    const liveValue = stored !== undefined ? stored : sec?.base;
+    const hasSnapshot = pl.before !== undefined;
+
+    // Đề xuất đang chờ duyệt: đối chiếu với bản ĐANG HIỂN THỊ để Ban điều hành thấy rõ tác động khi bấm Duyệt.
+    // Đề xuất đã xử lý: giữ đối chiếu theo ảnh chụp lúc gửi để lịch sử duyệt không bị rỗng.
+    const compareBefore = isPending
+      ? (liveValue !== undefined ? liveValue : pl.before)
+      : (hasSnapshot ? pl.before : liveValue);
+
+    let hasDrift = false;
+    if (isPending && hasSnapshot && liveValue !== undefined) {
+      try {
+        hasDrift = JSON.stringify(pl.before) !== JSON.stringify(liveValue);
+      } catch {
+        hasDrift = false;
+      }
+    }
+
+    const diff = buildContentDiffRows(compareBefore, pl.value, tr);
+    const label = pl.sectionTitle || (sec?.title ? (typeof sec.title === 'string' ? sec.title : sec.title[tr.lang] || sec.title.vi || key) : key);
+    return {
+      rows: diff.rows,
+      truncated: diff.truncated,
+      drifted: hasDrift,
+      sectionTitle: label,
+    };
+  }, [key, isPending, pl.before, pl.value, pl.sectionTitle, tr]);
+
+  const changeBadge = (change) => {
+    if (change === 'added') {
+      return (
+        <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold">
+          {tr('Thêm mới', 'Added', '新增')}
+        </span>
+      );
+    }
+    if (change === 'removed') {
+      return (
+        <span className="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-semibold">
+          {tr('Xóa bỏ', 'Removed', '删除')}
+        </span>
+      );
+    }
+    return (
+      <span className="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">
+        {tr('Chỉnh sửa', 'Edited', '修改')}
+      </span>
+    );
+  };
+
+  return (
+    <div className="pt-1 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+          {key && (
+            <code className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">
+              {key}
+            </code>
+          )}
+          {sectionTitle && sectionTitle !== key && (
+            <span className="text-slate-500">· {sectionTitle}</span>
+          )}
+          <span className="px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-medium">
+            {tr(`${rows.length} thay đổi`, `${rows.length} change(s)`, `${rows.length} 处改动`)}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-slate-900 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors"
+        >
+          {open
+            ? tr('Ẩn bảng Trước / Sau', 'Hide Before / After', '收起前后对比')
+            : tr('Xem bảng Trước / Sau', 'Show Before / After', '查看前后对比')}
+          {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+        </button>
+      </div>
+
+      {open && (
+        <div className="space-y-2">
+          {drifted && (
+            <div className="flex items-start gap-2 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+              <span>
+                {tr(
+                  'Mục này đã được chỉnh sửa kể từ lúc đề xuất được gửi. Bảng dưới đang so với bản hiện hành trên web để tránh ghi đè nhầm.',
+                  'This section has changed since the proposal was sent. The table below compares against the current live version to avoid accidental overwrites.',
+                  '该板块在提案提交后已被修改。下表已按当前线上版本对比，以避免误覆盖。'
+                )}
+              </span>
+            </div>
+          )}
+
+          {rows.length === 0 ? (
+            <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+              {tr(
+                'Nội dung đề xuất giống hệt bản đang đối chiếu (không có trường nào khác biệt).',
+                'The proposed content matches the compared version (no field differences).',
+                '提案内容与对比版本完全一致（无字段差异）。'
+              )}
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+              <table className="w-full min-w-[520px] table-fixed border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-100 text-slate-700 text-left border-b border-slate-200">
+                    <th className="w-[26%] px-3 py-2 font-semibold">
+                      {tr('Mục / Trường', 'Field', '字段')}
+                    </th>
+                    <th className="w-[37%] px-3 py-2 font-semibold">
+                      {isPending
+                        ? tr('Trước (đang hiển thị)', 'Before (live)', '修改前（当前线上）')
+                        : tr('Trước', 'Before', '修改前')}
+                    </th>
+                    <th className="w-[37%] px-3 py-2 font-semibold">
+                      {tr('Sau (đề xuất)', 'After (proposed)', '修改后（提案）')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {rows.map((r) => (
+                    <tr key={r.id} className="align-top">
+                      <td className="px-3 py-2.5 bg-slate-50/60">
+                        <div className="font-medium text-slate-800 break-words">{r.label}</div>
+                        <div className="mt-1">{changeBadge(r.change)}</div>
+                      </td>
+                      <td className={`px-3 py-2.5 ${r.before ? 'bg-rose-50/40' : ''}`}>
+                        <DiffCell
+                          value={r.before}
+                          emptyLabel={tr('— (trống)', '— (empty)', '—（空）')}
+                          isImage={r.isImage}
+                          tone={r.change === 'removed' ? 'text-rose-900 line-through decoration-rose-400' : 'text-rose-950'}
+                          tr={tr}
+                        />
+                      </td>
+                      <td className={`px-3 py-2.5 ${r.after ? 'bg-emerald-50/50' : ''}`}>
+                        <DiffCell
+                          value={r.after}
+                          emptyLabel={tr('— (đã xóa)', '— (removed)', '—（已删除）')}
+                          isImage={r.isImage}
+                          tone="text-emerald-950 font-medium"
+                          tr={tr}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {truncated && (
+            <p className="text-[11px] text-slate-500">
+              {tr(
+                'Đang hiển thị 150 thay đổi đầu tiên để giữ bảng gọn nhẹ.',
+                'Showing the first 150 changes to keep the table responsive.',
+                '为保持界面流畅，仅显示前 150 处改动。'
+              )}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function ProposalsInbox({
+  tier,
+  items = [],
+  onClose,
+  onRefresh,
+  onApprove,
+  onReject,
+  currentUserId,
+}) {
   const tr = useTr();
   const isAdmin = tier === TIER.ADMIN;
-  const [busyId, setBusyId] = useState('');
-  const [filter, setFilter] = useState('pending');
-  useEscapeKey(onClose, true);
+  const [filter, setFilter] = useState(isAdmin ? 'pending' : 'all');
+  const [busyId, setBusyId] = useState(null);
+  const [notes, setNotes] = useState({});
 
-  const mine = isAdmin ? items : items.filter((p) => p.author_id === currentUserId);
-  const list = mine.filter((p) => (filter === 'all' ? true : p.status === filter));
+  const visible = items.filter((p) => {
+    if (!isAdmin && currentUserId && p.proposer_id !== currentUserId) return false;
+    if (filter === 'pending') return p.status === 'pending';
+    return true;
+  });
 
-  const approve = async (p) => {
-    const ok = await confirmDialog({
-      title: tr('Duyệt đề xuất', 'Approve proposal', '批准提案'),
-      message: tr('Thay đổi sẽ được áp dụng lên website ngay.', 'The change will be applied to the website right away.', '更改将立即应用到网站。'),
-      confirmLabel: tr('Duyệt và áp dụng', 'Approve and apply', '批准并应用'),
-    });
-    if (!ok) return;
-    setBusyId(p.id);
-    await onApprove(p, '');
-    setBusyId('');
+  const pendingCount = items.filter((p) => p.status === 'pending').length;
+
+  const statusBadge = (st) => {
+    if (st === 'approved') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+          <Check className="w-3 h-3" /> {tr('Đã duyệt', 'Approved', '已通过')}
+        </span>
+      );
+    }
+    if (st === 'rejected') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800">
+          <XCircle className="w-3 h-3" /> {tr('Từ chối', 'Rejected', '已拒绝')}
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
+        <Clock className="w-3 h-3" /> {tr('Chờ duyệt', 'Pending', '待审核')}
+      </span>
+    );
   };
 
-  const reject = async (p) => {
-    const note = await promptDialog({
-      title: tr('Từ chối đề xuất', 'Reject proposal', '拒绝提案'),
-      message: tr('Ghi ngắn gọn lý do để người gửi biết cách chỉnh lại.', 'Add a short reason so the sender knows what to adjust.', '请简要说明原因，方便提交者修改。'),
-      placeholder: tr('Ví dụ: Ảnh bị mờ, vui lòng gửi lại ảnh gốc.', 'E.g. The photo is blurry, please send the original.', '例如：照片模糊，请重新提交原图。'),
-      confirmLabel: tr('Từ chối', 'Reject', '拒绝'),
-    });
-    if (note === null) return;
-    setBusyId(p.id);
-    await onReject(p, note);
-    setBusyId('');
-  };
-
-  const withdraw = async (p) => {
-    const ok = await confirmDialog({
-      title: tr('Rút lại đề xuất', 'Withdraw proposal', '撤回提案'),
-      message: tr('Đề xuất này sẽ bị xóa khỏi danh sách chờ duyệt.', 'This proposal will be removed from the review queue.', '该提案将从待审核列表中移除。'),
-      confirmLabel: tr('Rút lại', 'Withdraw', '撤回'),
-      tone: 'danger',
-    });
-    if (!ok) return;
+  const runAction = async (p, fn) => {
     setBusyId(p.id);
     try {
-      await withdrawProposal(p.id);
-      await onRefresh?.();
-    } catch {
-      await noticeDialog({ message: tr('Chưa rút lại được, bạn thử lại nhé.', 'Could not withdraw, please try again.', '暂时无法撤回，请重试。'), tone: 'error' });
+      await fn(p, notes[p.id] || '');
+    } finally {
+      setBusyId(null);
     }
-    setBusyId('');
   };
 
-  const statusChip = {
-    pending: ['bg-amber-50 text-amber-700', tr('Đang chờ', 'Pending', '待审核')],
-    approved: ['bg-emerald-50 text-emerald-700', tr('Đã duyệt', 'Approved', '已批准')],
-    rejected: ['bg-red-50 text-red-700', tr('Bị từ chối', 'Rejected', '已拒绝')],
-  };
-  const tabs = [
-    ['pending', tr('Đang chờ', 'Pending', '待审核')],
-    ['approved', tr('Đã duyệt', 'Approved', '已批准')],
-    ['rejected', tr('Từ chối', 'Rejected', '已拒绝')],
-    ['all', tr('Tất cả', 'All', '全部')],
-  ];
-
-  return createPortal(
-    <div className="fixed inset-0 z-[120] flex items-end justify-center sm:items-center sm:p-4" role="presentation">
-      <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={tr('Hộp thư đề xuất', 'Proposals inbox', '提案收件箱')} className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-50 text-brand">
-              <Inbox className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="text-base font-extrabold text-slate-900">{isAdmin ? tr('Đề xuất chờ duyệt', 'Proposals to review', '待审核提案') : tr('Đề xuất của bạn', 'Your proposals', '我的提案')}</h2>
-              <p className="text-[11px] text-slate-500">
-                {isAdmin
-                  ? tr('Trưởng/Phó ban và thành viên gửi lên, bạn duyệt là áp dụng ngay.', 'Sent by department heads and members. Approving applies the change right away.', '由部门负责人和成员提交，批准后立即生效。')
-                  : tr('Theo dõi các đề xuất bạn đã gửi cho Ban điều hành.', 'Track the proposals you sent to the Executive Board.', '查看你提交给执行委员会的提案。')}
-              </p>
-            </div>
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">
+              {isAdmin
+                ? tr('Hộp thư duyệt đề xuất', 'Proposal review inbox', '提案审核箱')
+                : tr('Đề xuất bạn đã gửi', 'Your proposals', '你提交的提案')}
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {isAdmin
+                ? tr('Thay đổi từ Trưởng/Phó ban và Thành viên CLB cần Ban điều hành xác nhận trước khi áp dụng.', 'Changes proposed by department heads and members require Executive Board approval.', '部门负责人和成员提交的更改需经执行委员会批准后生效。')
+                : tr('Theo dõi trạng thái đề xuất bạn đã gửi cho Ban điều hành.', 'Track the status of proposals you sent to the Executive Board.', '查看你提交给执行委员会的提案状态。')}
+            </p>
           </div>
-          <button type="button" onClick={onClose} aria-label={tr('Đóng', 'Close', '关闭')} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="flex gap-1.5 overflow-x-auto border-b border-slate-100 px-5 py-2.5">
-          {tabs.map(([id, label]) => (
+          <div className="flex items-center gap-1.5">
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                title={tr('Tải lại', 'Refresh', '刷新')}
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+            )}
             <button
-              key={id}
               type="button"
-              onClick={() => setFilter(id)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${filter === id ? 'bg-brand text-white' : 'bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-brand'}`}
+              onClick={onClose}
+              className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+              aria-label={tr('Đóng', 'Close', '关闭')}
             >
-              {label} ({id === 'all' ? mine.length : mine.filter((p) => p.status === id).length})
+              <X className="w-5 h-5" />
             </button>
-          ))}
+          </div>
         </div>
-        <ul className="flex-1 space-y-3 overflow-y-auto p-5">
-          {list.length === 0 && <li className="py-10 text-center text-sm text-slate-500">{tr('Chưa có đề xuất nào ở mục này.', 'No proposals in this tab yet.', '此栏目暂无提案。')}</li>}
-          {list.map((p) => {
-            const [chipClass, chipLabel] = statusChip[p.status] || statusChip.pending;
-            const busy = busyId === p.id;
-            return (
-              <li key={p.id} className="rounded-2xl border border-slate-200 bg-white p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${chipClass}`}>{chipLabel}</span>
-                  <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[10px] font-extrabold text-brand-ember">{proposalKindLabel(p.kind, tr)}</span>
-                  <span className="text-[11px] text-slate-500">{timeAgo(p.created_at, tr)}</span>
+
+        {isAdmin && (
+          <div className="flex items-center gap-2 px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-xs">
+            <button
+              type="button"
+              onClick={() => setFilter('pending')}
+              className={`px-3 py-1 rounded-full font-semibold ${filter === 'pending' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-200'}`}
+            >
+              {tr('Chờ duyệt', 'Pending', '待审核')} ({pendingCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter('all')}
+              className={`px-3 py-1 rounded-full font-semibold ${filter === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-200'}`}
+            >
+              {tr('Tất cả', 'All', '全部')} ({items.length})
+            </button>
+          </div>
+        )}
+
+        <div className="flex-1 overflow-y-auto p-5 space-y-3">
+          {visible.length === 0 ? (
+            <div className="text-center py-12 text-slate-500 text-sm">
+              {filter === 'pending'
+                ? tr('Hiện không có đề xuất nào đang chờ duyệt.', 'No pending proposals right now.', '目前没有待审核的提案。')
+                : tr('Chưa có đề xuất nào.', 'No proposals yet.', '暂无提案。')}
+            </div>
+          ) : (
+            visible.map((p) => (
+              <div key={p.id} className="rounded-xl border border-slate-200 p-4 bg-white space-y-2.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                        {proposalKindLabel(p.kind, tr)}
+                      </span>
+                      {statusBadge(p.status)}
+                    </div>
+                    <p className="font-semibold text-slate-900 mt-1 break-words">{p.summary || p.target_id || '—'}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {tr('Người gửi:', 'By:', '提交人：')} {p.proposer_name || p.proposer_email}
+                      {p.created_at ? ` · ${new Date(p.created_at).toLocaleString('vi-VN')}` : ''}
+                    </p>
+                  </div>
                 </div>
-                <p className="mt-2 text-sm font-bold text-slate-900">{p.summary || proposalKindLabel(p.kind, tr)}</p>
-                {isAdmin && (
-                  <p className="mt-0.5 text-[11px] text-slate-500">
-                    {tr('Người gửi', 'From', '提交者')}: <b className="text-slate-700">{p.author_name || '—'}</b>
-                    {p.author_dept ? ` • ${p.author_dept}` : ''}
-                  </p>
+
+                {p.kind === 'campaign_photo' && p.payload?.url && (
+                  <div className="flex items-center gap-3 pt-1">
+                    <img
+                      src={p.payload.url}
+                      alt={p.payload.caption || ''}
+                      className="w-20 h-16 object-cover rounded-lg border border-slate-200"
+                    />
+                    {p.payload.caption && <p className="text-xs text-slate-600">{p.payload.caption}</p>}
+                  </div>
                 )}
-                <PayloadPreview p={p} tr={tr} />
+
+                {p.kind === 'site_content' && (
+                  <SiteContentDiff proposal={p} tr={tr} />
+                )}
+
                 {p.review_note && (
-                  <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                    <b>{p.reviewer_name || tr('Ban điều hành', 'Executive Board', '执行委员会')}:</b> {p.review_note}
+                  <p className="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-200">
+                    <span className="font-semibold">{tr('Phản hồi:', 'Note:', '审核备注：')}</span> {p.review_note}
                   </p>
                 )}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {isAdmin && p.status === 'pending' && (
-                    <>
-                      <button type="button" disabled={busy} onClick={() => approve(p)} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50">
-                        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                        {tr('Duyệt', 'Approve', '批准')}
+
+                {isAdmin && p.status === 'pending' && (
+                  <div className="pt-2 border-t border-slate-100 space-y-2">
+                    <input
+                      type="text"
+                      value={notes[p.id] || ''}
+                      onChange={(e) => setNotes((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                      placeholder={tr('Ghi chú cho người gửi (tùy chọn)…', 'Optional note for proposer…', '给提交人的备注（可选）…')}
+                      className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-slate-400"
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busyId === p.id}
+                        onClick={() => runAction(p, onApprove)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        {tr('Duyệt & áp dụng', 'Approve & apply', '批准并应用')}
                       </button>
-                      <button type="button" disabled={busy} onClick={() => reject(p)} className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50 disabled:opacity-50">
-                        <X className="h-3.5 w-3.5" />
+                      <button
+                        type="button"
+                        disabled={busyId === p.id}
+                        onClick={() => runAction(p, onReject)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 disabled:opacity-50"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
                         {tr('Từ chối', 'Reject', '拒绝')}
                       </button>
-                    </>
-                  )}
-                  {!isAdmin && p.status === 'pending' && (
-                    <button type="button" disabled={busy} onClick={() => withdraw(p)} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 transition hover:border-red-200 hover:text-red-600 disabled:opacity-50">
-                      <Trash2 className="h-3.5 w-3.5" />
-                      {tr('Rút lại', 'Withdraw', '撤回')}
-                    </button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
       </div>
-    </div>,
-    document.body
+    </div>
   );
 }

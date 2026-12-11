@@ -1,10 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Building2,
   ChevronDown,
   ChevronUp,
   FolderKanban,
+  Handshake,
   Heart,
+  HelpCircle,
   Inbox,
+  Landmark,
   LayoutGrid,
   Lock,
   LogIn,
@@ -15,12 +19,13 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Trophy,
   UserRound,
   X,
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
-import { buildLegalLinks, buildNavGroups } from '../lib/navConfig';
+import { buildLegalLinks, buildNavGroups, groupIsActive, isNavItemActive } from '../lib/navConfig';
 import { TIER, tierLabel } from '../lib/permissions';
 import { useEditGuard } from '../lib/editAccess';
 import { useEscapeKey } from '../lib/useEscapeKey';
@@ -28,6 +33,25 @@ import { useTr } from '../lib/tr';
 import BrandWordmark from '../lib/brand';
 import Avatar from './Avatar';
 import PolicyDialog from './PolicyDialog';
+
+function inferPageFromPath(pathname = '') {
+  const p = String(pathname || '/').replace(/\/+$/, '') || '/';
+  if (p === '/') return 'home';
+  if (p.startsWith('/chien-dich') || p.startsWith('/thoi-khoa-bieu')) return 'campaigns';
+  if (p.startsWith('/ban-do-thien-nguyen')) return 'map';
+  if (p.startsWith('/sao-ke')) return 'statement';
+  if (p.startsWith('/tai-khoan-thien-nguyen')) return 'charity';
+  if (p.startsWith('/gioi-thieu')) return 'intro';
+  if (p.startsWith('/ve-ignisia')) return 'about';
+  if (p.startsWith('/mang-xa-hoi')) return 'social';
+  if (p.startsWith('/bang-xep-hang')) return 'leaderboard';
+  if (p.startsWith('/hoi-dap')) return 'faq';
+  if (p.startsWith('/nha-tai-tro')) return 'sponsor';
+  if (p.startsWith('/to-chuc-tin-tuong')) return 'orgs';
+  if (p.startsWith('/noi-bo')) return 'internal';
+  if (p.startsWith('/quan-ly')) return 'manage';
+  return '';
+}
 
 /**
  * Thanh bên. Dùng chung cấu hình với thanh điều hướng trên cùng (src/lib/navConfig.js),
@@ -40,6 +64,7 @@ export default function SidePanel({
   currentUser,
   accessInfo,
   tier: tierProp,
+  activePage: activePageProp = '',
   pendingProposals = 0,
   onNavigatePage,
   onOpenSchedule,
@@ -59,6 +84,8 @@ export default function SidePanel({
   const { mode: editMode, guard } = useEditGuard(tier);
   const isAdmin = tier === TIER.ADMIN;
   const canAccessInternal = Boolean(accessInfo?.isClubMember);
+  const currentPathname = typeof window !== 'undefined' ? window.location.pathname : '';
+  const activePage = activePageProp || inferPageFromPath(currentPathname);
   const [openSection, setOpenSection] = useState('campaigns');
   const [localLegalTab, setLocalLegalTab] = useState(null);
   const legalTab = onOpenLegal ? null : localLegalTab;
@@ -73,6 +100,24 @@ export default function SidePanel({
   const groups = useMemo(() => buildNavGroups(tr, { isMember: canAccessInternal, isAdmin }), [tr, canAccessInternal, isAdmin]);
   const legalLinks = useMemo(() => buildLegalLinks(tr), [tr]);
 
+  const utilityShortcuts = useMemo(
+    () => [
+      { id: 'sc-charity', page: 'charity', icon: Landmark, label: tr('Tài khoản quỹ', 'Fund account', '公益账户') },
+      { id: 'sc-faq', page: 'faq', icon: HelpCircle, label: tr('Hỏi đáp', 'FAQ', '问答') },
+      { id: 'sc-leaderboard', page: 'leaderboard', icon: Trophy, label: tr('Xếp hạng', 'Leaderboard', '排行榜') },
+      { id: 'sc-orgs', page: 'orgs', icon: Building2, label: tr('Tổ chức tin tưởng', 'Trusted orgs', '合作组织') },
+      { id: 'sc-sponsor', page: 'sponsor', icon: Handshake, label: tr('Nhà tài trợ', 'Sponsors', '赞助方') },
+    ],
+    [tr]
+  );
+
+  // Khi mở thanh bên, tự mở đúng nhóm chứa trang hiện tại để người dùng dễ định vị.
+  useEffect(() => {
+    if (!isOpen) return;
+    const matched = groups.find((g) => !g.pill && groupIsActive(g, activePage));
+    if (matched) setOpenSection(matched.key);
+  }, [isOpen, activePage, groups]);
+
   if (!isOpen) return null;
 
   const accordionGroups = groups.filter((g) => !g.pill);
@@ -81,6 +126,7 @@ export default function SidePanel({
 
   const goToPage = (page, subTab = null) => {
     if (onNavigatePage) onNavigatePage(page, subTab);
+    else if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
     onClose();
   };
 
@@ -173,7 +219,12 @@ export default function SidePanel({
               <button
                 type="button"
                 onClick={() => goToPage('home')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:border-brand hover:text-brand"
+                aria-current={activePage === 'home' ? 'page' : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${
+                  activePage === 'home'
+                    ? 'border-brand bg-orange-50 text-brand'
+                    : 'border-slate-200 text-slate-700 hover:border-brand hover:text-brand'
+                }`}
               >
                 <LayoutGrid className="h-4 w-4 text-brand" aria-hidden="true" />
                 {tr('Tổng quan', 'Overview', '总览')}
@@ -236,7 +287,12 @@ export default function SidePanel({
               <button
                 type="button"
                 onClick={() => goToPage(manageItem.page, manageItem.subTab)}
-                className="mt-3 flex w-full items-center justify-between rounded-2xl border border-orange-200 bg-white p-3 text-left transition hover:bg-orange-50"
+                aria-current={activePage === 'manage' ? 'page' : undefined}
+                className={`mt-3 flex w-full items-center justify-between rounded-2xl border p-3 text-left transition ${
+                  activePage === 'manage'
+                    ? 'border-brand bg-orange-50'
+                    : 'border-orange-200 bg-white hover:bg-orange-50'
+                }`}
                 data-testid="side-manage"
               >
                 <span className="flex items-center gap-2.5">
@@ -250,9 +306,39 @@ export default function SidePanel({
               </button>
             )}
 
-            <nav className="mt-5 space-y-1.5 select-none" aria-label={tr('Các mục chính', 'Main sections', '主要栏目')}>
+            {/* Lối tắt nhanh tới các trang tiện ích */}
+            <div className="mt-4">
+              <p className="px-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                {tr('Lối tắt nhanh', 'Quick shortcuts', '快捷入口')}
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {utilityShortcuts.map((sc) => {
+                  const Icon = sc.icon;
+                  const isCurrent = activePage === sc.page;
+                  return (
+                    <button
+                      key={sc.id}
+                      type="button"
+                      onClick={() => goToPage(sc.page)}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                        isCurrent
+                          ? 'border-brand bg-orange-50 text-brand'
+                          : 'border-slate-200 bg-slate-50/80 text-slate-700 hover:border-brand hover:bg-orange-50 hover:text-brand'
+                      }`}
+                    >
+                      <Icon className="h-3 w-3 shrink-0 text-brand" aria-hidden="true" />
+                      <span>{sc.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <nav className="mt-4 space-y-1.5 select-none" aria-label={tr('Các mục chính', 'Main sections', '主要栏目')}>
               {accordionGroups.map((g) => {
                 const open = openSection === g.key;
+                const isGroupCurrent = groupIsActive(g, activePage);
                 const items = g.items.filter((it) => it.where.includes('side'));
                 return (
                   <div key={g.key}>
@@ -261,7 +347,7 @@ export default function SidePanel({
                       onClick={() => setOpenSection((prev) => (prev === g.key ? null : g.key))}
                       aria-expanded={open}
                       className={`flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-[15px] font-semibold transition ${
-                        open ? 'bg-slate-100 text-brand' : 'text-slate-800 hover:bg-slate-50'
+                        open || isGroupCurrent ? 'bg-slate-100 text-brand' : 'text-slate-800 hover:bg-slate-50'
                       }`}
                     >
                       <span>{g.label}</span>
@@ -269,21 +355,37 @@ export default function SidePanel({
                     </button>
                     {open && (
                       <div className="mt-1 space-y-0.5 px-1">
-                        {items.map((it) => {
+                        {items.map((it, idx) => {
                           const Icon = it.icon;
+                          const prevSubGroup = idx > 0 ? items[idx - 1].subGroup : null;
+                          const showSubHeader = Boolean(it.subGroupLabel && it.subGroup !== prevSubGroup);
+                          const activeItem = isNavItemActive(it, activePage, currentPathname);
                           return (
-                            <button
-                              key={it.id}
-                              type="button"
-                              onClick={() => runItem(it)}
-                              className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-orange-50"
-                            >
-                              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                              <span className="min-w-0">
-                                <span className="block text-sm font-semibold text-slate-800">{it.label}</span>
-                                <span className="block text-[11px] leading-snug text-slate-500">{it.desc}</span>
-                              </span>
-                            </button>
+                            <React.Fragment key={it.id}>
+                              {showSubHeader && (
+                                <p className={`${idx > 0 ? 'mt-2 border-t border-slate-100 pt-2' : 'pt-1'} px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400`}>
+                                  {it.subGroupLabel}
+                                </p>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => runItem(it)}
+                                aria-current={activeItem ? 'page' : undefined}
+                                className={`flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition ${
+                                  activeItem
+                                    ? 'bg-orange-50/90 ring-1 ring-orange-200/80'
+                                    : 'hover:bg-orange-50'
+                                }`}
+                              >
+                                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                                <span className="min-w-0">
+                                  <span className={`block text-sm font-semibold ${activeItem ? 'text-brand' : 'text-slate-800'}`}>
+                                    {it.label}
+                                  </span>
+                                  <span className="block text-[11px] leading-snug text-slate-500">{it.desc}</span>
+                                </span>
+                              </button>
+                            </React.Fragment>
                           );
                         })}
                       </div>

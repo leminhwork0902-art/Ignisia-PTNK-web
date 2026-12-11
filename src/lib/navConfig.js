@@ -28,11 +28,14 @@ import {
 } from 'lucide-react';
 
 /**
- * Mỗi mục: { id, label, desc, icon, page, subTab, href }  (chuyển trang)
+ * Mỗi mục: { id, label, desc, icon, page, subTab, href, subGroup?, subGroupLabel? }  (chuyển trang)
  *      hoặc { id, label, desc, icon, action: 'donate' | 'chat' | 'search' }  (mở hộp thoại)
  * where: ['top', 'side', 'footer'] cho biết mục hiện ở đâu.
  */
 export function buildNavGroups(tr, { isMember = false, isAdmin = false } = {}) {
+  const aboutGroupLabel = tr('Về chúng tôi', 'About us', '关于我们');
+  const communityGroupLabel = tr('Cộng đồng & Hỗ trợ', 'Community & support', '社区与支持');
+
   const groups = [
     {
       key: 'campaigns',
@@ -102,7 +105,7 @@ export function buildNavGroups(tr, { isMember = false, isAdmin = false } = {}) {
     {
       key: 'club',
       label: tr('CLB Ignisia.ptnk', 'Ignisia.ptnk club', 'Ignisia.ptnk 社团'),
-      pages: ['social', 'about', 'intro', 'leaderboard', 'faq', 'sponsor', 'orgs'],
+      pages: ['intro', 'about', 'social', 'leaderboard', 'faq'],
       items: [
         {
           id: 'intro',
@@ -112,16 +115,8 @@ export function buildNavGroups(tr, { isMember = false, isAdmin = false } = {}) {
           page: 'intro',
           subTab: null,
           href: '/gioi-thieu',
-          where: ['top', 'side', 'footer'],
-        },
-        {
-          id: 'social',
-          label: tr('Bảng tin MXH', 'Social feed', '社交动态'),
-          desc: tr('Hoạt động Facebook và TikTok của CLB', 'The club’s Facebook and TikTok activity', '社团的 Facebook 和 TikTok 动态'),
-          icon: Share2,
-          page: 'social',
-          subTab: null,
-          href: '/mang-xa-hoi',
+          subGroup: 'about',
+          subGroupLabel: aboutGroupLabel,
           where: ['top', 'side', 'footer'],
         },
         {
@@ -132,6 +127,20 @@ export function buildNavGroups(tr, { isMember = false, isAdmin = false } = {}) {
           page: 'about',
           subTab: null,
           href: '/ve-ignisia',
+          subGroup: 'about',
+          subGroupLabel: aboutGroupLabel,
+          where: ['top', 'side', 'footer'],
+        },
+        {
+          id: 'social',
+          label: tr('Bảng tin MXH', 'Social feed', '社交动态'),
+          desc: tr('Hoạt động Facebook và TikTok của CLB', 'The club’s Facebook and TikTok activity', '社团的 Facebook 和 TikTok 动态'),
+          icon: Share2,
+          page: 'social',
+          subTab: null,
+          href: '/mang-xa-hoi',
+          subGroup: 'community',
+          subGroupLabel: communityGroupLabel,
           where: ['top', 'side', 'footer'],
         },
         {
@@ -142,6 +151,8 @@ export function buildNavGroups(tr, { isMember = false, isAdmin = false } = {}) {
           page: 'leaderboard',
           subTab: null,
           href: '/bang-xep-hang',
+          subGroup: 'community',
+          subGroupLabel: communityGroupLabel,
           where: ['top', 'side', 'footer'],
         },
         {
@@ -152,8 +163,28 @@ export function buildNavGroups(tr, { isMember = false, isAdmin = false } = {}) {
           page: 'faq',
           subTab: null,
           href: '/hoi-dap',
+          subGroup: 'community',
+          subGroupLabel: communityGroupLabel,
           where: ['top', 'side', 'footer'],
         },
+        {
+          id: 'chat',
+          label: tr('Hỏi đáp cùng Bé Lửa AI', 'Ask Bé Lửa AI', '向小火苗 AI 提问'),
+          desc: tr('Trợ lý trả lời về CLB, chiến dịch và sao kê', 'Assistant for the club, campaigns and statements', '解答社团、项目与收支问题的助手'),
+          icon: Sparkles,
+          action: 'chat',
+          subGroup: 'community',
+          subGroupLabel: communityGroupLabel,
+          where: ['top', 'side'],
+        },
+      ],
+    },
+    {
+      key: 'partners',
+      label: tr('Đối tác & Cộng đồng', 'Partners & Community', '合作与社区'),
+      shortLabel: tr('Đối tác', 'Partners', '合作'),
+      pages: ['sponsor', 'orgs'],
+      items: [
         {
           id: 'sponsor',
           label: tr('Dành cho nhà tài trợ', 'For sponsors', '赞助合作'),
@@ -162,25 +193,17 @@ export function buildNavGroups(tr, { isMember = false, isAdmin = false } = {}) {
           page: 'sponsor',
           subTab: null,
           href: '/nha-tai-tro',
-          where: ['side', 'footer'],
+          where: ['top', 'side', 'footer'],
         },
         {
           id: 'orgs',
           label: tr('Tổ chức tin tưởng', 'Organisations that trust us', '信任我们的组织'),
-          desc: tr('Các CLB cùng trường PTNK', 'Fellow clubs at PTNK', '同在 PTNK 的社团'),
+          desc: tr('Các trường ĐHQG-HCM và CLB PTNK', 'VNU-HCM universities and PTNK clubs', '胡志明市国家大学各校与 PTNK 社团'),
           icon: Building2,
           page: 'orgs',
           subTab: null,
           href: '/to-chuc-tin-tuong',
-          where: ['side', 'footer'],
-        },
-        {
-          id: 'chat',
-          label: tr('Hỏi đáp cùng Bé Lửa AI', 'Ask Bé Lửa AI', '向小火苗 AI 提问'),
-          desc: tr('Trợ lý trả lời về CLB, chiến dịch và sao kê', 'Assistant for the club, campaigns and statements', '解答社团、项目与收支问题的助手'),
-          icon: Sparkles,
-          action: 'chat',
-          where: ['top', 'side'],
+          where: ['top', 'side', 'footer'],
         },
       ],
     },
@@ -271,4 +294,16 @@ export const ACTION_ICONS = { chat: MessagesSquare };
 /** Trang nào thuộc nhóm nào, để tô sáng nhóm đang mở trên thanh trên cùng. */
 export function groupIsActive(group, activePage) {
   return group.pages.includes(activePage);
+}
+
+/** Kiểm tra một mục con có khớp trang hiện tại không, dùng để tô sáng ở Header và SidePanel. */
+export function isNavItemActive(item, activePage, pathname = '') {
+  if (!item || item.action || !activePage) return false;
+  if (item.page === 'campaigns' && item.subTab === 'schedule') {
+    return activePage === 'campaigns' && pathname.startsWith('/thoi-khoa-bieu');
+  }
+  if (item.page === 'campaigns' && item.subTab === 'list') {
+    return activePage === 'campaigns' && !pathname.startsWith('/thoi-khoa-bieu');
+  }
+  return item.page === activePage;
 }

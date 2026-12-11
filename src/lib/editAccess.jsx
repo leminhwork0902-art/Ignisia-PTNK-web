@@ -3,7 +3,7 @@ import { TIER, editModeFor, lockedMessage, tierRank } from './permissions';
 import { noticeDialog } from './dialog';
 import { useTr } from './tr';
 
-const EditAccessContext = createContext({ tier: TIER.GUEST });
+const EditAccessContext = createContext({ tier: TIER.GUEST, accessInfo: null });
 
 /** App bọc toàn site bằng thành phần này; mọi nơi còn lại chỉ gọi useEditAccess(). */
 export function EditAccessProvider({ tier, accessInfo, children }) {
@@ -16,10 +16,12 @@ export function EditAccessProvider({ tier, accessInfo, children }) {
  *  show(kind)        true nếu cần hiện nút (mọi chế độ trừ hidden)
  *  guard(kind, fn)   chạy fn(mode) khi được phép; bị khóa thì hiện thông báo; ẩn thì không làm gì
  *  atLeast(tier)     so sánh cấp
+ *  contentEditMode   'direct' (BOD/Dev) | 'propose' (Head/Vice Head) | 'hidden' (khác)
  */
 export function useEditAccess() {
-  const { tier } = useContext(EditAccessContext);
-  return useEditGuard(tier);
+  const { tier, accessInfo } = useContext(EditAccessContext);
+  const guardApi = useEditGuard(tier);
+  return { ...guardApi, accessInfo };
 }
 
 /** Dùng trực tiếp trong App (nơi chưa có Provider bên trên). */
@@ -44,5 +46,9 @@ export function useEditGuard(tier) {
     [tier, tr]
   );
   const atLeast = useCallback((t) => tierRank(tier) >= tierRank(t), [tier]);
-  return { tier, mode, show, guard, atLeast };
+  const isAdmin = tier === TIER.ADMIN;
+  const isLead = tier === TIER.LEAD;
+  const contentEditMode = isAdmin ? 'direct' : isLead ? 'propose' : 'hidden';
+
+  return { tier, mode, show, guard, atLeast, isAdmin, isLead, contentEditMode };
 }

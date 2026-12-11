@@ -5,8 +5,11 @@ import {
   BellOff,
   BellRing,
   ChevronDown,
+  FileSpreadsheet,
   FolderKanban,
   Heart,
+  HeartHandshake,
+  Home,
   LogIn,
   LogOut,
   Menu,
@@ -18,7 +21,7 @@ import {
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { useLanguage } from '../lib/i18n';
 import { useTr, timeAgo } from '../lib/tr';
-import { buildNavGroups, groupIsActive } from '../lib/navConfig';
+import { buildNavGroups, groupIsActive, isNavItemActive } from '../lib/navConfig';
 import { TIER } from '../lib/permissions';
 import { proposalKindLabel } from '../lib/proposals';
 import { getTodayVn } from '../lib/time';
@@ -171,6 +174,7 @@ export default function Navbar({
   // Ban điều hành + Dev (email trong danh sách quản trị) thấy mọi đầu việc; Trưởng/Phó ban và thành viên thấy việc của ban mình hoặc giao cho mình.
   const isBOD = tier === TIER.ADMIN;
   const canReviewProposals = tier === TIER.ADMIN;
+  const currentPathname = typeof window !== 'undefined' ? window.location.pathname : '';
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -336,7 +340,11 @@ export default function Navbar({
     e.preventDefault();
     setOpenMenuKey(null);
     setNotifOpen(false);
-    if (onNavigatePage) onNavigatePage(page, subTab);
+    if (onNavigatePage) {
+      onNavigatePage(page, subTab);
+    } else if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   // Cùng một cấu hình với thanh bên (src/lib/navConfig.js). Pháp lý chỉ nằm ở thanh bên và chân trang.
@@ -361,347 +369,437 @@ export default function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-3 max-[359px]:gap-1.5 max-[359px]:px-2 sm:px-6 lg:gap-2 lg:px-4 xl:px-8 2xl:max-w-[1480px] 2xl:gap-3">
-        {/* Left: Hamburger + Brand */}
-        <div className="flex shrink-0 items-center gap-2 max-[359px]:gap-1.5 sm:gap-3">
-          <button
-            type="button"
-            onClick={onOpenSidePanel}
-            className="shrink-0 rounded-xl border border-slate-200 p-2 text-slate-700 transition hover:border-brand hover:bg-orange-50 hover:text-brand"
-            aria-label={tr('Mở menu điều hướng', 'Open navigation menu', '打开导航菜单')}
-          >
-            <Menu className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <a
-            href="/"
-            onClick={(e) => handleDirectNav(e, 'home')}
-            className="flex shrink-0 items-center gap-2.5 whitespace-nowrap"
-          >
-            <img
-              src={optimizeCloudinaryUrl(clubConfig.logo, 'f_auto,q_auto,w_120')}
-              alt={`Logo ${clubConfig.name}`}
-              width="36"
-              height="36"
-              className="hidden h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-brand/30 md:max-[1023px]:block min-[1180px]:block xl:h-9 xl:w-9"
-            />
-            <div>
-              <div className="flex items-center gap-1.5">
-                <BrandWordmark size="nav" />
-                <ShieldCheck className="hidden h-4 w-4 shrink-0 text-emerald-500 xl:block" aria-hidden="true" />
+    <>
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-3 max-[359px]:gap-1.5 max-[359px]:px-2 sm:px-6 lg:gap-2 lg:px-4 xl:px-8 2xl:max-w-[1480px] 2xl:gap-3">
+          {/* Left: Hamburger + Brand */}
+          <div className="flex shrink-0 items-center gap-2 max-[359px]:gap-1.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={onOpenSidePanel}
+              className="shrink-0 rounded-xl border border-slate-200 p-2 text-slate-700 transition hover:border-brand hover:bg-orange-50 hover:text-brand"
+              aria-label={tr('Mở menu điều hướng', 'Open navigation menu', '打开导航菜单')}
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <a
+              href="/"
+              onClick={(e) => handleDirectNav(e, 'home')}
+              className="flex shrink-0 items-center gap-2.5 whitespace-nowrap"
+            >
+              <img
+                src={optimizeCloudinaryUrl(clubConfig.logo, 'f_auto,q_auto,w_120')}
+                alt={`Logo ${clubConfig.name}`}
+                width="36"
+                height="36"
+                className="hidden h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-brand/30 md:max-[1023px]:block min-[1180px]:block xl:h-9 xl:w-9"
+              />
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <BrandWordmark size="nav" />
+                  <ShieldCheck className="hidden h-4 w-4 shrink-0 text-emerald-500 xl:block" aria-hidden="true" />
+                </div>
+                <p className="hidden text-[11px] font-medium text-slate-500 sm:block min-[1024px]:max-[1279px]:text-[10px]" data-testid="nav-tagline">
+                  {t('nav.tagline')}
+                </p>
               </div>
-              <p className="hidden text-[11px] font-medium text-slate-500 sm:block min-[1024px]:max-[1279px]:text-[10px]" data-testid="nav-tagline">
-                {t('nav.tagline')}
-              </p>
-            </div>
-          </a>
-        </div>
+            </a>
+          </div>
 
-        {/* Center Nav */}
-        <nav
-          ref={navContainerRef}
-          aria-label={tr('Điều hướng chính', 'Main navigation', '主导航')}
-          className="hidden shrink-0 items-center whitespace-nowrap lg:flex xl:gap-1 2xl:gap-3"
-        >
+          {/* Center Nav */}
+          <nav
+            ref={navContainerRef}
+            aria-label={tr('Điều hướng chính', 'Main navigation', '主导航')}
+            className="hidden shrink-0 items-center whitespace-nowrap lg:flex xl:gap-1 2xl:gap-3"
+          >
+            <a
+              href="/"
+              onClick={(e) => handleDirectNav(e, 'home')}
+              aria-current={activePage === 'home' ? 'page' : undefined}
+              className={`shrink-0 px-1 py-1.5 text-[13px] transition min-[1180px]:max-[1279px]:px-1.5 xl:px-2.5 xl:text-sm ${
+                activePage === 'home'
+                  ? 'font-extrabold text-brand'
+                  : 'font-semibold text-slate-600 hover:text-brand'
+              }`}
+            >
+              {t('nav.home')}
+            </a>
+            {dropdownGroups.map((group) => {
+              const isOpen = openMenuKey === group.key;
+              return (
+                <div
+                  key={group.key}
+                  className="relative shrink-0"
+                  onMouseEnter={() => setOpenMenuKey(group.key)}
+                  onMouseLeave={() => setOpenMenuKey(null)}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenMenuKey((prev) => (prev === group.key ? null : group.key))}
+                    aria-expanded={isOpen}
+                    className={
+                      group.isPill
+                        ? `inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-extrabold transition xl:gap-1.5 xl:px-3 ${
+                            group.isActive || isOpen
+                              ? 'bg-brand text-white shadow-xs'
+                              : 'border border-orange-200 bg-orange-50 text-brand hover:bg-orange-100'
+                          }`
+                        : `inline-flex items-center gap-0.5 rounded-full px-1 py-1.5 text-[13px] transition min-[1180px]:max-[1279px]:px-1.5 xl:gap-1 xl:px-2.5 xl:text-sm ${
+                            group.isActive || isOpen
+                              ? 'bg-orange-50/80 font-extrabold text-brand'
+                              : 'font-semibold text-slate-600 hover:text-brand'
+                          }`
+                    }
+                  >
+                    {group.isPill && <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {group.shortLabel ? (
+                      <>
+                        <span className="xl:hidden">{group.shortLabel}</span>
+                        <span className="hidden xl:inline">{group.label}</span>
+                      </>
+                    ) : (
+                      <span>{group.label}</span>
+                    )}
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="absolute left-1/2 top-full z-50 w-72 -translate-x-1/2 pt-7">
+                      <div className="animate-mascot-pull pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2">
+                        <CuteWhiteFlameMascot />
+                      </div>
+                      <div className="animate-dropdown-reveal relative overflow-hidden rounded-2xl border-2 border-orange-200/90 bg-white p-2 shadow-xl shadow-orange-100/80">
+                        <div className="mb-1 flex items-center justify-center gap-1 rounded-xl bg-orange-50/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-brand">
+                          <Sparkles className="h-3 w-3" />
+                          <span>{group.label}</span>
+                        </div>
+                        <div className="space-y-1">
+                          {group.items.map((item, idx) => {
+                            const Icon = item.icon;
+                            const prevSubGroup = idx > 0 ? group.items[idx - 1].subGroup : null;
+                            const showSubHeader = Boolean(item.subGroupLabel && item.subGroup !== prevSubGroup);
+                            const activeItem = isNavItemActive(item, activePage, currentPathname);
+                            return (
+                              <React.Fragment key={item.id}>
+                                {showSubHeader && (
+                                  <p className={`${idx > 0 ? 'mt-2 border-t border-slate-100 pt-2' : 'pt-1'} px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400`}>
+                                    {item.subGroupLabel}
+                                  </p>
+                                )}
+                                <a
+                                  href={item.href || '#'}
+                                  onClick={(e) => handleItem(e, item)}
+                                  aria-current={activeItem ? 'page' : undefined}
+                                  className={`group flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition ${
+                                    activeItem
+                                      ? 'bg-orange-50/90 ring-1 ring-orange-200/80'
+                                      : 'hover:bg-orange-50'
+                                  }`}
+                                >
+                                  <div
+                                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${
+                                      activeItem
+                                        ? 'bg-brand text-white'
+                                        : 'bg-orange-100/80 text-brand group-hover:bg-brand group-hover:text-white'
+                                    }`}
+                                  >
+                                    <Icon className="h-4 w-4" aria-hidden="true" />
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <p
+                                      className={`text-xs font-extrabold ${
+                                        activeItem ? 'text-brand' : 'text-slate-900 group-hover:text-brand'
+                                      }`}
+                                    >
+                                      {item.label}
+                                    </p>
+                                    <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+                                      {item.desc}
+                                    </p>
+                                  </div>
+                                </a>
+                              </React.Fragment>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+
+          {/* Right Actions */}
+          <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap max-[359px]:gap-1 sm:gap-2">
+            {/* Nút chuyển ngôn ngữ 1 chạm: VI -> EN -> 简中 */}
+            <LanguageSwitcher />
+
+            {onOpenSearch && (
+              <button
+                type="button"
+                onClick={onOpenSearch}
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white p-2 text-slate-600 transition hover:border-brand hover:bg-orange-50 hover:text-brand max-[399px]:p-1.5 min-[1700px]:px-3.5"
+                data-testid="nav-search"
+                title={tr('Tìm kiếm (Ctrl K)', 'Search (Ctrl K)', '搜索 (Ctrl K)')}
+                aria-label={tr('Tìm kiếm trên website', 'Search the website', '搜索网站')}
+              >
+                <Search className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden text-xs font-semibold text-slate-500 min-[1700px]:inline">{tr('Tìm kiếm', 'Search', '搜索')}</span>
+                <kbd className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 text-[10px] font-bold text-slate-500 min-[1700px]:inline">Ctrl K</kbd>
+              </button>
+            )}
+
+            <div ref={notifContainerRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((v) => !v);
+                  if (!notifOpen && onRefreshNotifications) onRefreshNotifications();
+                }}
+                className={`relative rounded-full border p-2 transition max-[399px]:p-1.5 ${
+                  notifOpen
+                    ? 'border-brand bg-orange-50 text-brand'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-brand hover:bg-orange-50 hover:text-brand'
+                }`}
+                title={t('nav.notifTitle')}
+                aria-label={t('nav.notifTitle')}
+              >
+                <Bell className="h-4 w-4" aria-hidden="true" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-extrabold text-white shadow-2xs">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+              {notifOpen && (
+                <div className="animate-dropdown-reveal absolute right-0 top-full z-50 mt-2.5 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:w-96">
+                  <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3">
+                    <div>
+                      <p className="text-xs font-extrabold text-slate-900">{t('nav.notifTitle')}</p>
+                      <p className="text-[10px] text-slate-500">
+                        {!canAccessInternal
+                          ? 'IGNISIA PTNK'
+                          : isBOD
+                            ? `${tr('Ban điều hành / Dev', 'Executive / Dev', '执行委员会 / 开发组')} • ${accessInfo?.department || 'IGNISIA PTNK'}`
+                            : `${accessInfo?.department || 'IGNISIA PTNK'}`}
+                      </p>
+                    </div>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[10px] font-bold text-brand hover:bg-orange-100"
+                      >
+                        <CheckCheck className="h-3 w-3" />
+                        <span>{t('nav.notifReadAll')}</span>
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                    {notifications.length === 0 ? (
+                      <div className="px-4 py-8 text-center text-xs text-slate-500">
+                        {t('nav.notifEmpty')}
+                      </div>
+                    ) : (
+                      notifications.map((item) => {
+                        const isUnread = !readIds.includes(item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={(e) => {
+                              markAsRead(item.id);
+                              if (item.proposals) {
+                                e.preventDefault();
+                                setNotifOpen(false);
+                                if (onOpenProposals) onOpenProposals();
+                                return;
+                              }
+                              if (item.path) {
+                                e.preventDefault();
+                                setNotifOpen(false);
+                                goToPath(item.path);
+                                return;
+                              }
+                              handleDirectNav(e, item.page, item.subTab);
+                            }}
+                            className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-orange-50/50 ${
+                              isUnread ? 'bg-orange-50/25' : 'bg-white'
+                            }`}
+                          >
+                            <span
+                              className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                                isUnread ? 'bg-brand' : 'bg-slate-200'
+                              }`}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <span
+                                className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold ${item.badgeClass}`}
+                              >
+                                {item.badge}
+                              </span>
+                              <p className="mt-1 line-clamp-1 text-xs font-bold text-slate-900">
+                                {item.title}
+                              </p>
+                              <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500">
+                                {item.subtitle}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                  {push.state !== 'unconfigured' && (
+                    <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-2.5" data-testid="push-row">
+                      {push.state === 'unsupported' ? (
+                        <p className="text-[11px] leading-relaxed text-slate-500">
+                          {tr(
+                            'Trình duyệt này chưa hỗ trợ thông báo đẩy. Trên iPhone: thêm web vào Màn hình chính rồi mở lại từ đó.',
+                            'This browser does not support push notifications. On iPhone: add the site to your Home Screen and open it from there.',
+                            '此浏览器暂不支持推送通知。iPhone 请先把网站添加到主屏幕，再从主屏幕打开。'
+                          )}
+                        </p>
+                      ) : push.state === 'denied' ? (
+                        <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-500">
+                          <BellOff className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          {tr(
+                            'Trình duyệt đang chặn thông báo của trang này. Bạn bật lại trong cài đặt trang web nhé.',
+                            'Notifications are blocked for this site. Re-enable them in the site settings.',
+                            '此网站的通知已被浏览器阻止，请在网站设置中重新开启。'
+                          )}
+                        </p>
+                      ) : (
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="text-[11px] leading-snug text-slate-600">
+                            {push.state === 'on'
+                              ? tr('Đang nhận thông báo đẩy trên thiết bị này.', 'Push notifications are on for this device.', '此设备已开启推送通知。')
+                              : tr('Nhận thông báo kể cả khi không mở web.', 'Get notified even when the site is closed.', '即使没有打开网站也能收到通知。')}
+                          </p>
+                          <button
+                            type="button"
+                            disabled={push.busy}
+                            onClick={() => (push.state === 'on' ? push.disable() : push.enable())}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] font-extrabold text-brand shadow-xs ring-1 ring-orange-200 transition hover:bg-orange-50 disabled:opacity-60"
+                          >
+                            {push.state === 'on' ? <BellOff className="h-3 w-3" aria-hidden="true" /> : <BellRing className="h-3 w-3" aria-hidden="true" />}
+                            {push.state === 'on' ? tr('Tắt', 'Turn off', '关闭') : tr('Bật thông báo đẩy', 'Turn on push', '开启推送')}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {currentUser ? (
+              <div className="hidden items-center gap-2 sm:flex">
+                <UserMenu currentUser={currentUser} onNavigatePage={onNavigatePage} onLogout={onLogout} />
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="hidden shrink-0 rounded-full border border-slate-200 p-2 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 xl:inline-flex"
+                  title={t('nav.logout')}
+                  aria-label={t('nav.logout')}
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <div className="hidden items-center gap-2 lg:flex">
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('register', false)}
+                  className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-brand hover:text-brand 2xl:inline-flex"
+                >
+                  <UserPlus className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                  {t('nav.register')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('login', false)}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800 transition hover:border-brand hover:text-brand xl:px-3.5"
+                >
+                  <LogIn className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
+                  {t('nav.login')}
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onOpenDonate(null)}
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-brand px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover active:scale-95 max-[359px]:px-2.5 md:px-3.5 xl:px-5"
+              aria-label={t('nav.donate')}
+            >
+              <Heart className="h-4 w-4 fill-white" aria-hidden="true" />
+              <span className="hidden md:inline">{t('nav.donate')}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Thanh điều hướng nhanh 4 nút trên giao diện di động (360px - 767px) */}
+      <nav
+        aria-label={tr('Điều hướng nhanh trên di động', 'Mobile quick navigation', '移动端快捷导航')}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur-md md:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-4 px-1 py-1.5">
           <a
             href="/"
             onClick={(e) => handleDirectNav(e, 'home')}
-            className={`shrink-0 px-1 py-1.5 text-[13px] transition min-[1180px]:max-[1279px]:px-1.5 xl:px-2.5 xl:text-sm ${
+            aria-current={activePage === 'home' ? 'page' : undefined}
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] transition ${
               activePage === 'home'
                 ? 'font-extrabold text-brand'
                 : 'font-semibold text-slate-600 hover:text-brand'
             }`}
           >
-            {t('nav.home')}
+            <Home className="h-4 w-4" aria-hidden="true" />
+            <span>{tr('Trang chủ', 'Home', '首页')}</span>
           </a>
-          {dropdownGroups.map((group) => {
-            const isOpen = openMenuKey === group.key;
-            return (
-              <div
-                key={group.key}
-                className="relative shrink-0"
-                onMouseEnter={() => setOpenMenuKey(group.key)}
-                onMouseLeave={() => setOpenMenuKey(null)}
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenMenuKey((prev) => (prev === group.key ? null : group.key))}
-                  aria-expanded={isOpen}
-                  className={
-                    group.isPill
-                      ? `inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-extrabold transition xl:gap-1.5 xl:px-3 ${
-                          group.isActive || isOpen
-                            ? 'bg-brand text-white shadow-xs'
-                            : 'border border-orange-200 bg-orange-50 text-brand hover:bg-orange-100'
-                        }`
-                      : `inline-flex items-center gap-0.5 rounded-full px-1 py-1.5 text-[13px] transition min-[1180px]:max-[1279px]:px-1.5 xl:gap-1 xl:px-2.5 xl:text-sm ${
-                          group.isActive || isOpen
-                            ? 'bg-orange-50/80 font-extrabold text-brand'
-                            : 'font-semibold text-slate-600 hover:text-brand'
-                        }`
-                  }
-                >
-                  {group.isPill && <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />}
-                  <span>{group.label}</span>
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
-                {isOpen && (
-                  <div className="absolute left-1/2 top-full z-50 w-72 -translate-x-1/2 pt-7">
-                    <div className="animate-mascot-pull pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2">
-                      <CuteWhiteFlameMascot />
-                    </div>
-                    <div className="animate-dropdown-reveal relative overflow-hidden rounded-2xl border-2 border-orange-200/90 bg-white p-2 shadow-xl shadow-orange-100/80">
-                      <div className="mb-1 flex items-center justify-center gap-1 rounded-xl bg-orange-50/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-brand">
-                        <Sparkles className="h-3 w-3" />
-                        <span>{group.label}</span>
-                      </div>
-                      <div className="space-y-1">
-                        {group.items.map((item) => {
-                          const Icon = item.icon;
-                          return (
-                            <a
-                              key={item.id}
-                              href={item.href || '#'}
-                              onClick={(e) => handleItem(e, item)}
-                              className="group flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-orange-50"
-                            >
-                              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-orange-100/80 text-brand transition group-hover:bg-brand group-hover:text-white">
-                                <Icon className="h-4 w-4" aria-hidden="true" />
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="text-xs font-extrabold text-slate-900 group-hover:text-brand">
-                                  {item.label}
-                                </p>
-                                <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
-                                  {item.desc}
-                                </p>
-                              </div>
-                            </a>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </nav>
-
-        {/* Right Actions */}
-        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap max-[359px]:gap-1 sm:gap-2">
-          {/* Nút chuyển ngôn ngữ 1 chạm: VI -> EN -> 简中 */}
-          <LanguageSwitcher />
-
-          {onOpenSearch && (
-            <button
-              type="button"
-              onClick={onOpenSearch}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white p-2 text-slate-600 transition hover:border-brand hover:bg-orange-50 hover:text-brand max-[399px]:p-1.5 min-[1700px]:px-3.5"
-              data-testid="nav-search"
-              title={tr('Tìm kiếm (Ctrl K)', 'Search (Ctrl K)', '搜索 (Ctrl K)')}
-              aria-label={tr('Tìm kiếm trên website', 'Search the website', '搜索网站')}
-            >
-              <Search className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden text-xs font-semibold text-slate-500 min-[1700px]:inline">{tr('Tìm kiếm', 'Search', '搜索')}</span>
-              <kbd className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 text-[10px] font-bold text-slate-500 min-[1700px]:inline">Ctrl K</kbd>
-            </button>
-          )}
-
-          <div ref={notifContainerRef} className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setNotifOpen((v) => !v);
-                if (!notifOpen && onRefreshNotifications) onRefreshNotifications();
-              }}
-              className={`relative rounded-full border p-2 transition max-[399px]:p-1.5 ${
-                notifOpen
-                  ? 'border-brand bg-orange-50 text-brand'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-brand hover:bg-orange-50 hover:text-brand'
-              }`}
-              title={t('nav.notifTitle')}
-              aria-label={t('nav.notifTitle')}
-            >
-              <Bell className="h-4 w-4" aria-hidden="true" />
-              {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-extrabold text-white shadow-2xs">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </button>
-            {notifOpen && (
-              <div className="animate-dropdown-reveal absolute right-0 top-full z-50 mt-2.5 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:w-96">
-                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3">
-                  <div>
-                    <p className="text-xs font-extrabold text-slate-900">{t('nav.notifTitle')}</p>
-                    <p className="text-[10px] text-slate-500">
-                      {!canAccessInternal
-                        ? 'IGNISIA PTNK'
-                        : isBOD
-                          ? `${tr('Ban điều hành / Dev', 'Executive / Dev', '执行委员会 / 开发组')} • ${accessInfo?.department || 'IGNISIA PTNK'}`
-                          : `${accessInfo?.department || 'IGNISIA PTNK'}`}
-                    </p>
-                  </div>
-                  {unreadCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleMarkAllRead}
-                      className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[10px] font-bold text-brand hover:bg-orange-100"
-                    >
-                      <CheckCheck className="h-3 w-3" />
-                      <span>{t('nav.notifReadAll')}</span>
-                    </button>
-                  )}
-                </div>
-                <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
-                  {notifications.length === 0 ? (
-                    <div className="px-4 py-8 text-center text-xs text-slate-500">
-                      {t('nav.notifEmpty')}
-                    </div>
-                  ) : (
-                    notifications.map((item) => {
-                      const isUnread = !readIds.includes(item.id);
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={(e) => {
-                            markAsRead(item.id);
-                            if (item.proposals) {
-                              e.preventDefault();
-                              setNotifOpen(false);
-                              if (onOpenProposals) onOpenProposals();
-                              return;
-                            }
-                            if (item.path) {
-                              e.preventDefault();
-                              setNotifOpen(false);
-                              goToPath(item.path);
-                              return;
-                            }
-                            handleDirectNav(e, item.page, item.subTab);
-                          }}
-                          className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-orange-50/50 ${
-                            isUnread ? 'bg-orange-50/25' : 'bg-white'
-                          }`}
-                        >
-                          <span
-                            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                              isUnread ? 'bg-brand' : 'bg-slate-200'
-                            }`}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <span
-                              className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold ${item.badgeClass}`}
-                            >
-                              {item.badge}
-                            </span>
-                            <p className="mt-1 line-clamp-1 text-xs font-bold text-slate-900">
-                              {item.title}
-                            </p>
-                            <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500">
-                              {item.subtitle}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-                {push.state !== 'unconfigured' && (
-                  <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-2.5" data-testid="push-row">
-                    {push.state === 'unsupported' ? (
-                      <p className="text-[11px] leading-relaxed text-slate-500">
-                        {tr(
-                          'Trình duyệt này chưa hỗ trợ thông báo đẩy. Trên iPhone: thêm web vào Màn hình chính rồi mở lại từ đó.',
-                          'This browser does not support push notifications. On iPhone: add the site to your Home Screen and open it from there.',
-                          '此浏览器暂不支持推送通知。iPhone 请先把网站添加到主屏幕，再从主屏幕打开。'
-                        )}
-                      </p>
-                    ) : push.state === 'denied' ? (
-                      <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-500">
-                        <BellOff className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        {tr(
-                          'Trình duyệt đang chặn thông báo của trang này. Bạn bật lại trong cài đặt trang web nhé.',
-                          'Notifications are blocked for this site. Re-enable them in the site settings.',
-                          '此网站的通知已被浏览器阻止，请在网站设置中重新开启。'
-                        )}
-                      </p>
-                    ) : (
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="text-[11px] leading-snug text-slate-600">
-                          {push.state === 'on'
-                            ? tr('Đang nhận thông báo đẩy trên thiết bị này.', 'Push notifications are on for this device.', '此设备已开启推送通知。')
-                            : tr('Nhận thông báo kể cả khi không mở web.', 'Get notified even when the site is closed.', '即使没有打开网站也能收到通知。')}
-                        </p>
-                        <button
-                          type="button"
-                          disabled={push.busy}
-                          onClick={() => (push.state === 'on' ? push.disable() : push.enable())}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] font-extrabold text-brand shadow-xs ring-1 ring-orange-200 transition hover:bg-orange-50 disabled:opacity-60"
-                        >
-                          {push.state === 'on' ? <BellOff className="h-3 w-3" aria-hidden="true" /> : <BellRing className="h-3 w-3" aria-hidden="true" />}
-                          {push.state === 'on' ? tr('Tắt', 'Turn off', '关闭') : tr('Bật thông báo đẩy', 'Turn on push', '开启推送')}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {currentUser ? (
-            <div className="hidden items-center gap-2 sm:flex">
-              <UserMenu currentUser={currentUser} onNavigatePage={onNavigatePage} onLogout={onLogout} />
-              <button
-                type="button"
-                onClick={onLogout}
-                className="hidden shrink-0 rounded-full border border-slate-200 p-2 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 xl:inline-flex"
-                title={t('nav.logout')}
-                aria-label={t('nav.logout')}
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          ) : (
-            <div className="hidden items-center gap-2 lg:flex">
-              <button
-                type="button"
-                onClick={() => onOpenAuth('register', false)}
-                className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-brand hover:text-brand 2xl:inline-flex"
-              >
-                <UserPlus className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-                {t('nav.register')}
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenAuth('login', false)}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800 transition hover:border-brand hover:text-brand xl:px-3.5"
-              >
-                <LogIn className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
-                {t('nav.login')}
-              </button>
-            </div>
-          )}
-
+          <a
+            href="/chien-dich"
+            onClick={(e) => handleDirectNav(e, 'campaigns', 'list')}
+            aria-current={activePage === 'campaigns' ? 'page' : undefined}
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] transition ${
+              activePage === 'campaigns'
+                ? 'font-extrabold text-brand'
+                : 'font-semibold text-slate-600 hover:text-brand'
+            }`}
+          >
+            <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+            <span>{tr('Chiến dịch', 'Campaigns', '项目')}</span>
+          </a>
+          <a
+            href="/sao-ke"
+            onClick={(e) => handleDirectNav(e, 'statement')}
+            aria-current={activePage === 'statement' ? 'page' : undefined}
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] transition ${
+              activePage === 'statement'
+                ? 'font-extrabold text-brand'
+                : 'font-semibold text-slate-600 hover:text-brand'
+            }`}
+          >
+            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+            <span>{tr('Sao kê', 'Statement', '明细')}</span>
+          </a>
           <button
             type="button"
-            onClick={() => onOpenDonate(null)}
-            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-brand px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover active:scale-95 max-[359px]:px-2.5 md:px-3.5 xl:px-5"
-            aria-label={t('nav.donate')}
+            onClick={onOpenSidePanel}
+            className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-semibold text-slate-600 transition hover:text-brand"
           >
-            <Heart className="h-4 w-4 fill-white" aria-hidden="true" />
-            <span className="hidden md:inline">{t('nav.donate')}</span>
+            <Menu className="h-4 w-4" aria-hidden="true" />
+            <span>{tr('Danh mục', 'Menu', '菜单')}</span>
           </button>
         </div>
-      </div>
-    </header>
+      </nav>
+    </>
   );
 }

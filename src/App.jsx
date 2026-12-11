@@ -18,7 +18,8 @@ import { formatVnTime, getCampaignDaysLeft, useVnToday } from './lib/time';
 import DialogHost from './components/DialogHost';
 import ContentEditorHost from './components/content/ContentEditorHost';
 import { SiteBanner, MaintenanceScreen, useMaintenanceOn } from './components/SiteBanner';
-import { startContent } from './lib/contentApp';
+import { getContentAdmin, startContent } from './lib/contentApp';
+import { getSection } from './data/contentRegistry';
 import NotFoundPage from './components/NotFoundPage';
 import { confirmDialog, noticeDialog } from './lib/dialog';
 import { parseUnsubToken, unsubscribeNewsletter } from './lib/newsletter';
@@ -29,7 +30,7 @@ import { startBrandHighlight } from './lib/brandHighlight';
 import { useTr } from './lib/tr';
 import { buildLegalLinks, buildNavGroups } from './lib/navConfig';
 import { SITE_ORIGIN, toCampaignSlug } from './lib/site';
-import { fetchProposals, proposalErrorMessage, reviewProposal, submitProposal, summarizeCampaignChange } from './lib/proposals';
+import { PROPOSALS_CHANGED_EVENT, fetchProposals, proposalErrorMessage, reviewProposal, submitProposal, summarizeCampaignChange } from './lib/proposals';
 import * as internalApi from './lib/internalApi';
 import { useMyProfile } from './lib/profileApi';
 import { fetchLinkedMembers, fetchMemberEmails } from './lib/clubApi';
@@ -1667,11 +1668,16 @@ export default function App() {
   const applySaveCampaign = async (savedItem) => {
     const details = {
       itemType: savedItem.itemType || 'project',
+      gen: savedItem.gen || '',
+      genLabel: savedItem.genLabel || '',
       endDate: savedItem.endDate || '',
       eventDate: savedItem.eventDate || '',
       eventTime: savedItem.eventTime || '',
       eventAddress: savedItem.eventAddress || '',
+      placeSlug: savedItem.placeSlug || '',
+      journeySlug: savedItem.journeySlug || '',
       registrationUrl: savedItem.registrationUrl || '',
+      bookletUrl: savedItem.bookletUrl || '',
       recipientOrg: savedItem.recipientOrg || '',
       recipientAddress: savedItem.recipientAddress || '',
       imageDescription: savedItem.imageDescription || '',
@@ -1965,6 +1971,12 @@ export default function App() {
     refreshProposalFeed();
   }, [refreshProposalFeed, mfaTick]);
 
+  useEffect(() => {
+    const onChanged = () => refreshProposalFeed();
+    window.addEventListener(PROPOSALS_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(PROPOSALS_CHANGED_EVENT, onChanged);
+  }, [refreshProposalFeed]);
+
   const applyProposal = async (p) => {
     const pl = p.payload || {};
     switch (p.kind) {
@@ -1989,6 +2001,18 @@ export default function App() {
       }
       case 'member_delete':
         return applyDeleteMember(pl.id || p.target_id);
+      case 'site_content': {
+        const key = String(pl.key || p.target_id || '').trim();
+        if (!key || pl.value === undefined) throw new Error('invalid_site_content');
+        const sec = getSection(key);
+        const res = await getContentAdmin(tr).publish(key, pl.value, sec?.base);
+        if (!res?.ok) {
+          const err = new Error(res?.reason || 'publish_failed');
+          if (res?.message) err.userMessage = res.message;
+          throw err;
+        }
+        return;
+      }
       default:
         throw new Error('unknown_proposal');
     }
