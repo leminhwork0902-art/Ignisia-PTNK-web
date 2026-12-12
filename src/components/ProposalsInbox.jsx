@@ -1,16 +1,30 @@
 // Hộp thư đề xuất thay đổi:
-//  - Ban điều hành / Dev thấy tất cả đề xuất chờ duyệt và duyệt / từ chối ngay tại đây.
-//  - Trưởng/Phó ban và Thành viên CLB thấy danh sách đề xuất mình đã gửi cùng kết quả duyệt.
+//  - Ban điều hành / Dev thấy tất cả đề xuất chờ duyệt, tab "Đề xuất của tôi" và duyệt / từ chối ngay tại đây.
+//  - Trưởng/Phó ban và Thành viên CLB thấy danh sách "Đề xuất của tôi" kèm trạng thái, lý do duyệt và nút rút bản đang chờ.
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Clock, RefreshCw, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Clock, RefreshCw, Trash2, X, XCircle } from 'lucide-react';
 import { TIER } from '../lib/permissions';
-import { buildContentDiffRows, proposalKindLabel } from '../lib/proposals';
+import {
+  buildContentDiffRows,
+  deleteProposal,
+  extractSiteContentPayload,
+  proposalErrorMessage,
+  proposalKindLabel,
+} from '../lib/proposals';
 import { contentStore } from '../lib/contentApp';
 import { getSection } from '../data/contentRegistry';
 import { safeContentUrl } from '../lib/contentCore';
+import { confirmDialog, noticeDialog } from '../lib/dialog';
+import { useEscapeKey } from '../lib/useEscapeKey';
 import { useTr } from '../lib/tr';
 
 const LONG_TEXT_LIMIT = 220;
+
+function pickTripleLabel(val, tr) {
+  if (!val) return '';
+  if (typeof val === 'string') return val;
+  return tr(val.vi || '', val.en || val.vi || '', val.zh || val.vi || '');
+}
 
 function DiffCell({ value, emptyLabel, isImage, tone, tr }) {
   const [expanded, setExpanded] = useState(false);
@@ -49,8 +63,8 @@ function DiffCell({ value, emptyLabel, isImage, tone, tr }) {
 }
 
 function SiteContentDiff({ proposal, tr }) {
-  const pl = proposal.payload || {};
-  const key = String(pl.key || proposal.target_id || '').trim();
+  const parsed = extractSiteContentPayload(proposal);
+  const { key, before, value, hasSnapshot, sectionTitle: payloadTitle, label: payloadLabel } = parsed;
   const isPending = proposal.status === 'pending';
   const [open, setOpen] = useState(isPending);
 
@@ -58,32 +72,33 @@ function SiteContentDiff({ proposal, tr }) {
     const sec = key ? getSection(key) : null;
     const stored = key ? contentStore.get(key, undefined) : undefined;
     const liveValue = stored !== undefined ? stored : sec?.base;
-    const hasSnapshot = pl.before !== undefined;
 
-    // Đề xuất đang chờ duyệt: đối chiếu với bản ĐANG HIỂN THỊ để Ban điều hành thấy rõ tác động khi bấm Duyệt.
-    // Đề xuất đã xử lý: giữ đối chiếu theo ảnh chụp lúc gửi để lịch sử duyệt không bị rỗng.
     const compareBefore = isPending
-      ? (liveValue !== undefined ? liveValue : pl.before)
-      : (hasSnapshot ? pl.before : liveValue);
+      ? (liveValue !== undefined ? liveValue : before)
+      : (hasSnapshot ? before : liveValue);
 
     let hasDrift = false;
     if (isPending && hasSnapshot && liveValue !== undefined) {
       try {
-        hasDrift = JSON.stringify(pl.before) !== JSON.stringify(liveValue);
+        hasDrift = JSON.stringify(before) !== JSON.stringify(liveValue);
       } catch {
         hasDrift = false;
       }
     }
 
-    const diff = buildContentDiffRows(compareBefore, pl.value, tr);
-    const label = pl.sectionTitle || (sec?.title ? (typeof sec.title === 'string' ? sec.title : sec.title[tr.lang] || sec.title.vi || key) : key);
+    const diff = buildContentDiffRows(compareBefore, value, tr);
+    const label =
+      payloadTitle ||
+      pickTripleLabel(payloadLabel, tr) ||
+      pickTripleLabel(sec?.label, tr) ||
+      key;
     return {
       rows: diff.rows,
       truncated: diff.truncated,
       drifted: hasDrift,
       sectionTitle: label,
     };
-  }, [key, isPending, pl.before, pl.value, pl.sectionTitle, tr]);
+  }, [key, isPending, before, value, hasSnapshot, payloadTitle, payloadLabel, tr]);
 
   const changeBadge = (change) => {
     if (change === 'added') {
@@ -231,6 +246,7 @@ export default function ProposalsInbox({
   onRefresh,
   onApprove,
   onReject,
+  onWithdraw,
   currentUserId,
 }) {
   const tr = useTr();
@@ -239,13 +255,29 @@ export default function ProposalsInbox({
   const [busyId, setBusyId] = useState(null);
   const [notes, setNotes] = useState({});
 
-  const visible = items.filter((p) => {
-    if (!isAdmin && currentUserId && p.proposer_id !== currentUserId) return false;
-    if (filter === 'pending') return p.status === 'pending';
-    return true;
-  });
+  useEscapeKey(onClose);
 
-  const pendingCount = items.filter((p) => p.status === 'pending').length;
+  const authorOf = (p) => p?.author_id || p?.proposer_id || '';
+  const isMine = (p) => Boolean(currentUserId) && String(authorOf(p)) === String(currentUserId);
+
+  const scopedItems = useMemo(() => {
+    if (isAdmin) return items;
+    if (!currentUserId) return items; // RLS proposals_read đã lọc đúng author_id = auth.uid()
+    return items.filter((p) => !authorOf(p) || String(authorOf(p)) === String(currentUserId));
+  }, [items, isAdmin, currentUserId]);
+
+  const visible = useMemo(() => {
+    return scopedItems.filter((p) => {
+      if (filter === 'pending') return p.status === 'pending';
+      if (filter === 'done') return p.status !== 'pending';
+      if (filter === 'mine') return isMine(p);
+      return true;
+    });
+  }, [scopedItems, filter, currentUserId]);
+
+  const pendingCount = scopedItems.filter((p) => p.status === 'pending').length;
+  const doneCount = scopedItems.filter((p) => p.status !== 'pending').length;
+  const mineCount = currentUserId ? scopedItems.filter((p) => isMine(p)).length : 0;
 
   const statusBadge = (st) => {
     if (st === 'approved') {
@@ -278,6 +310,41 @@ export default function ProposalsInbox({
     }
   };
 
+  const handleWithdraw = async (p) => {
+    const ok = await confirmDialog({
+      title: tr('Rút đề xuất này?', 'Withdraw this proposal?', '撤回此提案？'),
+      message: tr(
+        'Đề xuất đang chờ duyệt sẽ bị hủy bỏ và không còn hiển thị với Ban điều hành.',
+        'This pending proposal will be cancelled and removed from the review queue.',
+        '该待审核提案将被取消并从审核队列中移除。'
+      ),
+      confirmLabel: tr('Rút đề xuất', 'Withdraw', '撤回'),
+      tone: 'warning',
+    });
+    if (!ok) return;
+    setBusyId(p.id);
+    try {
+      if (onWithdraw) {
+        await onWithdraw(p);
+      } else {
+        await deleteProposal(p.id);
+        if (onRefresh) await onRefresh();
+      }
+      noticeDialog({
+        message: tr('Đã rút đề xuất.', 'Proposal withdrawn.', '已撤回提案。'),
+        tone: 'success',
+      });
+    } catch (err) {
+      noticeDialog({
+        title: tr('Chưa rút được đề xuất', 'Could not withdraw', '未能撤回'),
+        message: proposalErrorMessage(err, tr),
+        tone: 'error',
+      });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
@@ -292,12 +359,12 @@ export default function ProposalsInbox({
             <h2 className="text-lg font-bold text-slate-900">
               {isAdmin
                 ? tr('Hộp thư duyệt đề xuất', 'Proposal review inbox', '提案审核箱')
-                : tr('Đề xuất bạn đã gửi', 'Your proposals', '你提交的提案')}
+                : tr('Đề xuất của tôi', 'My proposals', '我的提案')}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {isAdmin
                 ? tr('Thay đổi từ Trưởng/Phó ban và Thành viên CLB cần Ban điều hành xác nhận trước khi áp dụng.', 'Changes proposed by department heads and members require Executive Board approval.', '部门负责人和成员提交的更改需经执行委员会批准后生效。')
-                : tr('Theo dõi trạng thái đề xuất bạn đã gửi cho Ban điều hành.', 'Track the status of proposals you sent to the Executive Board.', '查看你提交给执行委员会的提案状态。')}
+                : tr('Theo dõi trạng thái, phản hồi của Ban điều hành hoặc rút các đề xuất đang chờ duyệt.', 'Track review status, notes from the Executive Board, or withdraw pending proposals.', '查看审核状态、执行委员会备注，或撤回待审核的提案。')}
             </p>
           </div>
           <div className="flex items-center gap-1.5">
@@ -322,24 +389,52 @@ export default function ProposalsInbox({
           </div>
         </div>
 
-        {isAdmin && (
-          <div className="flex items-center gap-2 px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-xs">
-            <button
-              type="button"
-              onClick={() => setFilter('pending')}
-              className={`px-3 py-1 rounded-full font-semibold ${filter === 'pending' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-200'}`}
-            >
-              {tr('Chờ duyệt', 'Pending', '待审核')} ({pendingCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('all')}
-              className={`px-3 py-1 rounded-full font-semibold ${filter === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-200'}`}
-            >
-              {tr('Tất cả', 'All', '全部')} ({items.length})
-            </button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2 px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-xs">
+          <button
+            type="button"
+            onClick={() => setFilter('pending')}
+            className={`px-3 py-1 rounded-full font-semibold ${filter === 'pending' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-200'}`}
+          >
+            {tr('Chờ duyệt', 'Pending', '待审核')} ({pendingCount})
+          </button>
+          {isAdmin ? (
+            <>
+              {currentUserId && (
+                <button
+                  type="button"
+                  onClick={() => setFilter('mine')}
+                  className={`px-3 py-1 rounded-full font-semibold ${filter === 'mine' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-200'}`}
+                >
+                  {tr('Đề xuất của tôi', 'My proposals', '我的提案')} ({mineCount})
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setFilter('all')}
+                className={`px-3 py-1 rounded-full font-semibold ${filter === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-200'}`}
+              >
+                {tr('Tất cả', 'All', '全部')} ({scopedItems.length})
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setFilter('done')}
+                className={`px-3 py-1 rounded-full font-semibold ${filter === 'done' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-200'}`}
+              >
+                {tr('Đã xử lý', 'Reviewed', '已处理')} ({doneCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('all')}
+                className={`px-3 py-1 rounded-full font-semibold ${filter === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-200'}`}
+              >
+                {tr('Tất cả', 'All', '全部')} ({scopedItems.length})
+              </button>
+            </>
+          )}
+        </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-3">
           {visible.length === 0 ? (
@@ -349,78 +444,111 @@ export default function ProposalsInbox({
                 : tr('Chưa có đề xuất nào.', 'No proposals yet.', '暂无提案。')}
             </div>
           ) : (
-            visible.map((p) => (
-              <div key={p.id} className="rounded-xl border border-slate-200 p-4 bg-white space-y-2.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                        {proposalKindLabel(p.kind, tr)}
-                      </span>
-                      {statusBadge(p.status)}
+            visible.map((p) => {
+              const sender = p.author_name || p.proposer_name || p.proposer_email || tr('Thành viên CLB', 'Club member', '社团成员');
+              const canWithdraw = p.status === 'pending' && (!isAdmin || isMine(p));
+
+              return (
+                <div key={p.id} className="rounded-xl border border-slate-200 p-4 bg-white space-y-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                          {proposalKindLabel(p.kind, tr)}
+                        </span>
+                        {statusBadge(p.status)}
+                        {p.author_dept && (
+                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                            {p.author_dept}
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-semibold text-slate-900 mt-1 break-words">{p.summary || p.target_id || '—'}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {tr('Người gửi:', 'By:', '提交人：')} {sender}
+                        {p.created_at ? ` · ${new Date(p.created_at).toLocaleString('vi-VN')}` : ''}
+                      </p>
                     </div>
-                    <p className="font-semibold text-slate-900 mt-1 break-words">{p.summary || p.target_id || '—'}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {tr('Người gửi:', 'By:', '提交人：')} {p.proposer_name || p.proposer_email}
-                      {p.created_at ? ` · ${new Date(p.created_at).toLocaleString('vi-VN')}` : ''}
-                    </p>
+
+                    {canWithdraw && (
+                      <button
+                        type="button"
+                        disabled={busyId === p.id}
+                        onClick={() => handleWithdraw(p)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 shrink-0 disabled:opacity-50"
+                        title={tr('Rút đề xuất này', 'Withdraw this proposal', '撤回此提案')}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        {tr('Rút', 'Withdraw', '撤回')}
+                      </button>
+                    )}
                   </div>
+
+                  {p.kind === 'campaign_photo' && p.payload?.url && (
+                    <div className="flex items-center gap-3 pt-1">
+                      <img
+                        src={p.payload.url}
+                        alt={p.payload.caption || ''}
+                        className="w-20 h-16 object-cover rounded-lg border border-slate-200"
+                      />
+                      {p.payload.caption && <p className="text-xs text-slate-600">{p.payload.caption}</p>}
+                    </div>
+                  )}
+
+                  {p.kind === 'site_content' && (
+                    <SiteContentDiff proposal={p} tr={tr} />
+                  )}
+
+                  {(p.review_note || p.reviewer_name) && p.status !== 'pending' && (
+                    <div className="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-200 space-y-0.5">
+                      {p.reviewer_name && (
+                        <p className="text-[11px] text-slate-500">
+                          {tr('Người duyệt:', 'Reviewed by:', '审核人：')} <span className="font-semibold text-slate-700">{p.reviewer_name}</span>
+                          {p.reviewed_at ? ` · ${new Date(p.reviewed_at).toLocaleString('vi-VN')}` : ''}
+                        </p>
+                      )}
+                      {p.review_note && (
+                        <p>
+                          <span className="font-semibold">{tr('Phản hồi:', 'Note:', '审核备注：')}</span> {p.review_note}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {isAdmin && p.status === 'pending' && (
+                    <div className="pt-2 border-t border-slate-100 space-y-2">
+                      <input
+                        type="text"
+                        value={notes[p.id] || ''}
+                        onChange={(e) => setNotes((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                        placeholder={tr('Ghi chú cho người gửi (tùy chọn)…', 'Optional note for proposer…', '给提交人的备注（可选）…')}
+                        className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-slate-400"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={busyId === p.id}
+                          onClick={() => runAction(p, onApprove)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          {tr('Duyệt & áp dụng', 'Approve & apply', '批准并应用')}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === p.id}
+                          onClick={() => runAction(p, onReject)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 disabled:opacity-50"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          {tr('Từ chối', 'Reject', '拒绝')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-
-                {p.kind === 'campaign_photo' && p.payload?.url && (
-                  <div className="flex items-center gap-3 pt-1">
-                    <img
-                      src={p.payload.url}
-                      alt={p.payload.caption || ''}
-                      className="w-20 h-16 object-cover rounded-lg border border-slate-200"
-                    />
-                    {p.payload.caption && <p className="text-xs text-slate-600">{p.payload.caption}</p>}
-                  </div>
-                )}
-
-                {p.kind === 'site_content' && (
-                  <SiteContentDiff proposal={p} tr={tr} />
-                )}
-
-                {p.review_note && (
-                  <p className="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-200">
-                    <span className="font-semibold">{tr('Phản hồi:', 'Note:', '审核备注：')}</span> {p.review_note}
-                  </p>
-                )}
-
-                {isAdmin && p.status === 'pending' && (
-                  <div className="pt-2 border-t border-slate-100 space-y-2">
-                    <input
-                      type="text"
-                      value={notes[p.id] || ''}
-                      onChange={(e) => setNotes((prev) => ({ ...prev, [p.id]: e.target.value }))}
-                      placeholder={tr('Ghi chú cho người gửi (tùy chọn)…', 'Optional note for proposer…', '给提交人的备注（可选）…')}
-                      className="w-full text-xs px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-slate-400"
-                    />
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={busyId === p.id}
-                        onClick={() => runAction(p, onApprove)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        {tr('Duyệt & áp dụng', 'Approve & apply', '批准并应用')}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyId === p.id}
-                        onClick={() => runAction(p, onReject)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 disabled:opacity-50"
-                      >
-                        <XCircle className="w-3.5 h-3.5" />
-                        {tr('Từ chối', 'Reject', '拒绝')}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

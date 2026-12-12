@@ -13,6 +13,45 @@ import PolicyDialog from './PolicyDialog';
 import NewsletterForm from './NewsletterForm';
 import { FacebookIcon, FooterContactLinks, TikTokIcon } from './SocialIcons';
 
+function normalizePhone(phone) {
+  return String(phone || '').replace(/\D+/g, '');
+}
+
+function mergeExecutiveContacts(remoteList, fallbackList) {
+  const defaults = Array.isArray(fallbackList) ? fallbackList : [];
+  const remote = Array.isArray(remoteList) ? remoteList.filter((p) => p && (p.name || p.phone)) : [];
+  if (remote.length === 0) return defaults;
+
+  // Giữ cấu hình đã chỉnh từ DB, nhưng bổ sung lại liên hệ mặc định (ví dụ Chủ nhiệm) nếu bản DB cũ bị thiếu.
+  const seenIds = new Set(remote.map((p) => p.id).filter(Boolean));
+  const seenPhones = new Set(remote.map((p) => normalizePhone(p.phone)).filter(Boolean));
+  const missingDefaults = defaults.filter((d) => {
+    const p = normalizePhone(d.phone);
+    return (!d.id || !seenIds.has(d.id)) && (!p || !seenPhones.has(p));
+  });
+
+  // Bổ sung roleI18n từ mặc định cho các mục khớp id/SĐT.
+  const enrichedRemote = remote.map((item) => {
+    if (item.roleI18n) return item;
+    const match = defaults.find(
+      (d) => (d.id && d.id === item.id) || (d.phone && normalizePhone(d.phone) === normalizePhone(item.phone))
+    );
+    return match ? { ...match, ...item, roleI18n: match.roleI18n } : item;
+  });
+
+  return [...missingDefaults, ...enrichedRemote];
+}
+
+function executiveRoleLabel(person, tr) {
+  if (person?.roleI18n) {
+    return tr(person.roleI18n.vi || '', person.roleI18n.en || person.roleI18n.vi || '', person.roleI18n.zh || person.roleI18n.vi || '');
+  }
+  const raw = String(person?.role || '');
+  if (/vice\s*president|phó\s*chủ\s*nhiệm/i.test(raw)) return tr('Phó Chủ nhiệm', 'Vice President', '副社长');
+  if (/president|chủ\s*nhiệm/i.test(raw)) return tr('Chủ nhiệm', 'President', '社长');
+  return raw;
+}
+
 export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpenLegal, onOpenDonate }) {
   const tr = useTr();
   const [localLegalTab, setLocalLegalTab] = useState(null);
@@ -26,12 +65,10 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
   );
   const legalLinks = useMemo(() => buildLegalLinks(tr), [tr]);
 
-  const executiveContacts = useMemo(() => {
-    const list = Array.isArray(clubConfig?.executiveContacts) && clubConfig.executiveContacts.length > 0
-      ? clubConfig.executiveContacts
-      : CLUB_CONFIG.executiveContacts || [];
-    return list;
-  }, [clubConfig]);
+  const executiveContacts = useMemo(
+    () => mergeExecutiveContacts(clubConfig?.executiveContacts, CLUB_CONFIG.executiveContacts),
+    [clubConfig]
+  );
 
   const handleNav = (e, item) => {
     e.preventDefault();
@@ -115,22 +152,30 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
                   <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
                     {tr('Liên hệ Ban Điều hành Gen 4.0', 'Gen 4.0 Executive contacts', 'Gen 4.0 执行委员会联系')}
                   </p>
-                  <ul className="mt-2 space-y-1.5">
-                    {executiveContacts.map((person) => (
-                      <li key={person.id || person.phone} className="flex items-center justify-between gap-2">
-                        <span className="truncate text-slate-300" translate="no">
-                          {person.name}
-                        </span>
-                        <a
-                          href={`tel:${String(person.phone || '').replace(/\s+/g, '')}`}
-                          className="inline-flex shrink-0 items-center gap-1 font-mono font-bold text-brand-on-dark transition hover:text-white"
-                          translate="no"
-                        >
-                          <Phone className="h-3 w-3" aria-hidden="true" />
-                          <span>{person.phone}</span>
-                        </a>
-                      </li>
-                    ))}
+                  <ul className="mt-2.5 space-y-2">
+                    {executiveContacts.map((person) => {
+                      const roleText = executiveRoleLabel(person, tr);
+                      return (
+                        <li key={person.id || person.phone} className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-slate-200" translate="no">
+                              {person.name}
+                            </p>
+                            {roleText && (
+                              <p className="truncate text-[11px] text-slate-400">{roleText}</p>
+                            )}
+                          </div>
+                          <a
+                            href={`tel:${String(person.phone || '').replace(/\s+/g, '')}`}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-800/90 px-2 py-1 font-mono font-bold text-brand-on-dark transition hover:bg-slate-700 hover:text-white"
+                            translate="no"
+                          >
+                            <Phone className="h-3 w-3" aria-hidden="true" />
+                            <span>{person.phone}</span>
+                          </a>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}
@@ -141,7 +186,7 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
                     href={safeUrl(clubConfig.socials.facebook)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-brand hover:text-brand"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white transition hover:border-brand hover:text-brand"
                   >
                     <FacebookIcon className="h-3.5 w-3.5" />
                     <span>Facebook</span>
@@ -153,7 +198,7 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
                     href={safeUrl(clubConfig.socials.tiktok)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-brand hover:text-brand"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white transition hover:border-brand hover:text-brand"
                   >
                     <TikTokIcon className="h-3.5 w-3.5" />
                     <span>TikTok</span>

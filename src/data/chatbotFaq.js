@@ -119,8 +119,15 @@ const LEDGER_NO_STATS = T(
 function contactAnswer(lang, ctx) {
   const cfg = ctx.clubConfig || CLUB_CONFIG;
   const s = { ...CLUB_CONFIG.socials, ...(cfg.socials || {}) };
+  const contacts = Array.isArray(cfg.executiveContacts) && cfg.executiveContacts.length
+    ? cfg.executiveContacts
+    : CLUB_CONFIG.executiveContacts || [];
   const head = pickLang(
     T('Bạn có thể liên hệ IGNISIA PTNK qua:', 'You can reach IGNISIA PTNK through:', '你可以通过以下方式联系 IGNISIA PTNK：'),
+    lang
+  );
+  const execTitle = pickLang(
+    T('Đầu mối Ban Điều Hành:', 'Executive Board contacts:', '执行委员会联系人：'),
     lang
   );
   const lines = [
@@ -128,6 +135,10 @@ function contactAnswer(lang, ctx) {
     s.email && `• Email: ${s.email}`,
     s.tiktok && `• TikTok: ${s.tiktok}`,
     s.instagram && `• Instagram: ${s.instagram}`,
+    s.instagramHandmade && `• Instagram Handmade: ${s.instagramHandmade}`,
+    ...(contacts.length
+      ? [execTitle, ...contacts.map((p) => `• ${p.name}${p.role ? ` (${p.role})` : ''}: ${p.phone}`)]
+      : []),
   ].filter(Boolean);
   return [head, ...lines].join('\n');
 }

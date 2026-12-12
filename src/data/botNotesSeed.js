@@ -92,4 +92,22 @@ export const BOT_NOTES_SEED = [
     audience: 'member',
     body: 'Mẫu quyền lợi chung: tiếp cận học sinh, sinh viên qua kênh truyền thông của câu lạc bộ; logo trên standee ở cửa vào sự kiện (dự kiến khoảng 150 lượt khách), gửi ảnh nghiệm thu trong 3 ngày; bài đăng trên fanpage kèm số liệu tiếp cận trong 7 ngày; chia sẻ hình ảnh sự kiện để nhà tài trợ dùng truyền thông. Tùy lĩnh vực (du học và học bổng, giáo dục và luyện thi, đồ uống, bánh và hiện vật) sẽ có thêm quyền lợi như mã QR tại bàn check-in, phát tờ rơi, phần giới thiệu 7 đến 10 phút trên sân khấu, teabreak hoặc voucher. Khi nói với người ngoài chỉ nêu theo trang "Dành cho nhà tài trợ" công khai, không nêu tên doanh nghiệp cụ thể.',
   },
+  {
+    key: 'dot11-gen4-2026',
+    title: 'Các hoạt động, workshop và ấn phẩm Gen 4.0 (2026)',
+    audience: 'public',
+    body: 'Năm 2026, Ignisia PTNK Gen 4.0 triển khai chuỗi hoạt động: chuyến đi "Hè trong nắng – Ấm trong tim" tại Mái ấm Truyền Tin (20/06/2026, mở đầu sau khi ra mắt tên Ignisia); dự án vòng tay thủ công "Từ những đôi bàn tay nhỏ" (@ignisia.handmade, từ 07/07/2026); gian hàng 19 tại Club Day 2026 cơ sở Đông Hòa (26/08/2026) với bộ sưu tập áo và túi tote giới hạn; đồng hành truyền thông chiến dịch "Thời Niên Khiếu" kỷ niệm 30 năm Trường PTNK (11/2026); bộ ấn phẩm Giáng sinh "Wrapped in Wonder" và Workshop Giáng sinh "Springlebell" (làm nến thơm cát, tô tượng, giao lưu âm nhạc tại Hội trường lầu 5 PTNK cơ sở An Đông, 153 Nguyễn Chí Thanh, Q.5).',
+  },
+  {
+    key: 'dot11-gen1-to-gen3',
+    title: 'Các dấu mốc bổ sung từ Gen 1.0 đến Gen 3.0 (Đợt 11)',
+    audience: 'public',
+    body: 'Ngoài các mốc chính trong booklet, hồ sơ 4 thế hệ của CLB ghi nhận thêm: Tri ân cô chú lao công PTNK (16/11/2023, Gen 1.0); Set quà 8/3 & Ấn phẩm vở học sinh Benignity đầu năm 2025 gây quỹ cho Mái ấm Kim Chi lần 2 (Gen 2.0); Workshop "Reverie" (2025), hoạt động Tri ân 80 năm Quốc khánh 2/9 (2025), chương trình "Người lái đò thầm lặng" 20/11 (2025) và "Gói gọn yêu thương – 300 suất ăn Tết" đầu năm 2026 (Gen 3.0).',
+  },
+  {
+    key: 'dot11-orgs-network',
+    title: 'Mạng lưới Tổ chức tin tưởng & Hệ thống ĐHQG-HCM',
+    audience: 'public',
+    body: 'Mục "Tổ chức tin tưởng" (/to-chuc-tin-tuong) trên website gồm 3 nhóm: (1) Hệ thống Đại học Quốc gia TP.HCM với Trường PTNK, 8 trường đại học thành viên và Viện Môi trường & Tài nguyên (IER); (2) Mạng lưới 20 câu lạc bộ, dự án học sinh trực thuộc Trường PTNK; (3) Các doanh nghiệp và tổ chức đồng hành tài trợ địa điểm, hiện vật và truyền thông qua 4 nhiệm kỳ (như tài trợ địa điểm Workshop Solace tại Tòa nhà BIDV Q.1).',
+  },
 ];

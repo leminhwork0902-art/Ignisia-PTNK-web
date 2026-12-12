@@ -1,5 +1,7 @@
 import React from 'react';
-import { Mail } from 'lucide-react';
+import { ExternalLink, Mail } from 'lucide-react';
+import { SITE_CONTACT_DEFAULT } from '../data/contentRegistry';
+import { useContentValue } from '../lib/contentApp';
 import { safeHttpUrl } from '../lib/socialUtil';
 
 export function FacebookIcon({ className = 'h-4 w-4' }) {
@@ -54,23 +56,27 @@ const DEFAULT_INSTAGRAM_HANDMADE = 'https://www.instagram.com/ignisia.handmade_'
 const DEFAULT_EMAIL = 'ignisia@ptnk.edu.vn';
 
 const CHIP =
-  'inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-brand hover:text-brand';
+  'inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white transition hover:border-brand hover:text-brand';
 
-/** Các nút liên hệ thêm ở chân trang: Instagram, Instagram handmade, Email. Đặt cạnh nút Facebook và TikTok sẵn có. */
+/** Các nút liên hệ thêm ở chân trang: Instagram, Instagram handmade, Email (đồng bộ với site.contact ở /quan-ly). */
 export function FooterContactLinks({ clubConfig }) {
+  const siteContact = useContentValue('site.contact', SITE_CONTACT_DEFAULT);
   const socials = clubConfig?.socials || {};
   const ig = safeHttpUrl(socials.instagram) || DEFAULT_INSTAGRAM;
   const igHandmade = safeHttpUrl(socials.instagramHandmade) || DEFAULT_INSTAGRAM_HANDMADE;
-  const email = String(socials.email || DEFAULT_EMAIL).trim();
+  const email = String(siteContact?.email || socials.email || DEFAULT_EMAIL).trim();
+
   return (
     <>
       <a href={ig} target="_blank" rel="noopener noreferrer" className={CHIP}>
         <InstagramIcon className="h-3.5 w-3.5" />
         <span>Instagram</span>
+        <ExternalLink className="h-3 w-3" aria-hidden="true" />
       </a>
       <a href={igHandmade} target="_blank" rel="noopener noreferrer" className={CHIP}>
         <InstagramIcon className="h-3.5 w-3.5" />
         <span>Instagram Handmade</span>
+        <ExternalLink className="h-3 w-3" aria-hidden="true" />
       </a>
       {email && (
         <a href={`mailto:${email}`} className={CHIP}>

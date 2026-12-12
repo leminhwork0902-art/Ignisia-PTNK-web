@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { History, Languages, Loader2, RotateCcw, Save, Send, X } from 'lucide-react';
+import { AlertTriangle, History, Languages, Loader2, RotateCcw, Save, Send, X } from 'lucide-react';
 import TreeEditor from './TreeEditor';
 import { getSection } from '../../data/contentRegistry';
 import { contentStore, getContentAdmin } from '../../lib/contentApp';
@@ -7,7 +7,7 @@ import { deepClone, missingTranslations, safeSection, sameShape } from '../../li
 import { confirmDialog, noticeDialog } from '../../lib/dialog';
 import { useEditAccess } from '../../lib/editAccess';
 import { proposalSentMessage } from '../../lib/permissions';
-import { proposalErrorMessage, submitProposal } from '../../lib/proposals';
+import { fetchPendingProposalsFor, proposalErrorMessage, submitProposal } from '../../lib/proposals';
 import { translateTree } from '../../lib/translateApi';
 import { useEscapeKey } from '../../lib/useEscapeKey';
 import { useTr, timeAgo } from '../../lib/tr';
@@ -55,6 +55,18 @@ export default function ContentSectionEditor({ sectionKey, onClose }) {
   const [busy, setBusy] = useState('');
   const [history, setHistory] = useState({ loading: false, items: [], error: '' });
   const [draftInfo, setDraftInfo] = useState(null);
+  const [pendingList, setPendingList] = useState([]);
+
+  useEffect(() => {
+    if (contentEditMode === 'hidden') return undefined;
+    let alive = true;
+    fetchPendingProposalsFor('site_content', sectionKey).then((list) => {
+      if (alive) setPendingList(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [sectionKey, contentEditMode]);
 
   // Chỉ Ban Điều hành / Ban Dev mới có bảng nháp riêng trên máy chủ.
   useEffect(() => {
@@ -234,9 +246,10 @@ export default function ContentSectionEditor({ sectionKey, onClose }) {
         summary,
         payload: {
           key: sectionKey,
+          sectionTitle,
           label: section.label,
-          previousValue: current,
-          nextValue: value,
+          before: current,
+          value,
           note: cleanNote,
         },
       });
@@ -432,6 +445,24 @@ export default function ContentSectionEditor({ sectionKey, onClose }) {
               )}
             </div>
           ) : null}
+          {pendingList.length > 0 && (
+            <div className="mb-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+              <span>
+                {isPropose
+                  ? tr(
+                      `Mục này hiện đang có ${pendingList.length} đề xuất chờ duyệt (${pendingList.map((x) => x.author_name).filter(Boolean).join(', ') || 'thành viên'}). Nếu bạn gửi đề xuất mới cho cùng mục này, bản cũ do chính bạn gửi sẽ được cập nhật thay thế.`,
+                      `This section currently has ${pendingList.length} pending proposal(s). Submitting a new one will replace your own previous pending proposal for this section.`,
+                      `此板块当前有 ${pendingList.length} 条待审核提案。重新提交将覆盖您自己此前提交的同板块待审提案。`
+                    )
+                  : tr(
+                      `Lưu ý: Mục này đang có ${pendingList.length} đề xuất chỉnh sửa chờ duyệt trong Hộp thư đề xuất. Hãy xem Hộp thư trước nếu không muốn ghi đè lên đề xuất của Trưởng/Phó ban.`,
+                      `Note: This section has ${pendingList.length} pending proposal(s) in the Proposals Inbox. Review them first to avoid overwriting proposed edits.`,
+                      `注意：此板块在提案箱中有 ${pendingList.length} 条待审核修改，直接发布前建议先查看提案箱。`
+                    )}
+              </span>
+            </div>
+          )}
 
           {!isPropose && draftInfo && mode === 'form' ? (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-4 py-2.5 text-xs text-amber-800">

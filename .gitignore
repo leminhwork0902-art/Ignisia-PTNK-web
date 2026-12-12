@@ -8,3 +8,6 @@ dist
 .DS_Store
 .ignisia-v2-backup
 .test-build
+
+fb-json/
+.cloudinary-social-cache.json

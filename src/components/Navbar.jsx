@@ -655,6 +655,22 @@ export default function Navbar({
                       })
                     )}
                   </div>
+                  {onOpenProposals && (isBOD || tier === TIER.LEAD || tier === TIER.MEMBER) && (
+                    <div className="border-t border-slate-100 bg-slate-50/80 px-4 py-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifOpen(false);
+                          onOpenProposals();
+                        }}
+                        className="text-xs font-extrabold text-brand hover:underline"
+                      >
+                        {isBOD
+                          ? tr('Mở hộp thư duyệt đề xuất →', 'Open proposal inbox →', '打开提案审核箱 →')
+                          : tr('Xem đề xuất của tôi →', 'View my proposals →', '查看我的提案 →')}
+                      </button>
+                    </div>
+                  )}
                   {push.state !== 'unconfigured' && (
                     <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-2.5" data-testid="push-row">
                       {push.state === 'unsupported' ? (
