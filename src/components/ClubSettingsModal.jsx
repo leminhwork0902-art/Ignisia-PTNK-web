@@ -6,6 +6,7 @@ import {
   Image as ImageIcon,
   Landmark,
   Loader2,
+  Phone,
   Plus,
   RotateCcw,
   Save,
@@ -21,6 +22,10 @@ import { useEscapeKey } from '../lib/useEscapeKey';
 import { confirmDialog } from '../lib/dialog';
 import { useTr } from '../lib/tr';
 
+function cloneContacts(list) {
+  return Array.isArray(list) ? list.map((c) => ({ ...c })) : [];
+}
+
 function mergeClubConfig(base, override) {
   if (!override) {
     return {
@@ -28,6 +33,7 @@ function mergeClubConfig(base, override) {
       aboutPillars: { ...base.aboutPillars },
       fundAccount: { ...base.fundAccount },
       socials: { ...base.socials },
+      executiveContacts: cloneContacts(base.executiveContacts),
       adminEmails: Array.isArray(base.adminEmails) ? base.adminEmails : [],
       socialEmbeds: Array.isArray(base.socialEmbeds) ? base.socialEmbeds : [],
     };
@@ -47,6 +53,9 @@ function mergeClubConfig(base, override) {
       ...base.socials,
       ...(override.socials || {}),
     },
+    executiveContacts: Array.isArray(override.executiveContacts)
+      ? cloneContacts(override.executiveContacts)
+      : cloneContacts(base.executiveContacts),
     adminEmails: Array.isArray(override.adminEmails)
       ? override.adminEmails
       : base.adminEmails || [],
@@ -71,6 +80,7 @@ export default function ClubSettingsModal({
   const [uploadError, setUploadError] = useState('');
   const [uploadingField, setUploadingField] = useState('');
   const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [newContact, setNewContact] = useState({ name: '', role: '', phone: '' });
 
   useEffect(() => {
     if (isOpen) {
@@ -78,6 +88,7 @@ export default function ClubSettingsModal({
       setUploadError('');
       setUploadingField('');
       setNewAdminEmail('');
+      setNewContact({ name: '', role: '', phone: '' });
       setActiveTab('general');
     }
   }, [isOpen, initialConfig]);
@@ -145,9 +156,48 @@ export default function ClubSettingsModal({
     }));
   };
 
+  const handleUpdateContact = (index, field, value) => {
+    setForm((prev) => ({
+      ...prev,
+      executiveContacts: (prev.executiveContacts || []).map((item, idx) =>
+        idx === index ? { ...item, [field]: value } : item
+      ),
+    }));
+  };
+
+  const handleAddContact = () => {
+    const name = newContact.name.trim();
+    const role = newContact.role.trim();
+    const phone = newContact.phone.trim();
+    if (!name && !phone) return;
+    setForm((prev) => ({
+      ...prev,
+      executiveContacts: [
+        ...(prev.executiveContacts || []),
+        { id: `exec-${Date.now()}`, name, role, phone },
+      ],
+    }));
+    setNewContact({ name: '', role: '', phone: '' });
+  };
+
+  const handleRemoveContact = (index) => {
+    setForm((prev) => ({
+      ...prev,
+      executiveContacts: (prev.executiveContacts || []).filter((_, idx) => idx !== index),
+    }));
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSave(form);
+    const cleanedContacts = (form.executiveContacts || [])
+      .map((item, idx) => ({
+        id: item.id || `exec-${Date.now()}-${idx}`,
+        name: String(item.name || '').trim(),
+        role: String(item.role || '').trim(),
+        phone: String(item.phone || '').trim(),
+      }))
+      .filter((item) => item.name || item.phone);
+    onSave({ ...form, executiveContacts: cleanedContacts });
     onClose();
   };
 
@@ -168,7 +218,7 @@ export default function ClubSettingsModal({
     { key: 'general', label: 'Thông tin & Giới thiệu', icon: Building2 },
     { key: 'media', label: 'Banner & Hình ảnh', icon: ImageIcon },
     { key: 'bank', label: 'Tài khoản Quỹ', icon: Landmark },
-    { key: 'socials', label: 'Mạng xã hội', icon: Globe },
+    { key: 'socials', label: 'Liên hệ & MXH', icon: Globe },
     { key: 'admins', label: 'Phân quyền Admin', icon: ShieldCheck },
   ];
 
@@ -593,40 +643,181 @@ export default function ClubSettingsModal({
           )}
 
           {activeTab === 'socials' && (
-            <div className="space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
-                  Đường dẫn Fanpage Facebook chính thức
-                </label>
-                <input
-                  type="url"
-                  value={form.socials.facebook}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      socials: { ...form.socials, facebook: e.target.value },
-                    })
-                  }
-                  placeholder="https://www.facebook.com/ignisiaptnk"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
-                />
+            <div className="space-y-5">
+              <div className="space-y-3">
+                <p className="text-xs font-extrabold text-slate-800">
+                  Mạng xã hội &amp; Email chính thức
+                </p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Fanpage Facebook
+                    </label>
+                    <input
+                      type="url"
+                      value={form.socials.facebook || ''}
+                      onChange={(e) =>
+                        setForm({ ...form, socials: { ...form.socials, facebook: e.target.value } })
+                      }
+                      placeholder="https://www.facebook.com/ignisiaptnk"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Kênh TikTok
+                    </label>
+                    <input
+                      type="url"
+                      value={form.socials.tiktok || ''}
+                      onChange={(e) =>
+                        setForm({ ...form, socials: { ...form.socials, tiktok: e.target.value } })
+                      }
+                      placeholder="https://www.tiktok.com/@ignisia.ptnk_"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Instagram chính thức
+                    </label>
+                    <input
+                      type="url"
+                      value={form.socials.instagram || ''}
+                      onChange={(e) =>
+                        setForm({ ...form, socials: { ...form.socials, instagram: e.target.value } })
+                      }
+                      placeholder="https://www.instagram.com/ignisia.ptnk_"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Instagram Handmade
+                    </label>
+                    <input
+                      type="url"
+                      value={form.socials.instagramHandmade || ''}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          socials: { ...form.socials, instagramHandmade: e.target.value },
+                        })
+                      }
+                      placeholder="https://www.instagram.com/ignisia.handmade_"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Email liên hệ CLB
+                  </label>
+                  <input
+                    type="email"
+                    value={form.socials.email || ''}
+                    onChange={(e) =>
+                      setForm({ ...form, socials: { ...form.socials, email: e.target.value } })
+                    }
+                    placeholder="ignisia@ptnk.edu.vn"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
-                  Đường dẫn kênh TikTok chính thức
-                </label>
-                <input
-                  type="url"
-                  value={form.socials.tiktok}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      socials: { ...form.socials, tiktok: e.target.value },
-                    })
-                  }
-                  placeholder="https://www.tiktok.com/@ignisia.ptnk_"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none focus:border-brand"
-                />
+
+              {/* Danh bạ SĐT Ban Điều hành */}
+              <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                    <Phone className="h-3.5 w-3.5 text-brand" />
+                    <span>Đầu mối liên hệ Ban Điều hành ({(form.executiveContacts || []).length})</span>
+                  </p>
+                  <span className="text-[11px] text-slate-500">Hiển thị ở Chân trang &amp; Bé Lửa AI</span>
+                </div>
+
+                {(form.executiveContacts || []).length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-200 bg-white p-3 text-center text-xs text-slate-500">
+                    Chưa có đầu mối liên hệ nào. Thêm bên dưới hoặc khôi phục mặc định.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {(form.executiveContacts || []).map((person, idx) => (
+                      <div
+                        key={person.id || idx}
+                        className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-12"
+                      >
+                        <input
+                          type="text"
+                          value={person.name || ''}
+                          onChange={(e) => handleUpdateContact(idx, 'name', e.target.value)}
+                          placeholder="Họ và tên"
+                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-brand sm:col-span-4"
+                        />
+                        <input
+                          type="text"
+                          value={person.role || ''}
+                          onChange={(e) => handleUpdateContact(idx, 'role', e.target.value)}
+                          placeholder="Chức vụ (VD: President • Chủ nhiệm)"
+                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-brand sm:col-span-4"
+                        />
+                        <input
+                          type="tel"
+                          value={person.phone || ''}
+                          onChange={(e) => handleUpdateContact(idx, 'phone', e.target.value)}
+                          placeholder="Số điện thoại"
+                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-mono text-xs outline-none focus:border-brand sm:col-span-3"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveContact(idx)}
+                          aria-label="Xóa liên hệ"
+                          className="inline-flex items-center justify-center rounded-lg bg-red-50 px-2 py-1.5 text-red-600 transition hover:bg-red-100 sm:col-span-1"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Form thêm đầu mối mới */}
+                <div className="grid grid-cols-1 gap-2 border-t border-slate-200/80 pt-3 sm:grid-cols-12">
+                  <input
+                    type="text"
+                    value={newContact.name}
+                    onChange={(e) => setNewContact((p) => ({ ...p, name: e.target.value }))}
+                    placeholder="Họ tên mới..."
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-brand sm:col-span-4"
+                  />
+                  <input
+                    type="text"
+                    value={newContact.role}
+                    onChange={(e) => setNewContact((p) => ({ ...p, role: e.target.value }))}
+                    placeholder="Chức vụ..."
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-brand sm:col-span-4"
+                  />
+                  <input
+                    type="tel"
+                    value={newContact.phone}
+                    onChange={(e) => setNewContact((p) => ({ ...p, phone: e.target.value }))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddContact();
+                      }
+                    }}
+                    placeholder="SĐT..."
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-brand sm:col-span-2"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddContact}
+                    className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:col-span-2"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Thêm</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}

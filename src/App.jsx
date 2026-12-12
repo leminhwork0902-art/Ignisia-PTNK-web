@@ -347,6 +347,9 @@ function mergeClubConfig(base, override) {
     charityLocations: Array.isArray(override.charityLocations)
       ? override.charityLocations
       : base.charityLocations || [],
+    executiveContacts: Array.isArray(override.executiveContacts)
+      ? override.executiveContacts
+      : base.executiveContacts || [],
     socialEmbeds: Array.isArray(override.socialEmbeds)
       ? override.socialEmbeds
       : base.socialEmbeds || [],

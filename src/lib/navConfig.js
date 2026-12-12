@@ -297,13 +297,16 @@ export function groupIsActive(group, activePage) {
 }
 
 /** Kiểm tra một mục con có khớp trang hiện tại không, dùng để tô sáng ở Header và SidePanel. */
-export function isNavItemActive(item, activePage, pathname = '') {
+export function isNavItemActive(item, activePage, pathname = '', activeSubTab = '') {
   if (!item || item.action || !activePage) return false;
   if (item.page === 'campaigns' && item.subTab === 'schedule') {
     return activePage === 'campaigns' && pathname.startsWith('/thoi-khoa-bieu');
   }
   if (item.page === 'campaigns' && item.subTab === 'list') {
     return activePage === 'campaigns' && !pathname.startsWith('/thoi-khoa-bieu');
+  }
+  if (item.page === 'internal' && item.subTab && activeSubTab) {
+    return activePage === 'internal' && item.subTab === activeSubTab;
   }
   return item.page === activePage;
 }

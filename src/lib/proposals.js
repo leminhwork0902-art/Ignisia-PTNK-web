@@ -1,5 +1,5 @@
 // Đề xuất thay đổi của Trưởng/Phó ban và Thành viên CLB, chờ Ban điều hành duyệt.
-// Lưu trong bảng `change_proposals` (xem supabase/dot-9.sql).
+// Lưu trong bảng `public.proposals` (supabase/dot-6.sql + supabase/dot-11-proposals-content.sql).
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { isTriple, safeContentUrl } from './contentCore';
 
@@ -51,6 +51,23 @@ export function proposalKindLabel(kind, tr) {
   }
 }
 
+/** Chuẩn hóa payload của đề xuất site_content (tương thích cả định dạng mới và bản cũ). */
+export function extractSiteContentPayload(proposal) {
+  const pl = proposal?.payload && typeof proposal.payload === 'object' ? proposal.payload : {};
+  const key = String(pl.key || proposal?.target_id || '').trim();
+  const value = pl.value !== undefined ? pl.value : pl.nextValue;
+  const before = pl.before !== undefined ? pl.before : pl.previousValue;
+  return {
+    key,
+    value,
+    before,
+    hasSnapshot: before !== undefined,
+    sectionTitle: pl.sectionTitle || '',
+    label: pl.label || null,
+    note: pl.note || '',
+  };
+}
+
 export async function submitProposal({ kind, target = '', summary = '', payload = {} }) {
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('not_configured');
@@ -61,56 +78,77 @@ export async function submitProposal({ kind, target = '', summary = '', payload 
   const { data: { user } = {} } = await supabase.auth.getUser();
   if (!user) throw new Error('not_signed_in');
 
-  const row = {
-    kind,
-    target_id: String(target || ''),
-    summary: String(summary || '').slice(0, 240),
-    payload: payload && typeof payload === 'object' ? payload : {},
-    proposer_id: user.id,
-    proposer_email: user.email || '',
-    proposer_name: user.user_metadata?.full_name || user.user_metadata?.name || (user.email || '').split('@')[0],
-  };
-
-  const { data, error } = await supabase
-    .from('change_proposals')
-    .insert(row)
-    .select()
-    .single();
+  const { data, error } = await supabase.rpc('submit_proposal', {
+    p_kind: kind,
+    p_target: String(target || '').slice(0, 120),
+    p_summary: String(summary || '').trim().slice(0, 300),
+    p_payload: payload && typeof payload === 'object' ? payload : {},
+  });
   if (error) throw error;
   notifyProposalsChanged();
   return data;
 }
 
-export async function fetchProposals({ status = null, limit = 50 } = {}) {
+export async function fetchProposals({ status = null, kind = null, targetId = null, limit = 60 } = {}) {
   if (!isSupabaseConfigured || !supabase) return [];
   let q = supabase
-    .from('change_proposals')
+    .from('proposals')
     .select('*')
     .order('created_at', { ascending: false })
     .limit(limit);
   if (status) q = q.eq('status', status);
+  if (kind) q = q.eq('kind', kind);
+  if (targetId !== null && targetId !== undefined) q = q.eq('target_id', String(targetId));
   const { data, error } = await q;
   if (error) throw error;
   return data || [];
 }
 
+/** Kiểm tra xem một mục cụ thể (ví dụ 1 sectionKey) có đang có đề xuất pending chờ duyệt hay không. */
+export async function fetchPendingProposalsFor(kind, targetId) {
+  if (!isSupabaseConfigured || !supabase || !kind || !targetId) return [];
+  try {
+    const { data, error } = await supabase
+      .from('proposals')
+      .select('id, kind, target_id, summary, author_id, author_name, author_dept, created_at')
+      .eq('status', 'pending')
+      .eq('kind', kind)
+      .eq('target_id', String(targetId))
+      .order('created_at', { ascending: false })
+      .limit(10);
+    if (error) return [];
+    return data || [];
+  } catch {
+    return [];
+  }
+}
+
 export async function reviewProposal(id, status, note = '') {
   if (!isSupabaseConfigured || !supabase) throw new Error('not_configured');
-  const { data: { user } = {} } = await supabase.auth.getUser();
-  const { data, error } = await supabase
-    .from('change_proposals')
-    .update({
-      status,
-      review_note: String(note || '').slice(0, 400),
-      reviewed_by: user?.id || null,
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq('id', id)
-    .select()
-    .single();
+  const { data, error } = await supabase.rpc('review_proposal', {
+    p_id: id,
+    p_decision: status,
+    p_note: String(note || '').slice(0, 500),
+  });
   if (error) throw error;
   notifyProposalsChanged();
   return data;
+}
+
+/** Rút đề xuất đang chờ (chính người gửi) hoặc xóa đề xuất (BOD/Dev). Dùng .select('id') để phát hiện khi RLS chặn. */
+export async function deleteProposal(id) {
+  if (!isSupabaseConfigured || !supabase) throw new Error('not_configured');
+  const { data, error } = await supabase
+    .from('proposals')
+    .delete()
+    .eq('id', id)
+    .select('id');
+  if (error) throw error;
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error('permission_denied');
+  }
+  notifyProposalsChanged();
+  return data[0];
 }
 
 export function proposalErrorMessage(err, tr) {
@@ -124,10 +162,23 @@ export function proposalErrorMessage(err, tr) {
   if (msg.includes('not_signed_in')) {
     return tr('Bạn cần đăng nhập để gửi đề xuất.', 'Please sign in to send a proposal.', '请先登录再提交提案。');
   }
+  if (msg.includes('too_many')) {
+    return tr('Bạn đã gửi quá nhiều đề xuất trong 24 giờ qua. Vui lòng thử lại sau.', 'You have sent too many proposals in the last 24 hours. Please try again later.', '过去 24 小时内提交的提案过多，请稍后再试。');
+  }
+  if (msg.includes('not_pending')) {
+    return tr('Đề xuất này đã được xử lý trước đó.', 'This proposal has already been reviewed.', '该提案此前已被处理。');
+  }
+  if (msg.includes('proposals_kind_check') || err?.code === '23514') {
+    return tr(
+      'Cơ sở dữ liệu chưa mở loại đề xuất nội dung web. Ban Dev cần chạy tệp supabase/dot-11-proposals-content.sql trên Supabase.',
+      'The database has not enabled website content proposals yet. Dev needs to run supabase/dot-11-proposals-content.sql.',
+      '数据库尚未启用网站内容提案类型，开发组需先执行 supabase/dot-11-proposals-content.sql。'
+    );
+  }
   if (msg.includes('invalid_site_content')) {
     return tr('Đề xuất nội dung không đầy đủ khóa hoặc dữ liệu nên chưa thể áp dụng.', 'The content proposal is missing its section key or value and cannot be applied.', '该内容提案缺少键名或内容，无法应用。');
   }
-  if (msg.includes('row-level security') || msg.includes('permission') || msg.includes('42501')) {
+  if (msg.includes('forbidden') || msg.includes('row-level security') || msg.includes('permission') || err?.code === '42501') {
     return tr('Tài khoản hiện tại không có quyền thực hiện thao tác này.', 'Your account does not have permission for this action.', '当前账户无权执行此操作。');
   }
   if (msg.includes('not_found')) {
@@ -270,7 +321,6 @@ export function buildContentDiffRows(before, after, tr, { maxRows = 150 } = {}) 
       return;
     }
 
-    // Object đa ngôn ngữ { vi, en, zh }
     if (isTriple(a) || isTriple(b)) {
       for (const lang of ['vi', 'en', 'zh']) {
         const aText = isPlainObject(a) ? String(a[lang] ?? '') : (lang === 'vi' ? formatScalar(a, T) : '');
@@ -282,7 +332,6 @@ export function buildContentDiffRows(before, after, tr, { maxRows = 150 } = {}) 
       return;
     }
 
-    // Mảng
     if (Array.isArray(a) || Array.isArray(b)) {
       const aArr = Array.isArray(a) ? a : [];
       const bArr = Array.isArray(b) ? b : [];
@@ -299,7 +348,6 @@ export function buildContentDiffRows(before, after, tr, { maxRows = 150 } = {}) 
       return;
     }
 
-    // Object thường
     if (isPlainObject(a) || isPlainObject(b)) {
       const aObj = isPlainObject(a) ? a : {};
       const bObj = isPlainObject(b) ? b : {};
@@ -310,7 +358,6 @@ export function buildContentDiffRows(before, after, tr, { maxRows = 150 } = {}) 
       return;
     }
 
-    // Giá trị đơn (chuỗi / số / boolean / null / undefined)
     pushRow(pathParts, lastKey, formatScalar(a, T), formatScalar(b, T));
   };
 

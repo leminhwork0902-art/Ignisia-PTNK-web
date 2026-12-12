@@ -463,8 +463,14 @@ export default function SidePanel({
                     >
                       <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{isAdmin ? tr('Đề xuất chờ duyệt', 'Proposals to review', '待审核提案') : tr('Đề xuất của tôi', 'My proposals', '我的提案')}</span>
-                      {isAdmin && pendingProposals > 0 && (
-                        <span className="rounded-full bg-red-600 px-1.5 text-[10px] font-extrabold text-white">{pendingProposals}</span>
+                      {pendingProposals > 0 && (
+                        <span
+                          className={`rounded-full px-1.5 text-[10px] font-extrabold text-white ${
+                            isAdmin ? 'bg-red-600' : 'bg-amber-600'
+                          }`}
+                        >
+                          {pendingProposals}
+                        </span>
                       )}
                     </button>
                   )}

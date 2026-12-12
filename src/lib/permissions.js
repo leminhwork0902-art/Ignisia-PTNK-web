@@ -24,7 +24,9 @@ export function computeTier(currentUser, accessInfo, clubConfig, scope = null) {
   if (!currentUser?.email) return TIER.GUEST;
   if (checkIsAdminEmail(currentUser.email, clubConfig?.adminEmails)) return TIER.ADMIN;
   if (scope && (scope.orgEditor || scope.legacy)) return TIER.ADMIN;
-  if (accessInfo?.isClubMember) return accessInfo.isManager ? TIER.LEAD : TIER.MEMBER;
+  if (accessInfo?.isClubMember) return (accessInfo.isManager || scope?.lead) ? TIER.LEAD : TIER.MEMBER;
+  if (scope?.lead) return TIER.LEAD;
+  if (scope?.member) return TIER.MEMBER;
   return TIER.USER;
 }
 
@@ -43,6 +45,7 @@ export const EDIT_KINDS = {
   member_delete: { proposable: true },
   campaign_photo: { proposable: true, memberPropose: true },
   social_post: { proposable: true, memberPropose: true },
+  site_content: { proposable: true },
   social_embed: { proposable: false },
   settings: { proposable: false },
   access: { proposable: false },

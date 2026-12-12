@@ -143,8 +143,21 @@ function pickClub(cfg) {
       facebook: link(so.facebook, B.socials.facebook),
       tiktok: link(so.tiktok, B.socials.tiktok),
       instagram: link(so.instagram, B.socials.instagram),
+      instagramHandmade: link(so.instagramHandmade, B.socials.instagramHandmade),
       email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(so.email || '')) ? String(so.email) : B.socials.email,
     },
+    executiveContacts: (Array.isArray(c.executiveContacts) && c.executiveContacts.length
+      ? c.executiveContacts
+      : B.executiveContacts || []
+    )
+      .filter(isPlain)
+      .slice(0, 6)
+      .map((p) => ({
+        name: str(p.name, 80),
+        role: str(p.role, 80),
+        phone: str(p.phone, 24),
+      }))
+      .filter((p) => p.name && p.phone),
   };
 }
 
@@ -181,6 +194,18 @@ function normCampaign(row, detail, today) {
       .map((a) => (isPlain(a) ? [str(a.date, 30), str(a.title, 100)].filter(Boolean).join(' ') : ''))
       .filter(Boolean),
     imageDescription: str(d.imageDescription, 300),
+    genLabel: str(d.genLabel, 30),
+    postReportSummary: isPlain(d.postReport) ? str(d.postReport.summary, 280) : '',
+    postReportHighlights:
+      isPlain(d.postReport) && Array.isArray(d.postReport.highlights)
+        ? d.postReport.highlights.slice(0, 5).map((x) => str(x, 120)).filter(Boolean)
+        : [],
+    expenseItems: Array.isArray(d.expenseBreakdown)
+      ? d.expenseBreakdown
+          .slice(0, 6)
+          .map((x) => (isPlain(x) && str(x.item, 80) ? `${str(x.item, 80)} (${formatVnd(num(x.amount))})` : ''))
+          .filter(Boolean)
+      : [],
   };
 }
 
@@ -295,7 +320,7 @@ export function snapshotIsUsable(raw) {
 
 /* ------------------------------------------------------------------ dựng ngữ cảnh */
 
-const TYPE_LABEL = { workshop: 'Workshop', project: 'Chiến dịch', publication: 'Ấn phẩm' };
+const TYPE_LABEL = { workshop: 'Workshop', project: 'Chiến dịch', publication: 'Ấn phẩm', merch_workshop: 'Workshop / Ấn phẩm' };
 
 function campaignLine(c) {
   const kind = TYPE_LABEL[c.itemType] || 'Chiến dịch';
@@ -347,7 +372,8 @@ function baseLines(s, today, lang) {
     }
   }
   const so = club.socials;
-  lines.push(`Kênh liên hệ: Facebook ${so.facebook}; TikTok ${so.tiktok}; Instagram ${so.instagram}; Email ${so.email}.`);
+  const hm = so.instagramHandmade ? `; Instagram Handmade ${so.instagramHandmade}` : '';
+  lines.push(`Kênh liên hệ: Facebook ${so.facebook}; TikTok ${so.tiktok}; Instagram ${so.instagram}${hm}; Email ${so.email}.`);
   void lang;
   return lines;
 }
@@ -452,13 +478,36 @@ function extraSections(s, lang, today) {
       ),
     },
     {
+      id: 'contacts',
+      ...T(
+        ['so dien thoai', 'sdt', 'hotline', 'dien thoai', 'goi', 'lien he', 'ban dieu hanh', 'phone', 'call', 'contact', '电话', '联系'],
+        () =>
+          s.club.executiveContacts && s.club.executiveContacts.length
+            ? [
+                'Đầu mối liên hệ công khai Ban Điều Hành (trên chân trang web):',
+                ...s.club.executiveContacts.map((p) => `  + ${p.name}${p.role ? ` (${p.role})` : ''}: ${p.phone}`),
+              ]
+            : []
+      ),
+    },
+    {
       id: 'closed',
       ...T(
-        ['da ket thuc', 'ket thuc', 'truoc day', 'chien dich cu', 'past campaign*', 'ended', 'finished', 'completed', 'ket qua'],
+        [
+          'da ket thuc', 'ket thuc', 'truoc day', 'chien dich cu', 'past campaign*', 'ended', 'finished', 'completed', 'ket qua',
+          'springlebell', 'wrapped', 'club day', 'handmade', 'vong tay', 'he trong nang', 'truyen tin', 'thoi nien khieu',
+          'reverie', 'nguoi lai do', 'quoc khanh', 'pinocchia', 'solace', 'merch', 'an pham',
+        ],
         () => {
-          const closed = (s.campaigns || []).filter((c) => c.title && !isOpenCampaign(c)).slice(0, 6);
+          const closed = (s.campaigns || []).filter((c) => c.title && !isOpenCampaign(c)).slice(0, 10);
           return closed.length
-            ? ['Chiến dịch và workshop đã kết thúc:', ...closed.map((c) => `  + ${c.title}${c.goal ? `: đã quyên ${formatVnd(c.raised)} / mục tiêu ${formatVnd(c.goal)}` : ''}${c.recipientOrg ? `; nơi nhận: ${c.recipientOrg}` : ''}`)]
+            ? [
+                'Chiến dịch, workshop và ấn phẩm đã thực hiện:',
+                ...closed.map(
+                  (c) =>
+                    `  + ${c.genLabel ? `[${c.genLabel}] ` : ''}${c.title}${c.goal ? `: đã quyên ${formatVnd(c.raised)} / mục tiêu ${formatVnd(c.goal)}` : ''}${c.postReportSummary ? ` — ${squeeze(c.postReportSummary, 140)}` : ''}`
+                ),
+              ]
             : [];
         }
       ),
@@ -473,6 +522,10 @@ function campaignDetailLines(c) {
   if (c.recipientOrg) out.push(`  Nơi nhận: ${c.recipientOrg}${c.recipientAddress ? `, ${c.recipientAddress}` : ''}`);
   if (c.activities.length) out.push(`  Hoạt động: ${c.activities.join('; ')}`);
   if (c.imageDescription) out.push(`  Mô tả ảnh: ${c.imageDescription}`);
+  if (c.genLabel) out.push(`  Nhiệm kỳ: ${c.genLabel}`);
+  if (c.postReportSummary) out.push(`  Kết quả sau hoạt động: ${c.postReportSummary}`);
+  if (c.postReportHighlights.length) out.push(`  Điểm nổi bật: ${c.postReportHighlights.join('; ')}`);
+  if (c.expenseItems.length) out.push(`  Hạng mục giải ngân: ${c.expenseItems.join('; ')}`);
   return out;
 }
 

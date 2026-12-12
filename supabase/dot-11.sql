@@ -27,10 +27,10 @@ values
     'Workshop Giáng sinh "Springlebell"',
     'SPRINGLEBELL26',
     'Workshop',
-    'BeeStudious (Tầng 6, P.603B, Số 4 Nguyễn Đình Chiểu, Q.1, TP.HCM)',
+    'Hội trường lầu 5, Trường Phổ thông Năng khiếu – Cơ sở An Đông (153 Nguyễn Chí Thanh, Q.5, TP.HCM)',
     15000000, 0, 0, 9,
     '/images/campaigns/ws-springlebell-2026.jpg',
-    'Workshop trải nghiệm làm nến thơm cát, tô tượng và giao lưu âm nhạc mùa Giáng sinh 2026 tại BeeStudious (Số 4 Nguyễn Đình Chiểu, Q.1) ngày 20/12/2026 nhằm gây quỹ thiện nguyện cuối năm.'
+    'Workshop trải nghiệm làm nến thơm cát, tô tượng và giao lưu âm nhạc mùa Giáng sinh 2026 tại Hội trường lầu 5, Trường Phổ thông Năng khiếu – Cơ sở An Đông (153 Nguyễn Chí Thanh, Q.5, TP.HCM)'
   ),
   (
     'merch-wrapped-in-wonder-2026',
@@ -238,12 +238,12 @@ set config = jsonb_set(
       "endDate": "2026-12-20",
       "eventDate": "2026-12-20",
       "eventTime": "Ca 1: 09:00–11:30 (đón khách 08:30) | Ca 2: 14:00–16:30 (đón khách 13:30)",
-      "eventAddress": "BeeStudious – Indochina Park Tower, Khu B, Tầng 6, P.603B, Số 4 Nguyễn Đình Chiểu, P. Tân Định (P. Đa Kao, Q.1 cũ), TP.HCM",
-      "placeSlug": "beestudious-q1",
-      "registrationUrl": "[https://forms.gle/tpZYop5dLNQSYuje9](https://forms.gle/tpZYop5dLNQSYuje9)",
-      "bookletUrl": "[https://drive.google.com/file/d/1jslNnr1IGxA-uruUWdKUshTxegWRGcJ6/view](https://drive.google.com/file/d/1jslNnr1IGxA-uruUWdKUshTxegWRGcJ6/view)",
+      "eventAddress": "Hội trường lầu 5, Trường Phổ thông Năng khiếu – Cơ sở An Đông (153 Nguyễn Chí Thanh, Q.5, TP.HCM)",
+      "placeSlug": "ptnk-an-dong",
+      "registrationUrl": "https://forms.gle/tpZYop5dLNQSYuje9",
+      "bookletUrl": "https://drive.google.com/file/d/1jslNnr1IGxA-uruUWdKUshTxegWRGcJ6/view",
       "storyTitle": "Thắp sáng mùa Giáng sinh qua từng hũ nến thơm cát và nét cọ tô tượng",
-      "storyContent": "Workshop Giáng sinh Springlebell mở ra không gian thủ công ấm áp ngày 20/12/2026 tại BeeStudious (Số 4 Nguyễn Đình Chiểu, Q.1). Người tham dự tự tay pha màu nến cát thơm, trang trí tượng lễ hội và thưởng thức âm nhạc acoustic. Toàn bộ lợi nhuận đóng góp trực tiếp vào quỹ thiện nguyện cuối năm của Ignisia PTNK.",
+      "storyContent": "Workshop Giáng sinh Springlebell mở ra không gian thủ công ấm áp ngày 20/12/2026 tại Hội trường lầu 5, Trường Phổ thông Năng khiếu – Cơ sở An Đông (153 Nguyễn Chí Thanh, Q.5). Người tham dự tự tay pha màu nến cát thơm, trang trí tượng lễ hội và thưởng thức âm nhạc acoustic. Toàn bộ lợi nhuận đóng góp trực tiếp vào quỹ thiện nguyện cuối năm của Ignisia PTNK.",
       "activities": [
         "Vé Regular đơn: 129.000đ/vé (đã bao gồm nguyên vật liệu + 1 teabreak)",
         "Vé Regular đôi: 229.000đ/2 vé (đã bao gồm nguyên vật liệu + 2 teabreak)",
