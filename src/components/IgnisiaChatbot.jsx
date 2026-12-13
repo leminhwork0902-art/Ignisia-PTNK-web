@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Flame, MessageCircle, Send, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import { Flame, Mail, MessageCircle, Send, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { RECRUIT_DEFAULT } from '../data/introContent';
 import { useLanguage } from '../lib/i18n';
@@ -11,7 +11,9 @@ import { loadFaq } from '../lib/faqStore';
 import { redactSensitive } from '../lib/chatText';
 import { supabase } from '../lib/supabaseClient';
 import { bumpStat } from '../lib/statsApp';
-import { FALLBACK_REPLIES, FAQ_ENTRIES, QUICK_PROMPTS, matchFaq } from '../data/chatbotFaq';
+import { FALLBACK_REPLIES, FAQ_ENTRIES, matchFaq } from '../data/chatbotFaq';
+import { buildQuickPrompts, looksUnanswered, quotaLine } from '../lib/botPrompts';
+import { EMPTY_CLUB_QUESTION, submitClubQuestion, validateClubQuestion } from '../lib/clubQuestion';
 
 const MAX_INPUT_LENGTH = 400;
 const COOLDOWN_MS = 3000;
@@ -34,9 +36,9 @@ function buildContext({
           .slice(0, 12)
           .map(
             (c) =>
-              `  + ${c.title} (${c.location || 'TP.HCM'}): mục tiêu ${formatMoney(
-                c.goal
-              )}, nội dung chuyển khoản: IGNISIA UNG HO ${c.code}`
+              `  + ${c.title} (${c.location || 'TP.HCM'}): ${
+                c.goal > 0 ? `mục tiêu ${formatMoney(c.goal)}, ` : ''
+              }nội dung chuyển khoản: IGNISIA UNG HO ${c.code}`
           )
           .join('\n')
       : '  (Chưa có chiến dịch nào trên website. Có thể đóng góp vào quỹ chung với nội dung: IGNISIA UNG HO QUYCHUNG).';
@@ -155,14 +157,22 @@ export default function IgnisiaChatbot({
   const [loading, setLoading] = useState(false);
   const [quota, setQuota] = useState(null); // { used, limit, member } do máy chủ báo sau mỗi lượt hỏi AI
   const [messages, setMessages] = useState([{ role: 'model', kind: 'greeting' }]);
+  // Biểu mẫu "Gửi câu hỏi cho CLB" đang mở ở tin nhắn thứ `idx` (chỉ một biểu mẫu mỗi lúc).
+  const [ask, setAsk] = useState(null); // { idx, form, busy, error }
 
   const endRef = useRef(null);
+  const askFormRef = useRef(null);
   const lastSentAtRef = useRef(0);
   const engineRef = useRef(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isOpen]);
+
+  // Mở biểu mẫu gửi câu hỏi thì cuộn xuống để thấy cả nút Gửi.
+  useEffect(() => {
+    if (ask && askFormRef.current) askFormRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [ask ? ask.idx : -1, ask && ask.form.contact.trim() ? 1 : 0, ask && ask.error ? 1 : 0]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -172,6 +182,29 @@ export default function IgnisiaChatbot({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onToggle]);
+
+  // Mỗi lần mở khung chat: xem còn bao nhiêu lượt hỏi AI hôm nay (không trừ lượt). Lỗi thì giao diện nói mức mặc định.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let dead = false;
+    (async () => {
+      try {
+        const token = await getAccessToken();
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ action: 'quota' }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!dead && res.ok && data && data.quota && Number(data.quota.limit) > 0) setQuota(data.quota);
+      } catch {
+        // không có máy chủ (chạy thử cục bộ) hoặc mất mạng: bỏ qua
+      }
+    })();
+    return () => {
+      dead = true;
+    };
+  }, [isOpen]);
 
   // Mỗi lần mở khung chat: nạp (hoặc làm mới) bộ hỏi đáp mờ. Lỗi thì thôi, vẫn còn tầng từ khóa và AI.
   useEffect(() => {
@@ -270,7 +303,7 @@ export default function IgnisiaChatbot({
       if (res.ok && data?.ok && data?.reply) {
         if (data.quota) setQuota(data.quota);
         bumpStat('chat_ai');
-        addModel({ text: data.reply, source: 'ai', q: text });
+        addModel({ text: data.reply, source: 'ai', q: text, askable: looksUnanswered(data.reply) });
         return;
       }
 
@@ -291,14 +324,16 @@ export default function IgnisiaChatbot({
                 `您今天的 ${limit} 次小火苗 AI 提问已用完。登录成员账号每天可提问 40 次。常见问题我仍然可以正常回答。`
               ),
           suggest,
+          q: text,
+          askable: true,
         });
         return;
       }
 
       // 5. Fallback mượt khi AI bận hoặc chưa bật serverless local
-      addModel({ text: getFallbackReply(text, { campaigns, clubConfig, stats }, lang), suggest });
+      addModel({ text: getFallbackReply(text, { campaigns, clubConfig, stats }, lang), suggest, q: text, askable: true });
     } catch {
-      addModel({ text: getFallbackReply(text, { campaigns, clubConfig, stats }, lang) });
+      addModel({ text: getFallbackReply(text, { campaigns, clubConfig, stats }, lang), q: text, askable: true });
     } finally {
       setLoading(false);
     }
@@ -308,7 +343,7 @@ export default function IgnisiaChatbot({
   const rate = (idx, rating) => {
     const msg = messages[idx];
     if (!msg || msg.rating || !msg.q) return;
-    setMessages((prev) => prev.map((m, i) => (i === idx ? { ...m, rating } : m)));
+    setMessages((prev) => prev.map((m, i) => (i === idx ? { ...m, rating, askable: m.askable || rating === -1 } : m)));
     if (!supabase) return;
     supabase
       .from('chat_feedback')
@@ -326,12 +361,48 @@ export default function IgnisiaChatbot({
       );
   };
 
-  const quickPrompts = QUICK_PROMPTS[lang] || QUICK_PROMPTS.vi;
+  const quickPrompts = useMemo(() => buildQuickPrompts(lang, { campaigns, recruit }), [lang, campaigns, recruit]);
+
+  const openAsk = (idx) => {
+    const msg = messages[idx];
+    if (!msg) return;
+    setAsk({ idx, form: { ...EMPTY_CLUB_QUESTION, question: redactSensitive(msg.q || '', clubEmails).slice(0, 500) }, busy: false, error: '' });
+  };
+  const patchAsk = (patch) => setAsk((a) => (a ? { ...a, ...patch } : a));
+  const patchAskForm = (patch) => setAsk((a) => (a ? { ...a, error: '', form: { ...a.form, ...patch } } : a));
+
+  const submitAsk = async () => {
+    if (!ask || ask.busy) return;
+    const v = validateClubQuestion(ask.form);
+    if (!v.ok) {
+      patchAsk({ error: v.errors.question ? 'question' : v.errors.consent ? 'consent' : 'contact' });
+      return;
+    }
+    patchAsk({ busy: true, error: '' });
+    const r = await submitClubQuestion(supabase, ask.form, lang, clubEmails);
+    if (r.ok) {
+      const at = ask.idx;
+      setMessages((prev) => prev.map((m, i) => (i === at ? { ...m, asked: true } : m)));
+      setAsk(null);
+      bumpStat('club_question');
+    } else {
+      patchAsk({ busy: false, error: r.error });
+    }
+  };
+
+  const askErrorText = (key) => {
+    if (key === 'question') return tr('Bạn viết giúp mình câu hỏi nhé.', 'Please write your question.', '请先写下你的问题。');
+    if (key === 'consent') return tr('Bạn tích đồng ý để CLB lưu cách liên hệ, hoặc xóa ô liên hệ.', 'Tick the consent box, or clear the contact field.', '请勾选同意，或清空联系方式。');
+    if (key === 'contact') return tr('Email hoặc số điện thoại chưa đúng. Bạn có thể bỏ trống ô này.', 'That email or phone number looks wrong. You can leave it empty.', '邮箱或电话格式不对，也可以留空。');
+    if (key === 'too_many') return tr('Bạn gửi hơi nhiều rồi, thử lại sau ít phút nhé.', 'Too many questions sent. Please try again in a few minutes.', '发送太频繁，请几分钟后再试。');
+    if (key === 'network') return tr('Chưa gửi được, bạn kiểm tra mạng rồi thử lại nhé.', 'Could not send. Check your connection and try again.', '发送失败，请检查网络后重试。');
+    return tr('Chưa gửi được. Bạn nhắn Fanpage của CLB giúp mình nhé.', 'Could not send. Please message the club Fanpage instead.', '发送失败，请改为给社团粉丝专页留言。');
+  };
 
   return (
-    <div className="fixed bottom-5 right-5 z-40">
+    <div className="fixed bottom-24 right-4 z-40 md:bottom-5 md:right-5">
       {isOpen ? (
-        <div className="flex h-[500px] w-[350px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+        <div className="flex h-[500px] w-[350px] max-w-[calc(100vw_-_2rem)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
           <div className="flex items-center justify-between bg-brand px-4 py-3.5 text-white">
             <div className="flex items-center gap-2.5">
               <img
@@ -394,6 +465,103 @@ export default function IgnisiaChatbot({
                       ))}
                     </div>
                   )}
+                  {msg.role !== 'user' && msg.askable && msg.q && !msg.asked && !(ask && ask.idx === idx) && (
+                    <button
+                      type="button"
+                      onClick={() => openAsk(idx)}
+                      className="mt-1.5 inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-brand hover:text-brand"
+                    >
+                      <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                      {tr('Gửi câu hỏi cho CLB', 'Send this question to the club', '把问题发给社团')}
+                    </button>
+                  )}
+                  {msg.asked && (
+                    <p className="mt-1.5 text-[11px] text-emerald-700">
+                      {tr('Đã gửi cho CLB. Ban Điều hành sẽ xem và bổ sung vào Hỏi đáp.', 'Sent to the club. The Executive Board will read it and add it to the FAQ.', '已发送给社团，执行委员会会查看并补充到常见问题。')}
+                    </p>
+                  )}
+                  {ask && ask.idx === idx && (
+                    <form
+                      ref={askFormRef}
+                      className="mt-1.5 space-y-1.5 rounded-xl border border-slate-200 bg-white p-2.5"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        submitAsk();
+                      }}
+                    >
+                      <label className="block text-[10px] font-semibold text-slate-500" htmlFor={`ask-q-${idx}`}>
+                        {tr('Câu hỏi gửi cho CLB', 'Question for the club', '发给社团的问题')}
+                      </label>
+                      <textarea
+                        id={`ask-q-${idx}`}
+                        rows={2}
+                        maxLength={500}
+                        value={ask.form.question}
+                        onChange={(e) => patchAskForm({ question: e.target.value })}
+                        className="w-full resize-none rounded-lg border border-slate-200 px-2 py-1.5 text-xs outline-none focus:border-brand"
+                      />
+                      <label className="block text-[10px] font-semibold text-slate-500" htmlFor={`ask-c-${idx}`}>
+                        {tr('Email hoặc số điện thoại để CLB trả lời (không bắt buộc)', 'Email or phone for a reply (optional)', '用于回复的邮箱或电话（选填）')}
+                      </label>
+                      <input
+                        id={`ask-c-${idx}`}
+                        type="text"
+                        maxLength={120}
+                        autoComplete="off"
+                        value={ask.form.contact}
+                        onChange={(e) => patchAskForm({ contact: e.target.value })}
+                        className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs outline-none focus:border-brand"
+                      />
+                      {ask.form.contact.trim() && (
+                        <label className="flex items-start gap-1.5 text-[10px] leading-snug text-slate-600">
+                          <input
+                            type="checkbox"
+                            checked={ask.form.consent}
+                            onChange={(e) => patchAskForm({ consent: e.target.checked })}
+                            className="mt-0.5"
+                          />
+                          <span>
+                            {tr(
+                              'Mình đồng ý để CLB lưu cách liên hệ này, chỉ để trả lời câu hỏi.',
+                              'I agree to the club storing this contact, only to reply to my question.',
+                              '我同意社团保存该联系方式，仅用于回复我的问题。'
+                            )}
+                          </span>
+                        </label>
+                      )}
+                      <input
+                        type="text"
+                        name="website"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        aria-hidden="true"
+                        value={ask.form.website}
+                        onChange={(e) => patchAskForm({ website: e.target.value })}
+                        className="absolute -left-[9999px] h-0 w-0 opacity-0"
+                      />
+                      {ask.error && (
+                        <p role="alert" className="text-[10px] font-semibold text-rose-600">
+                          {askErrorText(ask.error)}
+                        </p>
+                      )}
+                      <div className="flex gap-1.5">
+                        <button
+                          type="submit"
+                          disabled={ask.busy}
+                          className="rounded-lg bg-brand px-3 py-1 text-[11px] font-bold text-white hover:bg-brand-hover disabled:opacity-60"
+                        >
+                          {ask.busy ? tr('Đang gửi...', 'Sending...', '发送中...') : tr('Gửi', 'Send', '发送')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAsk(null)}
+                          className="rounded-lg border border-slate-200 px-3 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                        >
+                          {tr('Hủy', 'Cancel', '取消')}
+                        </button>
+                      </div>
+                    </form>
+                  )}
                   {msg.role !== 'user' && msg.q && (
                     <div className="mt-1 flex items-center gap-1 pl-1 text-slate-400">
                       <button
@@ -427,25 +595,34 @@ export default function IgnisiaChatbot({
             {loading && (
               <div className="flex justify-start">
                 <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-500">
-                  {tr('Bé Lửa đang gõ... 🔥', 'Bé Lửa is typing... 🔥', '小火苗正在输入... 🔥')}
+                  {tr('Bé Lửa đang gõ...', 'Bé Lửa is typing...', '小火苗正在输入...')}
                 </div>
               </div>
             )}
             <div ref={endRef} />
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto border-t border-slate-100 bg-white px-3 py-2">
+          {!ask && (
+          <div
+            className={`flex gap-1.5 border-t border-slate-100 bg-white px-3 py-2 ${
+              messages.length > 2 ? 'overflow-x-auto' : 'flex-wrap'
+            }`}
+            aria-label={tr('Gợi ý nhanh', 'Quick questions', '快捷提问')}
+            data-testid="chat-chips"
+          >
             {quickPrompts.map((q) => (
               <button
-                key={q}
+                key={q.id}
                 type="button"
-                onClick={() => sendMessage(q)}
+                title={q.text}
+                onClick={() => sendMessage(q.text)}
                 className="shrink-0 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-brand hover:bg-orange-100"
               >
-                {q}
+                {q.label}
               </button>
             ))}
           </div>
+          )}
 
           <form
             onSubmit={(e) => {
@@ -472,24 +649,21 @@ export default function IgnisiaChatbot({
               <Send className="h-4 w-4" />
             </button>
           </form>
-          <div className="border-t border-slate-100 bg-white px-3 pb-2 pt-1 text-center text-[10px] text-slate-400">
-            {quota && quota.limit
-              ? tr(
-                  `Còn ${Math.max(0, quota.limit - quota.used)}/${quota.limit} lượt hỏi AI hôm nay`,
-                  `${Math.max(0, quota.limit - quota.used)}/${quota.limit} AI questions left today`,
-                  `今天还剩 ${Math.max(0, quota.limit - quota.used)}/${quota.limit} 次 AI 提问`
-                )
-              : tr(
-                  'Đừng gửi mật khẩu, mã OTP hay số tài khoản cho Bé Lửa nhé.',
-                  'Please do not send passwords, OTP codes or account numbers.',
-                  '请勿向小火苗发送密码、验证码或账号。'
-                )}
+          <div className="border-t border-slate-100 bg-white px-3 pb-2 pt-1 text-center text-[10px] leading-snug text-slate-500" data-testid="chat-quota">
+            <p>{quotaLine(quota, tr)}</p>
+            <p className="text-slate-400">
+              {tr(
+                'Đừng gửi mật khẩu, mã OTP hay số tài khoản cho Bé Lửa nhé.',
+                'Please do not send passwords, OTP codes or account numbers.',
+                '请勿向小火苗发送密码、验证码或账号。'
+              )}
+            </p>
           </div>
         </div>
       ) : (
         <button
           onClick={() => onToggle(true)}
-          className="group flex items-center gap-2 rounded-full bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-300/60 transition hover:bg-brand-hover hover:scale-105"
+          className="group flex items-center gap-2 rounded-full bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-300/60 transition hover:bg-brand-hover hover:scale-[1.02] motion-reduce:transform-none"
         >
           <Flame className="h-5 w-5 fill-amber-200 text-amber-200 transition group-hover:rotate-12" />
           <span>{tr('Hỏi Bé Lửa AI', 'Ask Bé Lửa AI', '问小火苗 AI')}</span>

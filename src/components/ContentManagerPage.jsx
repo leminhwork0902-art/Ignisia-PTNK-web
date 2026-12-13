@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import CrudTab from './manage/CrudTab';
-import { AuditTab, ErrorsTab, NewsletterTab, NoticesTab, QnaTab, SectionsTab, StatsTab, TrashTab } from './manage/Tabs';
+import { AuditTab, ErrorsTab, MonitorTab, NewsletterTab, NoticesTab, QnaTab, SectionsTab, SponsorInquiriesTab, StatsTab, TrashTab } from './manage/Tabs';
 import { FAQ_CONFIG, JOURNEY_CONFIG, NOTES_CONFIG, ORGS_CONFIG } from './manage/configs';
 import { useEditAccess } from '../lib/editAccess';
 import { TIER } from '../lib/permissions';
@@ -68,10 +68,12 @@ export default function ContentManagerPage({ campaigns = [], isDev = false }) {
         {tab === 'journey' && <CrudTab key="journey" config={JOURNEY_CONFIG} />}
         {tab === 'notices' && <NoticesTab campaigns={campaigns} />}
         {tab === 'newsletter' && <NewsletterTab />}
+        {tab === 'sponsors' && <SponsorInquiriesTab />}
         {tab === 'qna' && <QnaTab campaigns={campaigns} />}
         {tab === 'audit' && <AuditTab />}
         {tab === 'trash' && <TrashTab />}
         {tab === 'stats' && <StatsTab />}
+        {tab === 'monitor' && <MonitorTab />}
         {tab === 'errors' && isDev && <ErrorsTab />}
       </div>
     </div>

@@ -296,7 +296,7 @@ function OrgEditorModal({ initial, onClose, onSaved }) {
 }
 
 /** Trang "Tổ chức tin tưởng": 3 nhóm rõ ràng (Hệ thống ĐHQG-HCM, 20 CLB PTNK, Doanh nghiệp & Đối tác), tìm kiếm tức thì, modal chi tiết và công cụ quản trị cho BOD/Dev. */
-export default function TrustedOrgsPage() {
+export default function TrustedOrgsPage({ campaigns = [] }) {
   const tr = useTr();
   const clubs = useTrustedOrgs();
   const { tier } = useEditAccess();
@@ -316,7 +316,7 @@ export default function TrustedOrgsPage() {
       q,
       items,
       (o) =>
-        `${o.name} ${o.shortName || ''} ${o.code || ''} ${pickTr(tr, o.field)} ${pickTr(tr, o.campus)} ${pickTr(tr, o.fields)} ${pickTr(tr, o.relation)} ${o.desc || ''}`,
+        `${o.name} ${o.shortName || ''} ${o.code || ''} ${pickTr(tr, o.field)} ${pickTr(tr, o.tierBadge)} ${(o.campaigns || []).join(' ')} ${pickTr(tr, o.campus)} ${pickTr(tr, o.fields)} ${pickTr(tr, o.relation)} ${o.desc || ''}`,
       { threshold: 0.45, limit: 120 }
     ).map((r) => r.item);
   };
@@ -409,6 +409,8 @@ export default function TrustedOrgsPage() {
 
   const renderCard = (o, { editable = false } = {}) => {
     const fieldText = pickTr(tr, o.field);
+    const tierText = pickTr(tr, o.tierBadge);
+    const campaignsList = Array.isArray(o.campaigns) ? o.campaigns.filter(Boolean) : [];
     const descText = pickTr(tr, o.relation) || pickTr(tr, o.fields) || o.desc || '';
     const noteText = pickTr(tr, o.note);
 
@@ -443,6 +445,11 @@ export default function TrustedOrgsPage() {
                 {tr('Đang tuyển', 'Recruiting', '招募中')}
               </span>
             ) : null}
+            {tierText ? (
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                {tierText}
+              </span>
+            ) : null}
           </div>
 
           {fieldText ? <p className="mt-0.5 text-[11px] font-bold text-brand">{fieldText}</p> : null}
@@ -451,6 +458,24 @@ export default function TrustedOrgsPage() {
             <p className="mt-1.5 line-clamp-2 rounded-xl bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-900">
               {noteText}
             </p>
+          ) : null}
+
+          {campaignsList.length > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {campaignsList.slice(0, 2).map((c) => (
+                <span
+                  key={c}
+                  className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600"
+                >
+                  {c}
+                </span>
+              ))}
+              {campaignsList.length > 2 ? (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                  +{campaignsList.length - 2}
+                </span>
+              ) : null}
+            </div>
           ) : null}
 
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -677,7 +702,7 @@ export default function TrustedOrgsPage() {
         </div>
       )}
 
-      <OrgDetailModal org={activeOrg} onClose={() => setActiveOrg(null)} />
+      <OrgDetailModal org={activeOrg} onClose={() => setActiveOrg(null)} campaigns={campaigns} />
 
       {editingOrg !== undefined ? (
         <OrgEditorModal

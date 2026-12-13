@@ -58,7 +58,7 @@ export default (c) => ({
         items: [
           {
             title: 'Tài khoản',
-            text: 'Email, họ tên và mật khẩu. Mật khẩu được lưu dưới dạng mã hóa một chiều nên mình không đọc được. Nếu bạn đăng nhập bằng Google, Google gửi cho mình tên, email và ảnh đại diện công khai. Dùng để tạo tài khoản, gửi mã OTP và bảo vệ tài khoản.',
+            text: 'Email, họ tên và mật khẩu. Mật khẩu được lưu dưới dạng mã hóa một chiều nên mình không đọc được. Nếu bạn đăng nhập bằng Google, Google gửi cho mình tên, email và ảnh đại diện công khai. Dùng để tạo tài khoản, gửi mã OTP và bảo vệ tài khoản. Nếu bạn vào web bằng link mời của một thành viên (có ?ref=), tên đăng nhập công khai của người mời được nhớ trên trình duyệt của bạn 30 ngày và, nếu bạn tạo tài khoản, được ghi kèm hồ sơ để CLB biết ai đã mời. Không có phần thưởng nào gắn với việc này.',
           },
           {
             title: 'Hồ sơ công khai',
@@ -82,7 +82,11 @@ export default (c) => ({
           },
           {
             title: 'Trò chuyện với Bé Lửa',
-            text: 'Câu hỏi của bạn được gửi qua máy chủ của website tới dịch vụ AI (Groq) để tạo câu trả lời. Website không lưu cuộc trò chuyện vào cơ sở dữ liệu của CLB. Vì vậy đừng nhập mật khẩu, mã OTP hay thông tin cá nhân vào khung chat.',
+            text: 'Câu hỏi của bạn được gửi qua máy chủ của website tới dịch vụ AI (Groq) để tạo câu trả lời. Website không lưu cuộc trò chuyện vào cơ sở dữ liệu của CLB. Chỉ khi bạn bấm nút thích hoặc không thích, câu hỏi và câu trả lời đó mới được lưu ẩn danh (đã che email, số điện thoại, mật khẩu) để CLB sửa Bé Lửa. Số lượt hỏi mỗi ngày được đếm theo tài khoản, hoặc theo một mã băm của địa chỉ IP và trình duyệt, không lưu IP gốc. Vì vậy đừng nhập mật khẩu, mã OTP hay thông tin cá nhân vào khung chat.',
+          },
+          {
+            title: 'Câu hỏi gửi cho CLB',
+            text: 'Khi Bé Lửa chưa trả lời được, bạn có thể bấm "Gửi câu hỏi cho CLB". Câu hỏi được che email, số điện thoại, mật khẩu rồi lưu lại để Ban Điều hành đọc. Cách liên hệ (email hoặc số điện thoại) là tùy chọn và chỉ được lưu khi bạn tích đồng ý. Chỉ Ban Điều hành và Ban Dev đọc được.',
           },
           {
             title: 'Nhật ký làm việc (chỉ thành viên CLB)',
@@ -90,7 +94,7 @@ export default (c) => ({
           },
           {
             title: 'Kỹ thuật và chống robot',
-            text: 'Cloudflare Turnstile kiểm tra bạn là người thật. Các nhà cung cấp hạ tầng có thể ghi nhật ký kỹ thuật (địa chỉ IP, thời gian truy cập) để vận hành và chống lạm dụng. Trình duyệt của bạn nhớ ngôn ngữ, phiên đăng nhập và trạng thái đã đọc thông báo.',
+            text: 'Cloudflare Turnstile kiểm tra bạn là người thật. Các nhà cung cấp hạ tầng có thể ghi nhật ký kỹ thuật (địa chỉ IP, thời gian truy cập) để vận hành và chống lạm dụng. Khi trang bị lỗi, trình duyệt gửi về một bản ghi lỗi đã lược bỏ thông tin cá nhân (nội dung lỗi, trang đang mở, phiên bản web) để Ban Dev sửa. Trình duyệt của bạn nhớ ngôn ngữ, phiên đăng nhập và trạng thái đã đọc thông báo.',
           },
         ],
       },
@@ -123,7 +127,7 @@ export default (c) => ({
       { t: 'h', text: '3. Giữ trong bao lâu?' },
       {
         t: 'p',
-        text: 'Dữ liệu tài khoản được giữ đến khi bạn xóa tài khoản hoặc yêu cầu xóa. Sao kê thu chi là sổ sách của quỹ, nên dòng giao dịch (số tiền, ngày, chiến dịch) được giữ lại để minh bạch, nhưng bạn có thể yêu cầu ẩn tên. Nhật ký kỹ thuật do nhà cung cấp hạ tầng tự xóa theo chính sách của họ.',
+        text: 'Dữ liệu tài khoản được giữ đến khi bạn xóa tài khoản hoặc yêu cầu xóa. Sao kê thu chi là sổ sách của quỹ, nên dòng giao dịch (số tiền, ngày, chiến dịch) được giữ lại để minh bạch, nhưng bạn có thể yêu cầu ẩn tên. Nhật ký kỹ thuật do nhà cung cấp hạ tầng tự xóa theo chính sách của họ. Phản hồi thích hoặc không thích dành cho Bé Lửa giữ tối đa 90 ngày, câu hỏi gửi cho CLB giữ tối đa 180 ngày, bản ghi lỗi trình duyệt giữ tối đa 60 ngày, bộ đếm lượt hỏi chỉ giữ vài ngày. Sau đó hệ thống tự xóa.',
       },
       { t: 'h', text: '4. Bảo vệ dữ liệu' },
       {
@@ -344,7 +348,7 @@ export default (c) => ({
           },
           {
             q: 'Bé Lửa có lưu cuộc trò chuyện của mình không?',
-            a: 'Website không lưu nội dung chat vào cơ sở dữ liệu của CLB. Tuy nhiên câu hỏi được gửi tới dịch vụ AI để tạo câu trả lời, nên đừng nhập thông tin cá nhân, mật khẩu hay mã OTP.',
+            a: 'Website không lưu nội dung chat vào cơ sở dữ liệu của CLB, trừ khi bạn bấm nút thích hoặc không thích (khi đó chỉ câu hỏi và câu trả lời đó được lưu ẩn danh tối đa 90 ngày) hoặc tự gửi câu hỏi cho CLB. Câu hỏi vẫn được gửi tới dịch vụ AI để tạo câu trả lời, nên đừng nhập thông tin cá nhân, mật khẩu hay mã OTP.',
           },
           {
             q: 'Dữ liệu của mình có bị bán hoặc dùng để quảng cáo không?',

@@ -3,18 +3,15 @@ import { ArrowLeft, CalendarDays, HeartHandshake } from 'lucide-react';
 import Navbar from './components/Navbar';
 import SidePanel from './components/SidePanel';
 import HeroSection from './components/HeroSection';
-import CharityMapSection from './components/CharityMapSection';
 import SubPageClubHeader from './components/SubPageClubHeader';
 import UpcomingEvents from './components/UpcomingEvents';
-import TrustedOrgsStrip from './components/TrustedOrgsStrip';
 import { jumpToAnchor } from './lib/jump';
-import CampaignSection from './components/CampaignSection';
-import ClubScheduleSection from './components/ClubScheduleSection';
 import Footer from './components/Footer';
 import { CLUB_CONFIG } from './data/clubConfig';
 import { applySeasonTheme } from './lib/season';
 import { MOCK_TRANSACTIONS } from './data/mockTransactions';
 import { formatVnTime, getCampaignDaysLeft, useVnToday } from './lib/time';
+import { withCampaignPhotos } from './lib/campaignPhotoLayer';
 import DialogHost from './components/DialogHost';
 import ContentEditorHost from './components/content/ContentEditorHost';
 import { SiteBanner, MaintenanceScreen, useMaintenanceOn } from './components/SiteBanner';
@@ -37,7 +34,8 @@ import { fetchLinkedMembers, fetchMemberEmails } from './lib/clubApi';
 import { sortCampaignsByTime, sortScheduleItems } from './lib/sortByTime';
 import { OPEN_AUTH_EVENT, applySupportCount, setEngagementUser, startEngagementRealtime } from './lib/engagement';
 import { countVisit } from './lib/statsApp';
-import { askReauth } from './lib/reauth';
+import { askReauth, reauth } from './lib/reauth';
+import { applyFundChange, fundErrorMessage } from './lib/fundLock';
 import ReauthHost from './components/ReauthHost';
 import { bankConfigChanged } from './lib/reauthCore';
 import { consumeOAuthWelcome } from './lib/loginWelcome';
@@ -57,6 +55,11 @@ import {
 } from './lib/supabaseClient';
 
 const loadStatementSection = () => import('./components/StatementSection');
+// Phần nặng hoặc nằm dưới màn hình đầu: chỉ tải khi trang đó được mở (xem docs/BAO_CAO_TOC_DO.md).
+const CharityMapSection = lazy(() => import('./components/CharityMapSection'));
+const TrustedOrgsStrip = lazy(() => import('./components/TrustedOrgsStrip'));
+const CampaignSection = lazy(() => import('./components/CampaignSection'));
+const ClubScheduleSection = lazy(() => import('./components/ClubScheduleSection'));
 const StatementSection = lazy(loadStatementSection);
 const SocialFeedSection = lazy(() => import('./components/SocialFeedV2'));
 const IntroPage = lazy(() => import('./components/IntroPage'));
@@ -71,6 +74,8 @@ const WelcomeOverlay = lazy(() => import('./components/WelcomeOverlay'));
 const LeaderboardPage = lazy(() => import('./components/LeaderboardPage'));
 const FaqPage = lazy(() => import('./components/FaqPage'));
 const SponsorPage = lazy(() => import('./components/SponsorPage'));
+const SponsorProfilePage = lazy(() => import('./components/SponsorProfilePage'));
+const SlideshowPage = lazy(() => import('./components/SlideshowPage'));
 const TrustedOrgsPage = lazy(() => import('./components/TrustedOrgsPage'));
 const CharityAccountPage = lazy(() => import('./components/CharityAccountPage'));
 const ContentManagerPage = lazy(() => import('./components/ContentManagerPage'));
@@ -83,7 +88,18 @@ const PolicyDialog = lazy(() => import('./components/PolicyDialog'));
 const ProposalsInbox = lazy(() => import('./components/ProposalsInbox'));
 
 const CLUB_CONFIG_STORAGE_KEY = 'ignisia_ptnk_club_config_v1';
-const CAMPAIGNS_STORAGE_KEY = 'ignisia_ptnk_campaigns_v1';
+const CAMPAIGNS_STORAGE_KEY = 'ignisia_ptnk_campaigns_v2';
+
+// Bảng campaigns trên Supabase chỉ lưu số ngày còn lại (không tự giảm theo ngày) nên không đủ để biết chiến dịch đã
+// kết thúc chưa. Các trường lịch / trạng thái dưới đây lấy từ dữ liệu gốc làm lớp nền thấp nhất; chi tiết Ban điều hành đã
+// lưu trong club_settings và dữ liệu từ bảng campaigns vẫn được ưu tiên hơn.
+const SCHEDULE_KEYS = ['endDate', 'eventDate', 'eventTime', 'eventAddress', 'soldOut', 'itemType'];
+const SEED_SCHEDULE_BY_ID = Object.fromEntries(
+  INITIAL_CAMPAIGNS.map((c) => [
+    c.id,
+    Object.fromEntries(SCHEDULE_KEYS.filter((k) => c[k] !== undefined && c[k] !== '').map((k) => [k, c[k]])),
+  ])
+);
 const ORG_MEMBERS_STORAGE_KEY = 'ignisia_ptnk_org_members_v2';
 const CLUB_SCHEDULE_STORAGE_KEY = 'ignisia_ptnk_club_schedule_v2';
 const INTERNAL_TASKS_STORAGE_KEY = 'ignisia_ptnk_internal_tasks_v1';
@@ -107,6 +123,7 @@ const PATH_TO_ROUTE = {
   '/bang-xep-hang': { page: 'leaderboard', subTab: 'list' },
   '/hoi-dap': { page: 'faq', subTab: 'list' },
   '/nha-tai-tro': { page: 'sponsor', subTab: 'list' },
+  '/trinh-chieu': { page: 'slideshow', subTab: 'list' },
   '/to-chuc-tin-tuong': { page: 'orgs', subTab: 'list' },
   '/tai-khoan-thien-nguyen': { page: 'charity', subTab: 'list' },
   '/quan-ly': { page: 'manage', subTab: 'list' },
@@ -141,6 +158,8 @@ const PAGE_TITLES = {
   orgs: 'Tổ chức tin tưởng',
   charity: 'Tài khoản thiện nguyện',
   manage: 'Quản lý nội dung',
+  slideshow: 'Trình chiếu sự kiện',
+  sponsorprofile: 'Đơn vị đồng hành',
 };
 
 // Tên trang (breadcrumb) cho các trang mới, đủ 3 ngôn ngữ [vi, en, zh].
@@ -150,6 +169,7 @@ const NEW_PAGE_TITLES = {
   orgs: ['Tổ chức tin tưởng', 'Organisations that trust us', '信任我们的组织'],
   charity: ['Tài khoản thiện nguyện', 'Charity account', '公益账户'],
   manage: ['Quản lý nội dung', 'Content management', '内容管理'],
+  sponsorprofile: ['Đơn vị đồng hành', 'Partner', '合作伙伴'],
 };
 
 const PAGE_SEO_META = {
@@ -175,7 +195,7 @@ const PAGE_SEO_META = {
     path: '/ban-do-thien-nguyen',
     title: 'Bản đồ thiện nguyện | IGNISIA PTNK',
     description:
-      'Bản đồ Google Maps các điểm tiếp nhận quyên góp và nơi triển khai chiến dịch của IGNISIA PTNK.',
+      'Bản đồ các điểm tiếp nhận quyên góp và nơi triển khai chiến dịch của IGNISIA PTNK.',
   },
   statement: {
     path: '/sao-ke',
@@ -266,6 +286,17 @@ const PAGE_SEO_META = {
     description: 'Khu vực quản trị nội dung dành cho Ban Điều hành và Ban Dev.',
     noindex: true,
   },
+  slideshow: {
+    path: '/trinh-chieu',
+    title: 'Trình chiếu sự kiện | IGNISIA PTNK',
+    description: 'Màn hình trình chiếu dùng tại sự kiện của câu lạc bộ.',
+    noindex: true,
+  },
+  sponsorprofile: {
+    path: '/nha-tai-tro',
+    title: 'Đơn vị đồng hành | IGNISIA PTNK',
+    description: 'Các hoạt động mà một đơn vị đã đồng hành cùng IGNISIA PTNK, đều công khai trên trang chiến dịch.',
+  },
   notfound: {
     path: '/',
     title: 'Không tìm thấy trang | IGNISIA PTNK',
@@ -292,6 +323,9 @@ function parseLocationRoute() {
     const slug = decodeURIComponent(normalizedPath.slice('/chien-dich/'.length)).trim();
     return { page: 'campaigns', subTab: 'list', campaignSlug: slug || null };
   }
+  if (normalizedPath.startsWith('/nha-tai-tro/')) {
+    return { page: 'sponsorprofile', subTab: 'list', campaignSlug: null };
+  }
   if (normalizedPath.startsWith('/u/')) {
     return { page: 'profile', subTab: 'view', campaignSlug: null };
   }
@@ -300,6 +334,14 @@ function parseLocationRoute() {
   // Đường dẫn lạ: hiện trang 404 thân thiện thay vì lặng lẽ chuyển về trang chủ.
   if (!matched) return { page: 'notfound', subTab: 'list', campaignSlug: null };
   return { ...matched, campaignSlug: null };
+}
+
+function StripSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl animate-pulse px-4 py-10 sm:px-6 lg:px-8" aria-hidden="true">
+      <div className="h-32 rounded-3xl bg-slate-100" />
+    </div>
+  );
 }
 
 function PageSectionSkeleton() {
@@ -467,6 +509,7 @@ export default function App() {
   const [selectedCampaignId, setSelectedCampaignId] = useState(null);
   const [memberEditorModal, setMemberEditorModal] = useState({ open: false, member: null });
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [fundEditor, setFundEditor] = useState(null); // null = chưa biết / máy chủ chưa cài khóa quỹ; true/false theo quyền thật
 
   const [rawCampaigns, setRawCampaigns] = useState(() => {
     try {
@@ -541,9 +584,9 @@ export default function App() {
   const campaigns = useMemo(() => {
     const detailsMap = clubConfig.campaignDetailsById || {};
     const withDetails = rawCampaigns.map((camp) => {
-      const merged = { ...(detailsMap[camp.id] || {}), ...camp };
+      const merged = { ...(SEED_SCHEDULE_BY_ID[camp.id] || {}), ...(detailsMap[camp.id] || {}), ...camp };
       // Có ngày kết thúc thì tính số ngày còn lại theo giờ Việt Nam, không có thì giữ daysLeft đã lưu.
-      const counted = applySupportCount(merged, transactions);
+      const counted = withCampaignPhotos(applySupportCount(merged, transactions));
       return counted.endDate ? { ...counted, daysLeft: getCampaignDaysLeft(counted) } : counted;
     });
     // Workshop sắp diễn ra lên đầu, chiến dịch mới đăng tiếp theo, mục đã qua xuống cuối.
@@ -577,6 +620,23 @@ export default function App() {
   const tier = computeTier(currentUser, accessInfo, clubConfig, editScope);
   const { mode: editMode, guard: guardEdit } = useEditGuard(tier);
   const isAdmin = tier === TIER.ADMIN;
+
+  // Hộp Cài đặt CLB: hỏi máy chủ xem tài khoản này có được đổi nơi nhận tiền không (chưa cài dot-12d thì giữ nguyên hành vi cũ).
+  useEffect(() => {
+    if (!settingsModalOpen || !isSupabaseConfigured || !supabase) return undefined;
+    let alive = true;
+    (async () => {
+      try {
+        const { data, error } = await supabase.rpc('is_fund_editor');
+        if (alive) setFundEditor(error || typeof data !== 'boolean' ? null : data);
+      } catch {
+        if (alive) setFundEditor(null);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [settingsModalOpen, currentUser?.email]);
   const maintenanceOn = useMaintenanceOn();
   const showMaintenance = maintenanceOn && !isAdmin;
   const canSeeInternal = Boolean(accessInfo.isClubMember);
@@ -651,7 +711,7 @@ export default function App() {
   const visiblePublicMembers = useMemo(() => {
     if (accessInfo.isClubMember) return membersLinked;
     return membersLinked
-      .filter((m) => m.isPublic !== false)
+      .filter((m) => m.isPublic !== false || m.isMasked)
       .map((m) => ({ ...m, studentId: '', email: undefined }));
   }, [membersLinked, accessInfo.isClubMember]);
 
@@ -1064,7 +1124,36 @@ export default function App() {
           .map((row) =>
             mapOrgMemberRow({ ...row, student_id: privateById[row.id] ?? '' }, isVerifiedMember)
           );
-        setOrgMembers(mapped);
+        // Khách chưa đăng nhập: thành viên chưa công khai tên vẫn hiện ban + chức vụ, tên chỉ còn chữ cái đầu (vd "V.A").
+        // Hàm org_members_masked (dot-12.sql) không trả ảnh, tiểu sử, lớp hay liên kết; chưa chạy dot-12 thì bỏ qua lặng lẽ.
+        let masked = [];
+        if (!isVerifiedMember) {
+          try {
+            const mres = await supabase.rpc('org_members_masked');
+            if (!mres.error && Array.isArray(mres.data)) {
+              masked = mres.data.map((r) => ({
+                id: String(r.id),
+                department: r.department,
+                role: r.role || 'Member',
+                secondaryRole: r.secondary_role || '',
+                secondaryDepartment: r.secondary_department || '',
+                fullName: String(r.display_name || '?'),
+                gradeSchool: '',
+                studentId: '',
+                avatarUrl: '',
+                bio: '',
+                achievements: '',
+                facebookUrl: '',
+                tiktokUrl: '',
+                isPublic: false,
+                isMasked: true,
+              }));
+            }
+          } catch {
+            // máy chủ chưa có hàm: giữ danh sách công khai như cũ
+          }
+        }
+        setOrgMembers([...mapped, ...masked]);
       }
     };
 
@@ -1346,6 +1435,18 @@ export default function App() {
         });
         return;
       }
+      // Máy chủ chỉ nhận đổi tài khoản quỹ / ảnh QR qua hàm set_fund_config, kèm phiên OTP vừa xác nhận (supabase/dot-12d-fund-lock.sql).
+      if (isSupabaseConfigured && supabase) {
+        const applied = await applyFundChange({ proof: reauth.proofClient(), prev: clubConfig, next: updatedConfig });
+        if (!applied.ok) {
+          await noticeDialog({
+            title: tr('Chưa đổi nơi nhận tiền', 'Payment details not changed', '收款信息未更改'),
+            message: fundErrorMessage(applied.error, tr),
+            tone: 'warning',
+          });
+          return;
+        }
+      }
     }
     const merged = mergeClubConfig(CLUB_CONFIG, {
       ...clubConfig,
@@ -1378,7 +1479,15 @@ export default function App() {
           );
         }
       } catch (err) {
-        await failNotice(err);
+        if (String(err?.message || err).includes('fund_locked')) {
+          await noticeDialog({
+            title: tr('Chưa đổi nơi nhận tiền', 'Payment details not changed', '收款信息未更改'),
+            message: fundErrorMessage('locked', tr),
+            tone: 'warning',
+          });
+        } else {
+          await failNotice(err);
+        }
       }
     }
   };
@@ -1689,6 +1798,7 @@ export default function App() {
       contentBlocks: Array.isArray(savedItem.contentBlocks) ? savedItem.contentBlocks : [],
       activities: Array.isArray(savedItem.activities) ? savedItem.activities : [],
       expenseBreakdown: Array.isArray(savedItem.expenseBreakdown) ? savedItem.expenseBreakdown : [],
+      sponsors: Array.isArray(savedItem.sponsors) ? savedItem.sponsors : [],
       postReport: savedItem.postReport || null,
     };
     if (isSupabaseConfigured && supabase) {
@@ -2102,6 +2212,15 @@ export default function App() {
 
   const pendingProposals = proposalFeed.filter((p) => p.status === 'pending');
 
+  // Trình chiếu sự kiện: toàn màn hình, không thanh menu, không khung chat.
+  if (activePage === 'slideshow') {
+    return (
+      <Suspense fallback={<PageSectionSkeleton />}>
+        <SlideshowPage campaigns={campaigns} clubConfig={displayClubConfig} onExit={() => navigateToPage('home')} />
+      </Suspense>
+    );
+  }
+
   return (
     <EditAccessProvider tier={tier} accessInfo={accessInfo}>
     <div className="flex min-h-screen flex-col bg-white">
@@ -2196,7 +2315,6 @@ export default function App() {
               campaigns={campaigns}
               onSelectCampaign={handleOpenCampaignDetail}
               onOpenDonate={openDonate}
-              onOpenSidePanel={() => setSidePanelOpen(true)}
               onNavigatePage={navigateToPage}
             />
             <UpcomingEvents
@@ -2207,20 +2325,24 @@ export default function App() {
               onOpenSchedule={openScheduleAt}
               onOpenMap={openMapAt}
             />
-            <CharityMapSection
-              featuredHome
-              clubConfig={displayClubConfig}
-              campaigns={campaigns}
-              scheduleItems={scheduleWithAddress}
-              editMode={editMode('hub')}
-              onSelectCampaign={handleOpenCampaignDetail}
-              onOpenSchedule={openScheduleAt}
-              onOpenDonate={openDonate}
-              onSaveLocation={handleSaveCharityLocation}
-              onDeleteLocation={handleDeleteCharityLocation}
-              onNavigateMapPage={() => navigateToPage('map')}
-            />
-            <TrustedOrgsStrip onNavigatePage={navigateToPage} />
+            <Suspense fallback={<PageSectionSkeleton />}>
+              <CharityMapSection
+                featuredHome
+                clubConfig={displayClubConfig}
+                campaigns={campaigns}
+                scheduleItems={scheduleWithAddress}
+                editMode={editMode('hub')}
+                onSelectCampaign={handleOpenCampaignDetail}
+                onOpenSchedule={openScheduleAt}
+                onOpenDonate={openDonate}
+                onSaveLocation={handleSaveCharityLocation}
+                onDeleteLocation={handleDeleteCharityLocation}
+                onNavigateMapPage={() => navigateToPage('map')}
+              />
+            </Suspense>
+            <Suspense fallback={<StripSkeleton />}>
+              <TrustedOrgsStrip onNavigatePage={navigateToPage} campaigns={campaigns} />
+            </Suspense>
           </>
         )}
 
@@ -2274,28 +2396,32 @@ export default function App() {
               </div>
             </div>
             {campaignSubTab === 'schedule' ? (
-              <ClubScheduleSection
-                scheduleItems={scheduleWithAddress}
-                editMode={editMode('schedule')}
-                focusId={focusTarget?.kind === 'schedule' ? focusTarget.id : null}
-                onFocusDone={() => setFocusTarget(null)}
-                onSaveItem={handleSaveScheduleItem}
-                onDeleteItem={handleDeleteScheduleItem}
-                onOpenMap={openMapAt}
-              />
+              <Suspense fallback={<PageSectionSkeleton />}>
+                <ClubScheduleSection
+                  scheduleItems={scheduleWithAddress}
+                  editMode={editMode('schedule')}
+                  focusId={focusTarget?.kind === 'schedule' ? focusTarget.id : null}
+                  onFocusDone={() => setFocusTarget(null)}
+                  onSaveItem={handleSaveScheduleItem}
+                  onDeleteItem={handleDeleteScheduleItem}
+                  onOpenMap={openMapAt}
+                />
+              </Suspense>
             ) : (
-              <CampaignSection
-                clubConfig={displayClubConfig}
-                campaigns={campaigns}
-                editMode={editMode('campaign')}
-                onOpenDonate={openDonate}
-                onSelectCampaign={handleOpenCampaignDetail}
-                onOpenLogin={(redirect) => openAuth('login', redirect)}
-                onOpenCreate={() => guardEdit('campaign', () => setEditorModal({ open: true, campaign: null }))}
-                onEditCampaign={(camp) => guardEdit('campaign', () => setEditorModal({ open: true, campaign: camp }))}
-                onDeleteCampaign={handleDeleteCampaign}
-                onOpenMap={openMapAt}
-              />
+              <Suspense fallback={<PageSectionSkeleton />}>
+                <CampaignSection
+                  clubConfig={displayClubConfig}
+                  campaigns={campaigns}
+                  editMode={editMode('campaign')}
+                  onOpenDonate={openDonate}
+                  onSelectCampaign={handleOpenCampaignDetail}
+                  onOpenLogin={(redirect) => openAuth('login', redirect)}
+                  onOpenCreate={() => guardEdit('campaign', () => setEditorModal({ open: true, campaign: null }))}
+                  onEditCampaign={(camp) => guardEdit('campaign', () => setEditorModal({ open: true, campaign: camp }))}
+                  onDeleteCampaign={handleDeleteCampaign}
+                  onOpenMap={openMapAt}
+                />
+              </Suspense>
             )}
           </div>
         )}
@@ -2305,21 +2431,23 @@ export default function App() {
             <SubPageClubHeader
               clubConfig={displayClubConfig}
               sectionLabel="Bản đồ thiện nguyện"
-              sectionSubtitle="Vị trí các chiến dịch, mái ấm và điểm tiếp nhận quyên góp của IGNISIA PTNK trên Google Maps"
+              sectionSubtitle="Vị trí các chiến dịch, mái ấm và điểm tiếp nhận quyên góp của IGNISIA PTNK trên bản đồ"
             />
-            <CharityMapSection
-              clubConfig={displayClubConfig}
-              campaigns={campaigns}
-              scheduleItems={scheduleWithAddress}
-              editMode={editMode('hub')}
-              focus={focusTarget?.kind === 'map' ? focusTarget : null}
-              onFocusDone={() => setFocusTarget(null)}
-              onSelectCampaign={handleOpenCampaignDetail}
-              onOpenSchedule={openScheduleAt}
-              onOpenDonate={openDonate}
-              onSaveLocation={handleSaveCharityLocation}
-              onDeleteLocation={handleDeleteCharityLocation}
-            />
+            <Suspense fallback={<PageSectionSkeleton />}>
+              <CharityMapSection
+                clubConfig={displayClubConfig}
+                campaigns={campaigns}
+                scheduleItems={scheduleWithAddress}
+                editMode={editMode('hub')}
+                focus={focusTarget?.kind === 'map' ? focusTarget : null}
+                onFocusDone={() => setFocusTarget(null)}
+                onSelectCampaign={handleOpenCampaignDetail}
+                onOpenSchedule={openScheduleAt}
+                onOpenDonate={openDonate}
+                onSaveLocation={handleSaveCharityLocation}
+                onDeleteLocation={handleDeleteCharityLocation}
+              />
+            </Suspense>
           </div>
         )}
 
@@ -2425,7 +2553,20 @@ export default function App() {
               sectionSubtitle={tr('Các cách đồng hành cùng IGNISIA PTNK, mọi khoản đều công khai', 'Ways to partner with IGNISIA PTNK, every contribution is public', '与 IGNISIA PTNK 合作的方式，所有款项公开透明')}
             />
             <Suspense fallback={<PageSectionSkeleton />}>
-              <SponsorPage clubConfig={displayClubConfig} onNavigatePage={navigateToPage} onOpenDonate={openDonate} />
+              <SponsorPage clubConfig={displayClubConfig} campaigns={campaigns} onNavigatePage={navigateToPage} onOpenDonate={openDonate} />
+            </Suspense>
+          </div>
+        )}
+
+        {activePage === 'sponsorprofile' && (
+          <div>
+            <SubPageClubHeader
+              clubConfig={displayClubConfig}
+              sectionLabel={tr('Đơn vị đồng hành', 'Partner', '合作伙伴')}
+              sectionSubtitle={tr('Những hoạt động đã đồng hành cùng IGNISIA PTNK', 'Activities supported together with IGNISIA PTNK', '与 IGNISIA PTNK 同行的活动')}
+            />
+            <Suspense fallback={<PageSectionSkeleton />}>
+              <SponsorProfilePage campaigns={campaigns} onNavigatePage={navigateToPage} />
             </Suspense>
           </div>
         )}
@@ -2438,7 +2579,7 @@ export default function App() {
               sectionSubtitle={tr('Các CLB cùng trường PTNK', 'Fellow clubs at PTNK', '同在 PTNK 的社团')}
             />
             <Suspense fallback={<PageSectionSkeleton />}>
-              <TrustedOrgsPage />
+              <TrustedOrgsPage campaigns={campaigns} />
             </Suspense>
           </div>
         )}
@@ -2535,6 +2676,7 @@ export default function App() {
             campaign={selectedCampaignDetail}
             clubConfig={displayClubConfig}
             transactions={transactions}
+            campaigns={campaigns}
             currentUser={viewer}
             tier={tier}
             onClose={handleCloseCampaignDetail}
@@ -2590,6 +2732,7 @@ export default function App() {
             isOpen={settingsModalOpen}
             initialConfig={clubConfig}
             leadsNeedingAdmin={leadsNeedingAdmin}
+            fundLocked={fundEditor === false}
             onClose={() => setSettingsModalOpen(false)}
             onSave={handleSaveClubConfig}
             onReset={handleResetClubConfig}

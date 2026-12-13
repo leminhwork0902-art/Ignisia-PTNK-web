@@ -19,7 +19,8 @@ import AuthWelcomeStep from './AuthWelcomeStep';
 import CaptchaSlot from './CaptchaSlot';
 import TotpCodeStep from './TotpCodeStep';
 import PolicyDialog from './PolicyDialog';
-import { LEGAL_VERSION } from '../data/legalContent';
+import { LEGAL_VERSION } from '../data/legal/constants';
+import { storedInviteRef } from '../lib/inviteRef';
 import { otpErrorMessage, passwordStepOfLogin } from '../lib/authOtp';
 import { getTotpStatus, needsTotp } from '../lib/authTotp';
 import { clearOAuthWelcome, markOAuthWelcome } from '../lib/loginWelcome';
@@ -344,6 +345,7 @@ export default function AuthModal({
               role_label: 'Thành viên / Người ủng hộ',
               legal_consent_version: LEGAL_VERSION,
               legal_consent_at: new Date().toISOString(),
+              ...(storedInviteRef(window.localStorage) ? { invited_by: storedInviteRef(window.localStorage) } : {}),
             },
           },
         });

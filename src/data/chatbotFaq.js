@@ -25,7 +25,7 @@ import { formatVnd, hasTerm, mentionsCampaign, normalizeText, pickLang } from '.
 export const FALLBACK_REPLIES = {
   vi: {
     donate: ({ owner, account }) =>
-      `Cảm ơn bạn đã muốn ủng hộ! 🧡 Bấm nút "Ủng hộ ngay" trên web để quét mã VietQR của quỹ nhóm MoMo:\n• Chủ tài khoản: ${owner}\n• Mã quỹ/STK: ${account}\n• Nội dung chuyển khoản: IGNISIA UNG HO QUYCHUNG`,
+      `Cảm ơn bạn đã muốn ủng hộ! Bấm nút "Ủng hộ ngay" trên web để quét mã VietQR của quỹ nhóm MoMo:\n• Chủ tài khoản: ${owner}\n• Mã quỹ/STK: ${account}\n• Nội dung chuyển khoản: IGNISIA UNG HO QUYCHUNG`,
     ledger: ({ name, totalIn, totalOut, balance }) =>
       `Số liệu công khai ở mục "Sao kê" của ${name} hiện ghi nhận:\n• Tổng thu: ${totalIn}\n• Tổng chi: ${totalOut}\n• Số dư: ${balance}`,
     campaigns: ({ count, titles }) =>
@@ -37,7 +37,7 @@ export const FALLBACK_REPLIES = {
   },
   en: {
     donate: ({ owner, account }) =>
-      `Thank you for wanting to donate! 🧡 Press the "Donate now" button on the site to scan the VietQR code of the MoMo group fund:\n• Account holder: ${owner}\n• Fund code/account no.: ${account}\n• Transfer note: IGNISIA UNG HO QUYCHUNG`,
+      `Thank you for wanting to donate! Press the "Donate now" button on the site to scan the VietQR code of the MoMo group fund:\n• Account holder: ${owner}\n• Fund code/account no.: ${account}\n• Transfer note: IGNISIA UNG HO QUYCHUNG`,
     ledger: ({ name, totalIn, totalOut, balance }) =>
       `The public "Statement" page of ${name} currently shows:\n• Total income: ${totalIn}\n• Total spent: ${totalOut}\n• Balance: ${balance}`,
     campaigns: ({ count, titles }) =>
@@ -49,7 +49,7 @@ export const FALLBACK_REPLIES = {
   },
   zh: {
     donate: ({ owner, account }) =>
-      `感谢您愿意捐款！🧡 请点击网站上的“立即捐款”按钮，扫描 MoMo 小组基金的 VietQR 二维码：\n• 账户持有人：${owner}\n• 基金代码/账号：${account}\n• 转账备注：IGNISIA UNG HO QUYCHUNG`,
+      `感谢您愿意捐款！请点击网站上的“立即捐款”按钮，扫描 MoMo 小组基金的 VietQR 二维码：\n• 账户持有人：${owner}\n• 基金代码/账号：${account}\n• 转账备注：IGNISIA UNG HO QUYCHUNG`,
     ledger: ({ name, totalIn, totalOut, balance }) =>
       `${name} 的公开“收支明细”页面目前显示：\n• 收入总额：${totalIn}\n• 支出总额：${totalOut}\n• 余额：${balance}`,
     campaigns: ({ count, titles }) =>
@@ -71,21 +71,21 @@ export const QUICK_PROMPTS = {
 };
 
 const GREETING = T(
-  'Chào bạn! Mình là Bé Lửa của IGNISIA PTNK 🔥 Bạn muốn hỏi về cách quyên góp qua VietQR, sao kê thu chi hay hoạt động của câu lạc bộ?',
-  'Hi there! I am Little Flame, the assistant of IGNISIA PTNK 🔥 Would you like to ask about donating through VietQR, the income and expense statement, or the club activities?',
-  '你好！我是 IGNISIA PTNK 的小火苗 🔥 你想了解 VietQR 捐款方式、收支明细，还是社团活动呢？'
+  'Chào bạn! Mình là Bé Lửa của IGNISIA PTNK. Bạn muốn hỏi về cách quyên góp qua VietQR, sao kê thu chi hay hoạt động của câu lạc bộ?',
+  'Hi there! I am Little Flame, the assistant of IGNISIA PTNK. Would you like to ask about donating through VietQR, the income and expense statement, or the club activities?',
+  '你好！我是 IGNISIA PTNK 的小火苗。你想了解 VietQR 捐款方式、收支明细，还是社团活动呢？'
 );
 
 const THANKS = T(
-  'Không có gì nha! 🧡 Cần hỏi thêm về IGNISIA thì cứ nhắn Bé Lửa nhé.',
-  "You're welcome! 🧡 Message Little Flame any time you want to know more about IGNISIA.",
-  '不客气！🧡 想了解更多 IGNISIA 的信息，随时找小火苗哦。'
+  'Không có gì nha! Cần hỏi thêm về IGNISIA thì cứ nhắn Bé Lửa nhé.',
+  "You're welcome! Message Little Flame any time you want to know more about IGNISIA.",
+  '不客气！想了解更多 IGNISIA 的信息，随时找小火苗哦。'
 );
 
 const ABOUT_BOT = T(
-  'Mình là Bé Lửa, trợ lý AI của IGNISIA PTNK 🔥 Mình trả lời về cách quyên góp, sao kê thu chi, chiến dịch, lịch hoạt động, nhân sự và cách liên hệ, dựa trên thông tin đang có trên website. Điều gì mình chưa biết thì mình sẽ nói thẳng và mời bạn nhắn fanpage nhé.',
-  'I am Little Flame, the AI assistant of IGNISIA PTNK 🔥 I answer questions about donating, the income and expense statement, campaigns, the activity schedule, members and how to contact us, based on what is on the website. If I do not know something I will say so and point you to our fanpage.',
-  '我是小火苗，IGNISIA PTNK 的 AI 助手 🔥 我根据网站上现有的信息，回答关于捐款方式、收支明细、项目、活动日程、成员和联系方式的问题。我不知道的内容会直接告诉你，并请你联系粉丝页。'
+  'Mình là Bé Lửa, trợ lý AI của IGNISIA PTNK. Mình trả lời về cách quyên góp, sao kê thu chi, chiến dịch, lịch hoạt động, nhân sự và cách liên hệ, dựa trên thông tin đang có trên website. Điều gì mình chưa biết thì mình sẽ nói thẳng và mời bạn nhắn fanpage nhé.',
+  'I am Little Flame, the AI assistant of IGNISIA PTNK. I answer questions about donating, the income and expense statement, campaigns, the activity schedule, members and how to contact us, based on what is on the website. If I do not know something I will say so and point you to our fanpage.',
+  '我是小火苗，IGNISIA PTNK 的 AI 助手。我根据网站上现有的信息，回答关于捐款方式、收支明细、项目、活动日程、成员和联系方式的问题。我不知道的内容会直接告诉你，并请你联系粉丝页。'
 );
 
 function copyOf(lang) {
@@ -119,15 +119,8 @@ const LEDGER_NO_STATS = T(
 function contactAnswer(lang, ctx) {
   const cfg = ctx.clubConfig || CLUB_CONFIG;
   const s = { ...CLUB_CONFIG.socials, ...(cfg.socials || {}) };
-  const contacts = Array.isArray(cfg.executiveContacts) && cfg.executiveContacts.length
-    ? cfg.executiveContacts
-    : CLUB_CONFIG.executiveContacts || [];
   const head = pickLang(
     T('Bạn có thể liên hệ IGNISIA PTNK qua:', 'You can reach IGNISIA PTNK through:', '你可以通过以下方式联系 IGNISIA PTNK：'),
-    lang
-  );
-  const execTitle = pickLang(
-    T('Đầu mối Ban Điều Hành:', 'Executive Board contacts:', '执行委员会联系人：'),
     lang
   );
   const lines = [
@@ -136,9 +129,14 @@ function contactAnswer(lang, ctx) {
     s.tiktok && `• TikTok: ${s.tiktok}`,
     s.instagram && `• Instagram: ${s.instagram}`,
     s.instagramHandmade && `• Instagram Handmade: ${s.instagramHandmade}`,
-    ...(contacts.length
-      ? [execTitle, ...contacts.map((p) => `• ${p.name}${p.role ? ` (${p.role})` : ''}: ${p.phone}`)]
-      : []),
+    pickLang(
+      T(
+        'CLB không đăng số điện thoại cá nhân. Bạn nhắn Fanpage hoặc gửi email để được Ban Điều hành trả lời.',
+        'The club does not publish personal phone numbers. Message the Fanpage or send an email and the Executive Board will reply.',
+        '社团不公开个人电话。请给粉丝专页留言或发送邮件，执行委员会会回复。'
+      ),
+      lang
+    ),
   ].filter(Boolean);
   return [head, ...lines].join('\n');
 }

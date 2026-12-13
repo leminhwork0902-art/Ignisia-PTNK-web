@@ -88,6 +88,11 @@ export function mentionsCampaign(normalized, campaign) {
   return false;
 }
 
+/** Che số điện thoại (di động / cố định Việt Nam, có hoặc không có +84). Dùng cho dữ liệu đưa vào ngữ cảnh của Bé Lửa. */
+export function redactPhones(text) {
+  return String(text ?? '').replace(/(?<![\d.,])(?:\+?84|0)(?:[\s.\-]?\d){8,10}(?!\d)/g, '[số điện thoại đã ẩn]');
+}
+
 /**
  * Che thông tin cá nhân / nhạy cảm trước khi gửi cho AI hoặc lưu phản hồi:
  * email, số điện thoại, dãy số dài giống số tài khoản/thẻ/CCCD, và giá trị đi sau "mật khẩu / OTP / mã xác thực".

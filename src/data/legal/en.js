@@ -57,7 +57,7 @@ export default (c) => ({
         items: [
           {
             title: 'Account',
-            text: 'Email, full name and password. The password is stored in one-way encrypted form, so we cannot read it. If you sign in with Google, Google sends us your name, email and public profile photo. Used to create your account, send OTP codes and protect your account.',
+            text: 'Email, full name and password. The password is stored in one-way encrypted form, so we cannot read it. If you sign in with Google, Google sends us your name, email and public profile photo. Used to create your account, send OTP codes and protect your account. If you arrive through a member’s invite link (with ?ref=), the inviting member’s public username is remembered in your browser for 30 days and, if you create an account, saved with your profile so the club knows who invited you. No reward is tied to this.',
           },
           {
             title: 'Public profile',
@@ -81,7 +81,11 @@ export default (c) => ({
           },
           {
             title: 'Chatting with Little Flame',
-            text: 'Your question is sent through the website’s server to an AI service (Groq) to produce an answer. The website does not save chats in the club’s database. So please do not type passwords, OTP codes or personal details into the chat.',
+            text: 'Your question is sent through the website’s server to an AI service (Groq) to produce an answer. The website does not save chats in the club’s database. Only if you press the thumbs-up or thumbs-down button is that question and answer saved anonymously (with emails, phone numbers and passwords masked) so the club can fix Little Flame. The daily question count is kept per account, or per a hash of your IP address and browser; the raw IP is not stored. So please do not type passwords, OTP codes or personal details into the chat.',
+          },
+          {
+            title: 'Questions sent to the club',
+            text: 'When Little Flame cannot answer, you can press “Send a question to the club”. The question has emails, phone numbers and passwords masked, then is saved for the Executive Board to read. Contact details (an email or phone number) are optional and only saved if you tick the consent box. Only the Executive Board and the Dev department can read them.',
           },
           {
             title: 'Work log (club members only)',
@@ -89,7 +93,7 @@ export default (c) => ({
           },
           {
             title: 'Technical data and anti-bot',
-            text: 'Cloudflare Turnstile checks that you are a real person. Infrastructure providers may keep technical logs (IP address, access time) to run the service and prevent abuse. Your browser remembers your language, your sign-in session and which notifications you have read.',
+            text: 'Cloudflare Turnstile checks that you are a real person. Infrastructure providers may keep technical logs (IP address, access time) to run the service and prevent abuse. When a page breaks, your browser sends an error record with personal details removed (the error message, the page and the site version) so the Dev department can fix it. Your browser remembers your language, your sign-in session and which notifications you have read.',
           },
         ],
       },
@@ -122,7 +126,7 @@ export default (c) => ({
       { t: 'h', text: '3. How long do we keep it?' },
       {
         t: 'p',
-        text: 'Account data is kept until you delete your account or ask us to. The income and expense statement is the fund’s record, so transaction lines (amount, date, campaign) are kept for transparency, but you can ask us to hide your name. Technical logs are deleted by the infrastructure providers under their own policies.',
+        text: 'Account data is kept until you delete your account or ask us to. The income and expense statement is the fund’s record, so transaction lines (amount, date, campaign) are kept for transparency, but you can ask us to hide your name. Technical logs are deleted by the infrastructure providers under their own policies. Thumbs-up or thumbs-down feedback on Little Flame is kept for up to 90 days, questions sent to the club for up to 180 days and browser error records for up to 60 days; the question counters are kept for only a few days. After that the system deletes them automatically.',
       },
       { t: 'h', text: '4. How we protect data' },
       {
@@ -343,7 +347,7 @@ export default (c) => ({
           },
           {
             q: 'Does Little Flame save my conversation?',
-            a: 'The website does not save chats in the club’s database. However, your question is sent to an AI service to generate the answer, so please do not type personal details, passwords or OTP codes.',
+            a: 'The website does not save chats in the club’s database, unless you press the thumbs-up or thumbs-down button (then only that question and answer are saved anonymously for up to 90 days) or send a question to the club yourself. Your question is still sent to an AI service to generate the answer, so please do not type personal details, passwords or OTP codes.',
           },
           {
             q: 'Is my data sold or used for advertising?',

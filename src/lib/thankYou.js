@@ -79,7 +79,7 @@ function loadImage(src) {
 }
 
 /** @returns {Promise<Blob|null>} ảnh PNG 1080x1350 */
-export async function renderThankYou({ name, amount, count, campaign, date, lang = 'vi', logo = '/images/logo-ignisia-160.jpg' }) {
+export async function renderThankYou({ name, amount, count, campaign, date, lang = 'vi', logo = '/images/logo-ignisia-160.jpg', showAmount = false }) {
   if (typeof document === 'undefined') return null;
   const c = thankYouCopy(lang);
   const W = 1080;
@@ -145,16 +145,28 @@ export async function renderThankYou({ name, amount, count, campaign, date, lang
   ctx.roundRect ? ctx.roundRect(bx, boxY, bw, 250, 28) : ctx.rect(bx, boxY, bw, 250);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#64748b';
-  ctx.font = '600 28px system-ui, sans-serif';
-  ctx.fillText(`${c.amount} (${count} ${c.times})`, W / 2, boxY + 62);
-  ctx.fillStyle = '#c2410c';
-  ctx.font = '800 76px system-ui, sans-serif';
-  ctx.fillText(`${new Intl.NumberFormat('vi-VN').format(Math.round(Number(amount) || 0))} ₫`, W / 2, boxY + 148);
-  ctx.fillStyle = '#334155';
-  ctx.font = '600 28px system-ui, sans-serif';
-  const forLine = wrapLines(`${c.campaign}: ${campaign || c.general}`, 840, (t) => ctx.measureText(t).width, 1)[0];
-  ctx.fillText(forLine, W / 2, boxY + 200);
+  if (showAmount) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 28px system-ui, sans-serif';
+    ctx.fillText(`${c.amount} (${count} ${c.times})`, W / 2, boxY + 62);
+    ctx.fillStyle = '#c2410c';
+    ctx.font = '800 76px system-ui, sans-serif';
+    ctx.fillText(`${new Intl.NumberFormat('vi-VN').format(Math.round(Number(amount) || 0))} ₫`, W / 2, boxY + 148);
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 28px system-ui, sans-serif';
+    const forLine = wrapLines(`${c.campaign}: ${campaign || c.general}`, 840, (t) => ctx.measureText(t).width, 1)[0];
+    ctx.fillText(forLine, W / 2, boxY + 200);
+  } else {
+    // Mặc định không in số tiền: ảnh này hay được đăng công khai, số tiền là chuyện riêng của người ủng hộ.
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 28px system-ui, sans-serif';
+    ctx.fillText(`${c.campaign} (${count} ${c.times})`, W / 2, boxY + 62);
+    ctx.fillStyle = '#c2410c';
+    ctx.font = '800 50px system-ui, sans-serif';
+    const nameLinesBox = wrapLines(campaign || c.general, 840, (t) => ctx.measureText(t).width, 2);
+    const startY = nameLinesBox.length === 1 ? boxY + 150 : boxY + 124;
+    nameLinesBox.forEach((ln, i) => ctx.fillText(ln, W / 2, startY + i * 60));
+  }
   if (date) {
     ctx.fillStyle = '#64748b';
     ctx.font = '500 26px system-ui, sans-serif';
@@ -166,6 +178,21 @@ export async function renderThankYou({ name, amount, count, campaign, date, lang
   wrapLines(c.note, 880, (t) => ctx.measureText(t).width, 2).forEach((ln, i) => ctx.fillText(ln, W / 2, H - 84 + i * 32));
 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+}
+
+/** Chia sẻ ảnh qua menu chia sẻ của hệ điều hành (Zalo, Messenger, Facebook...). Không chia sẻ được thì tải về. */
+export async function shareOrDownloadBlob(blob, filename, { title = '', text = '' } = {}) {
+  try {
+    const file = typeof File === 'function' ? new File([blob], filename, { type: blob.type || 'image/png' }) : null;
+    if (file && typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+      await navigator.share({ files: [file], title, text });
+      return 'shared';
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return 'cancelled';
+  }
+  downloadBlob(blob, filename);
+  return 'downloaded';
 }
 
 export function downloadBlob(blob, filename) {

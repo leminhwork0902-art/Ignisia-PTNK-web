@@ -111,3 +111,29 @@ export const BOT_NOTES_SEED = [
     body: 'Mục "Tổ chức tin tưởng" (/to-chuc-tin-tuong) trên website gồm 3 nhóm: (1) Hệ thống Đại học Quốc gia TP.HCM với Trường PTNK, 8 trường đại học thành viên và Viện Môi trường & Tài nguyên (IER); (2) Mạng lưới 20 câu lạc bộ, dự án học sinh trực thuộc Trường PTNK; (3) Các doanh nghiệp và tổ chức đồng hành tài trợ địa điểm, hiện vật và truyền thông qua 4 nhiệm kỳ (như tài trợ địa điểm Workshop Solace tại Tòa nhà BIDV Q.1).',
   },
 ];
+export const DOT_12A_BOT_NOTES_ENTRIES = [
+  {
+    id: 'dot12a-sponsors-partners-verified',
+    title: 'Danh sách Nhà tài trợ & Đối tác đồng hành qua 4 nhiệm kỳ',
+    body: 'Qua 4 nhiệm kỳ (từ Benignity PTNK đến Ignisia PTNK), CLB đã nhận được sự đồng hành từ nhiều đơn vị uy tín: Workshop Solace (12/2024) có NTT Kim Cương American Study và YOLA, NTT Bạc USaS (Du Học & Học Bổng Châu Âu), NTT Vàng King Car / Mr. Brown, NTT Địa điểm BIDV MetLife (Tòa nhà BIDV Q.1) và NTT đồng phục Potato Clothing; Workshop Reverie (06/2025 tại SOMO Tower Q.1) có các NTT Vàng TTE, American Study, EduBao Việt Nam, Tổng Công ty Xây dựng Thủy Lợi 4, USNC Education và NTT Hiện vật Mr. Brown; Workshop Pinocchia (27/12/2025) có NTT Địa điểm Phương Nam Education (357 Lê Hồng Phong, Q.10), NTT eTeacher và Potato Clothing; Chuyến đi thăm Mái ấm Truyền Tin được USAS Global tài trợ hiện kim. Ngoài ra, CLB còn hợp tác địa điểm cùng Beemart (Workshop Bittersweet 08/2024), Photo Time Vietnam (khung ảnh photobooth PTNK), đồng tổ chức cùng SUGAR Vietnam (Vui Hội Trăng Rằm 10/2023), Art Club PTNK – Mặt Trời Năng Khiếu – EarthiTects (gian hàng Thời Niên Khiếu 11/2026), và hỗ trợ truyền thông cùng Tổ Phát Thanh PTNK (Mùa Yêu 5 & 6) và ELVIA Project.',
+    audience: 'public',
+    status: 'published',
+    sort: 120,
+  },
+  {
+    id: 'dot12a-springlebell-wrapped-details',
+    title: 'Thông tin chi tiết Workshop Springlebell & Pre-order Wrapped in Wonder (12/2026)',
+    body: 'Workshop Giáng sinh "Springlebell" do Ignisia PTNK Gen 4.0 tổ chức ngày 20/12/2026 tại Hội trường lầu 5, Trường Phổ thông Năng khiếu, cơ sở An Đông (153 Nguyễn Chí Thanh, Q.5). Dự kiến có hai ca: Ca 1 từ 9h00 đến 11h30, Ca 2 từ 14h00 đến 16h30. Mọi người cùng đổ nến thơm và xếp kẹo dẻo để gây quỹ cho các em nhỏ ở mái ấm. Giá vé: Early Bird 109.000đ/vé (đã hết); Regular 129.000đ/người hoặc 229.000đ/đôi. Booklet sự kiện xem được ngay trong trang chi tiết chiến dịch trên website. Song song đó, đợt Pre-order merchandise "Wrapped in Wonder" (mở đơn 24/11/2026 – 12/12/2026, đã SOLD OUT) gồm 5 sản phẩm: Sticker 10.000đ/tấm, Keychain 25.000–30.000đ/chiếc, Vòng tay 30.000đ/chiếc (55.000đ/đôi), Móc khóa lửa 35.000đ/cái (65.000đ/cặp) và Móc khóa cây thông 45.000đ/cái (85.000đ/cặp).',
+    audience: 'public',
+    status: 'published',
+    sort: 121,
+  },
+  {
+    id: 'dot12a-thoi-nien-khieu-30-nam',
+    title: 'Gian hàng "Thời Niên Khiếu" kỷ niệm 30 năm Trường PTNK (11/2026)',
+    body: 'Nhân dịp kỷ niệm 30 năm thành lập Trường Phổ thông Năng khiếu, ĐHQG-HCM (1996–2026), Ignisia PTNK đã phối hợp cùng Art Club PTNK, Mặt Trời Năng Khiếu và EarthiTects tổ chức gian hàng vẽ canvas "Thời Niên Khiếu" — không gian để quý thầy cô, học sinh và các thế hệ cựu học sinh cùng vẽ lại kỷ niệm thanh xuân dưới mái trường Năng Khiếu.',
+    audience: 'public',
+    status: 'published',
+    sort: 122,
+  },
+];

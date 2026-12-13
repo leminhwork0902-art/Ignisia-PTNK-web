@@ -437,6 +437,7 @@ export default function Navbar({
                     type="button"
                     onClick={() => setOpenMenuKey((prev) => (prev === group.key ? null : group.key))}
                     aria-expanded={isOpen}
+                    title={group.shortLabel ? group.label : undefined}
                     className={
                       group.isPill
                         ? `inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-extrabold transition xl:gap-1.5 xl:px-3 ${
@@ -452,14 +453,7 @@ export default function Navbar({
                     }
                   >
                     {group.isPill && <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />}
-                    {group.shortLabel ? (
-                      <>
-                        <span className="xl:hidden">{group.shortLabel}</span>
-                        <span className="hidden xl:inline">{group.label}</span>
-                      </>
-                    ) : (
-                      <span>{group.label}</span>
-                    )}
+                    <span>{group.shortLabel || group.label}</span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 transition-transform duration-200 ${
                         isOpen ? 'rotate-180' : ''
@@ -753,9 +747,11 @@ export default function Navbar({
               onClick={() => onOpenDonate(null)}
               className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-brand px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover active:scale-95 max-[359px]:px-2.5 md:px-3.5 xl:px-5"
               aria-label={t('nav.donate')}
+              title={t('nav.donate')}
             >
               <Heart className="h-4 w-4 fill-white" aria-hidden="true" />
-              <span className="hidden md:inline">{t('nav.donate')}</span>
+              {/* 1024–1099px: thanh menu đầy nhất (tài khoản thành viên có thêm nút "Nội bộ"), chỉ giữ biểu tượng trái tim */}
+              <span className="hidden md:inline lg:max-[1099px]:hidden">{t('nav.donate')}</span>
             </button>
           </div>
         </div>

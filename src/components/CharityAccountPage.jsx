@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, BadgeCheck, Check, Copy, FileText, HandHeart, Landmark, ListChecks } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Check, Copy, FileText, HandHeart, Landmark, ListChecks, ShieldAlert } from 'lucide-react';
 import DonorBoard from './DonorBoard';
 import MonthlyReminderButton from './MonthlyReminderButton';
 import { CLUB_CONFIG } from '../data/clubConfig';
@@ -79,6 +79,14 @@ export default function CharityAccountPage({ clubConfig = CLUB_CONFIG, transacti
               {tr('Xem sao kê & tải báo cáo PDF', 'View statement & download PDF report', '查看账目并下载 PDF 报告')}
             </button>
           </div>
+          <p className="flex items-start gap-1.5 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900" data-testid="anti-scam-note">
+            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+            {tr(
+              'CLB chỉ nhận chuyển khoản vào tài khoản ghi ở trang này. Nếu ai nhắn bạn chuyển tiền vào số khác, đó không phải của CLB. Hãy báo lại cho tụi mình qua email hoặc fanpage.',
+              'The club only accepts transfers to the account shown on this page. If anyone asks you to send money to a different number, it is not the club. Please tell us by email or on our Facebook page.',
+              '社团只接受转入本页所列账户的捐款。如果有人让您转到其他账号，那不是社团的账号，请通过邮件或 Facebook 主页告诉我们。'
+            )}
+          </p>
         </div>
         {clubConfig.qrImage ? (
           <figure className="mx-auto w-52 shrink-0 rounded-3xl border border-slate-200/80 bg-white p-3 text-center shadow-sm">
@@ -90,9 +98,9 @@ export default function CharityAccountPage({ clubConfig = CLUB_CONFIG, transacti
 
       <section aria-label={tr('Số liệu tổng', 'Totals', '总览')} className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="charity-totals">
         {[
-          [tr('Tổng thu', 'Total in', '总收入'), formatVnd(sum.totalIn), 'text-emerald-700'],
-          [tr('Tổng chi', 'Total out', '总支出'), formatVnd(sum.totalOut), 'text-slate-900'],
-          [tr('Số dư ghi nhận', 'Recorded balance', '记录结余'), formatVnd(sum.balance), 'text-brand'],
+          [tr('Tổng thu', 'Total in', '总收入'), formatVnd(sum.totalIn, tr.lang), 'text-emerald-700'],
+          [tr('Tổng chi', 'Total out', '总支出'), formatVnd(sum.totalOut, tr.lang), 'text-slate-900'],
+          [tr('Số dư ghi nhận', 'Recorded balance', '记录结余'), formatVnd(sum.balance, tr.lang), 'text-brand'],
           [tr('Người ủng hộ', 'Supporters', '捐赠者'), String(stats.donors), 'text-slate-900'],
         ].map(([label, value, color]) => (
           <div key={label} className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs">

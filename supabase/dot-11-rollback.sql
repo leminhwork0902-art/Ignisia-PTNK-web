@@ -17,4 +17,11 @@ where id in (
   'ws-solace-2024', 'camp-tri-an-lao-cong-2023', 'camp-moc-2023'
 );
 
+delete from public.bot_notes
+where id in (
+  md5('dot11-gen4-2026')::uuid,
+  md5('dot11-gen1-to-gen3')::uuid,
+  md5('dot11-orgs-network')::uuid
+);
+
 commit;

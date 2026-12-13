@@ -22,11 +22,14 @@ import {
   Users,
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
+import { MERCH_WORKSHOP_CATEGORIES, hasAcceptanceReport, isCampaignEnded, isMerchOrWorkshopItem, isMerchSoldOut } from '../lib/campaignState';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
-import { formatIsoDateVn } from '../lib/sortByTime';
-import { getTodayVn } from '../lib/time';
+import { formatDateIso } from '../lib/format';
+import { getWorkshopMerchStatus } from '../lib/workshopStatus';
 import HeartButton from './HeartButton';
 import FollowButton from './FollowButton';
+import CampaignFigureBar from './CampaignFigureBar';
+import SafeImg from './SafeImg';
 import { useEditAccess } from '../lib/editAccess';
 import { useTr } from '../lib/tr';
 import { hasMapPlace } from '../lib/mapPlaces';
@@ -39,57 +42,7 @@ import {
   searchCampaigns,
 } from '../lib/campaignFilter';
 
-const formatVND = (num) =>
-  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
-
-const MERCH_WORKSHOP_CATEGORIES = [
-  'Ấn phẩm gây quỹ',
-  'Workshop',
-  'Merch & Workshop',
-  'Ấn phẩm & Merch',
-  'Ấn phẩm',
-];
-
-export function isMerchOrWorkshopItem(camp) {
-  if (!camp) return false;
-  const kind = inferCampaignType(camp);
-  if (kind === 'workshop' || kind === 'merch') return true;
-  if (camp.itemType === 'merch_workshop') return true;
-  if (camp.itemType === 'project') return false;
-  return MERCH_WORKSHOP_CATEGORIES.includes(camp.category);
-}
-
-export function isCampaignEnded(camp) {
-  if (!camp) return false;
-  if (camp.soldOut === true) return true;
-  if (camp.endDate && /^\d{4}-\d{2}-\d{2}$/.test(camp.endDate)) {
-    return camp.endDate < getTodayVn();
-  }
-  return (Number(camp?.daysLeft) || 0) <= 0;
-}
-
-export function isMerchSoldOut(camp) {
-  if (!camp || inferCampaignType(camp) !== 'merch') return false;
-  if (camp.soldOut === true) return true;
-  if (camp.soldOut === false) return false;
-  return isCampaignEnded(camp);
-}
-
-export function hasAcceptanceReport(camp) {
-  const pr = camp?.postReport;
-  if (!pr || typeof pr !== 'object') return false;
-  if (pr.enabled === false) return false;
-  const tx = (v) => String(v ?? '').trim();
-  const hasSummary = Boolean(tx(pr.summary));
-  const hasThankYou = Boolean(tx(pr.thankYouLetterUrl) || tx(pr.thankYouNote));
-  const hasPhotos =
-    Array.isArray(pr.acceptancePhotos) &&
-    pr.acceptancePhotos.some((p) => p && tx(p.url));
-  const hasMetrics =
-    Array.isArray(pr.impactMetrics) &&
-    pr.impactMetrics.some((m) => m && (tx(m.label) || tx(m.value)));
-  return Boolean(pr.enabled || hasSummary || hasThankYou || hasPhotos || hasMetrics);
-}
+export { MERCH_WORKSHOP_CATEGORIES, hasAcceptanceReport, isCampaignEnded, isMerchOrWorkshopItem, isMerchSoldOut };
 
 export default function CampaignSection({
   clubConfig = CLUB_CONFIG,
@@ -438,12 +391,14 @@ export default function CampaignSection({
               {filtered.slice(0, visibleCount).map((camp) => {
                 const kind = inferCampaignType(camp);
                 const gen = getGenMeta(camp);
-                const pct = camp.goal > 0 ? Math.min(100, Math.round((camp.raised / camp.goal) * 100)) : 0;
                 const ended = isCampaignEnded(camp);
                 const soldOut = isMerchSoldOut(camp);
                 const accepted = hasAcceptanceReport(camp);
                 const isMedia = kind === 'media_support';
                 const isOpenReg = !ended && (kind === 'workshop' || kind === 'merch');
+                // Nhãn trạng thái tự động của workshop / ấn phẩm: Early Bird, Regular, Hết vé, Pre-order.
+                const ws = kind === 'workshop' || kind === 'merch' ? getWorkshopMerchStatus(camp) : null;
+                const showWs = Boolean(ws) && (ws.code === 'sold_out' || (!ended && ws.code !== 'closed'));
 
                 return (
                   <article
@@ -452,14 +407,14 @@ export default function CampaignSection({
                     className="group flex cursor-pointer flex-col"
                   >
                     <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-[28px] bg-slate-100 shadow-sm ring-1 ring-slate-200/80 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lg">
-                      <img
+                      <SafeImg
                         src={optimizeCloudinaryUrl(camp.image, 'f_auto,q_auto,w_800')}
                         alt={camp.imageDescription || camp.title}
                         width="400"
                         height="420"
                         loading="lazy"
                         decoding="async"
-                        className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${
+                        className={`h-full w-full object-cover transition duration-500 group-hover:scale-[1.02] motion-reduce:transform-none ${
                           ended ? 'grayscale-[20%]' : ''
                         }`}
                       />
@@ -483,7 +438,16 @@ export default function CampaignSection({
                           {gen.label}
                         </span>
 
-                        {kind === 'merch' ? (
+                        {showWs ? (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold shadow-sm ${ws.badgeClass}`}
+                            data-testid="ws-status"
+                            data-status={ws.code}
+                          >
+                            <span className={`h-1.5 w-1.5 rounded-full ${ws.dotClass}`} aria-hidden="true" />
+                            {tr(ws.label.vi, ws.label.en, ws.label.zh)}
+                          </span>
+                        ) : kind === 'merch' ? (
                           <span
                             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold shadow-sm ${
                               soldOut ? 'bg-slate-900/85 text-slate-100' : 'bg-emerald-500/95 text-white'
@@ -580,22 +544,7 @@ export default function CampaignSection({
                             </p>
                           </div>
                         ) : (
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-baseline justify-between gap-2 text-xs">
-                              <span className="truncate text-sm font-extrabold tracking-tight text-white">
-                                {formatVND(camp.raised)}
-                              </span>
-                              <span className="shrink-0 font-extrabold text-white">{pct}%</span>
-                            </div>
-                            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/30">
-                              <div
-                                className={`h-full rounded-full transition-all duration-500 ${
-                                  ended ? 'bg-emerald-400' : 'bg-gradient-to-r from-glow-300 via-brand to-rose-500'
-                                }`}
-                                style={{ width: `${pct}%` }}
-                              />
-                            </div>
-                          </div>
+                          <CampaignFigureBar camp={camp} ended={ended} />
                         )}
 
                         {isOpenReg ? (
@@ -635,7 +584,7 @@ export default function CampaignSection({
                               e.stopPropagation();
                               onOpenDonate?.(camp);
                             }}
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-md transition hover:scale-105 hover:bg-orange-50 active:scale-95"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-md transition hover:scale-[1.02] motion-reduce:transform-none hover:bg-orange-50 active:scale-95"
                             title={tr(`Ủng hộ ${camp.title}`, `Donate to ${camp.title}`, `支持 ${camp.title}`)}
                             aria-label={tr(`Ủng hộ ${camp.title}`, `Donate to ${camp.title}`, `支持 ${camp.title}`)}
                           >
@@ -658,10 +607,10 @@ export default function CampaignSection({
                             #{camp.code}
                           </span>
                         )}
-                        {formatIsoDateVn(camp.eventDate) && (
+                        {formatDateIso(camp.eventDate, tr.lang) && (
                           <span className="inline-flex items-center gap-1 rounded bg-orange-50 px-1.5 py-0.5 text-[10px]">
                             <CalendarDays className="h-3 w-3" aria-hidden="true" />
-                            {formatIsoDateVn(camp.eventDate)}
+                            {formatDateIso(camp.eventDate, tr.lang)}
                           </span>
                         )}
                       </div>
@@ -673,7 +622,11 @@ export default function CampaignSection({
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                         <span className="inline-flex items-center gap-1 font-medium">
                           <Users className="h-3.5 w-3.5 text-brand" />
-                          {camp.supporters || 0} {tr('lượt ủng hộ', 'supporters', '位支持者')} •{' '}
+                          {Number(camp.supporters) > 0 ? (
+                            <>
+                              {camp.supporters} {tr('lượt ủng hộ', 'supporters', '位支持者')} •{' '}
+                            </>
+                          ) : null}
                           {accepted
                             ? tr('Đã nghiệm thu', 'Audited', '已验收')
                             : ended

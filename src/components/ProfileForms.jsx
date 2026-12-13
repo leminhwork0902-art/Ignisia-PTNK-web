@@ -3,14 +3,14 @@ import { BellRing, Camera, Check, Copy, HandHeart, Image as ImageIcon, Loader2, 
 import Avatar from './Avatar';
 import { uploadErrorMessage, uploadImageToCloudinary } from '../lib/cloudinary';
 import { foldText, txBelongsToDonor, txMatchesCampaign } from '../lib/engagement';
-import { isCampaignEnded } from './CampaignSection';
+import { isCampaignEnded } from '../lib/campaignState';
 import { isLoginOtpEnabled } from '../lib/authOtp';
 import TotpSettingsCard from './TotpSettingsCard';
 import { isMissingSchemaError, profileErrorMessage, saveMyProfile, setMyAvatar, setMyUsername } from '../lib/profileApi';
 import { supabase } from '../lib/supabaseClient';
 import { safeHttpUrl } from '../lib/socialUtil';
 import { formatVnd, useTr } from '../lib/tr';
-import { downloadBlob, renderThankYou } from '../lib/thankYou';
+import { downloadBlob, renderThankYou, shareOrDownloadBlob } from '../lib/thankYou';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import MonthlyReminderButton from './MonthlyReminderButton';
 
@@ -423,9 +423,12 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
   const [page, setPage] = useState(1);
   const { list, total, campaignCount } = useMyDonations(profile, transactions, campaigns);
   const [makingId, setMakingId] = useState('');
+  const [cardAmount, setCardAmount] = useState(false);
+  const [cardMsg, setCardMsg] = useState('');
   const code = profile?.donor_code || '';
-  const makeThankYou = async (row, title) => {
+  const makeThankYou = async (row, title, mode = 'download') => {
     setMakingId(row.key);
+    setCardMsg('');
     try {
       const blob = await renderThankYou({
         name: profile?.display_name || profile?.username || '',
@@ -434,12 +437,24 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
         campaign: title,
         date: row.last,
         lang: tr.lang,
+        showAmount: cardAmount,
       });
-      if (blob) downloadBlob(blob, `cam-on-ignisia-${(row.last || 'ung-ho').replace(/[^0-9-]/g, '')}.png`);
+      if (!blob) return;
+      const filename = `cam-on-ignisia-${(row.last || 'ung-ho').replace(/[^0-9-]/g, '')}.png`;
+      if (mode === 'share') {
+        const res = await shareOrDownloadBlob(blob, filename, {
+          title: tr('Thiệp cảm ơn từ IGNISIA PTNK', 'A thank-you card from IGNISIA PTNK', '来自 IGNISIA PTNK 的感谢卡'),
+          text: tr('Mình vừa ủng hộ một chiến dịch của IGNISIA PTNK.', 'I just supported an IGNISIA PTNK campaign.', '我刚刚支持了 IGNISIA PTNK 的一个项目。'),
+        });
+        if (res === 'downloaded') setCardMsg(tr('Máy bạn chưa mở được menu chia sẻ ảnh, nên ảnh đã được tải về. Bạn gửi ảnh qua Zalo hoặc Facebook như bình thường nhé.', 'Your device cannot open the share sheet for images, so the picture was downloaded. Send it through Zalo or Facebook as usual.', '您的设备无法打开图片分享菜单，图片已下载。请照常通过 Zalo 或 Facebook 发送。'));
+      } else {
+        downloadBlob(blob, filename);
+      }
     } finally {
       setMakingId('');
     }
   };
+  const canShareImages = typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
   const generalName = tr('Quỹ chung IGNISIA', 'IGNISIA general fund', 'IGNISIA 公共基金');
 
   // Gom các khoản ủng hộ theo chiến dịch (mỗi dòng bảng = một chiến dịch).
@@ -491,7 +506,7 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
 
       <div className="rounded-3xl bg-gradient-to-br from-brand-peach to-brand-apricot p-5">
         <p className="text-sm font-extrabold text-slate-900">{tr('Đã ủng hộ và đồng hành', 'Donated and walked with us', '已捐赠并同行')}</p>
-        <p className="mt-1 text-3xl font-extrabold tabular-nums text-brand-deep">{formatVnd(total)}</p>
+        <p className="mt-1 text-3xl font-extrabold tabular-nums text-brand-deep">{formatVnd(total, tr.lang)}</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-white/70 p-4">
             <HandHeart className="h-5 w-5 text-brand" aria-hidden="true" />
@@ -576,6 +591,30 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
           </div>
         </div>
 
+        {filtered.length > 0 && (
+          <label className="mt-3 flex items-start gap-2 text-xs text-slate-600">
+            <input
+              type="checkbox"
+              checked={cardAmount}
+              onChange={(e) => setCardAmount(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-orange-600"
+              data-testid="thank-you-show-amount"
+            />
+            <span>
+              {tr(
+                'Hiện số tiền trên thiệp cảm ơn (mặc định tắt, vì ảnh thường được đăng công khai).',
+                'Show the amount on the thank-you card (off by default, since the picture is often posted publicly).',
+                '在感谢卡上显示金额（默认关闭，因为图片常会公开发布）。'
+              )}
+            </span>
+          </label>
+        )}
+        {cardMsg && (
+          <p className="mt-2 rounded-xl bg-orange-50 px-3 py-2 text-xs text-slate-700" role="status">
+            {cardMsg}
+          </p>
+        )}
+
         {filtered.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <p className="text-sm text-slate-500">
@@ -612,10 +651,10 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
                     <td className="px-2 py-3 font-bold text-slate-900">{r.campaign?.title || generalName}</td>
                     <td className="px-2 py-3 tabular-nums">
                       {r.count}
-                      <span className="ml-1.5 text-xs font-semibold text-emerald-700">+{formatVnd(r.sum)}</span>
+                      <span className="ml-1.5 text-xs font-semibold text-emerald-700">+{formatVnd(r.sum, tr.lang)}</span>
                     </td>
-                    <td className="px-2 py-3 tabular-nums text-slate-600">{r.campaign?.goal ? formatVnd(r.campaign.goal) : '—'}</td>
-                    <td className="px-2 py-3 tabular-nums text-slate-600">{r.campaign ? formatVnd(r.campaign.raised || 0) : '—'}</td>
+                    <td className="px-2 py-3 tabular-nums text-slate-600">{r.campaign?.goal ? formatVnd(r.campaign.goal, tr.lang) : '—'}</td>
+                    <td className="px-2 py-3 tabular-nums text-slate-600">{r.campaign ? formatVnd(r.campaign.raised || 0, tr.lang) : '—'}</td>
                     <td className="px-2 py-3">
                       <button
                         type="button"
@@ -627,6 +666,17 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
                         {makingId === r.key ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <ImageIcon className="h-3 w-3" aria-hidden="true" />}
                         {tr('Tải ảnh', 'Download', '下载图片')}
                       </button>
+                      {canShareImages && (
+                        <button
+                          type="button"
+                          onClick={() => makeThankYou(r, r.campaign?.title || generalName, 'share')}
+                          disabled={makingId === r.key}
+                          className="ml-1.5 inline-flex items-center gap-1 rounded-full border border-orange-200 bg-white px-3 py-1.5 text-[11px] font-extrabold text-brand hover:bg-orange-50 disabled:opacity-60"
+                          data-testid="thank-you-share-btn"
+                        >
+                          {tr('Chia sẻ', 'Share', '分享')}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

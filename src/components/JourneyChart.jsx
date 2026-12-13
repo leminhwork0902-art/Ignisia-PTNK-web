@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Route } from 'lucide-react';
+import { ArrowUpRight, MapPin, Route } from 'lucide-react';
 import { useJourney } from '../lib/orgsApp';
 import { JOURNEY_METRICS, chartBars, journeyByMonth, monthLabel } from '../lib/orgsCore';
 import { pickText } from '../lib/contentCore';
+import { getGenMeta, inferCampaignGen } from '../lib/campaignFilter';
+import { matchCanonicalPlace } from '../lib/mapPlaces';
 import { getTodayVn } from '../lib/time';
 import { formatVnd, useTr } from '../lib/tr';
 
@@ -11,14 +13,24 @@ const fmtNum = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0));
 /**
  * "Hành trình" của câu lạc bộ: biểu đồ cột theo tháng. Cột có số ước lượng vẽ nét đứt và ghi "khoảng".
  * Dữ liệu lấy từ bảng journey_entries (có bản gốc trong mã), Ban Điều hành sửa được ở trang Quản lý nội dung.
+ * Hỗ trợ nhảy thẳng sang Chiến dịch và Bản đồ từ từng mốc trong tháng.
  */
-export default function JourneyChart() {
+export default function JourneyChart({ campaigns = [], onSelectCampaign, onOpenMap } = {}) {
   const tr = useTr();
   const entries = useJourney();
   const [metric, setMetric] = useState('amount');
   const [picked, setPicked] = useState('');
   const data = useMemo(() => journeyByMonth(entries, { today: getTodayVn() }), [entries]);
   const bars = useMemo(() => chartBars(data.months, metric), [data, metric]);
+
+  const campaignById = useMemo(() => {
+    const map = new Map();
+    (campaigns || []).forEach((c) => {
+      if (c && c.id) map.set(String(c.id), c);
+    });
+    return map;
+  }, [campaigns]);
+
   if (!bars.length) return null;
 
   const hasAny = bars.some((b) => b.value > 0);
@@ -29,8 +41,33 @@ export default function JourneyChart() {
     count: tr('Hoạt động', 'Activities', '活动数'),
   };
   const fmt = (b) => {
-    const v = metric === 'amount' ? formatVnd(b.value) : fmtNum(b.value);
+    const v = metric === 'amount' ? formatVnd(b.value, tr.lang) : fmtNum(b.value);
     return b.approx ? `${tr('khoảng', 'about', '约')} ${v}` : v;
+  };
+
+  const openCampaign = (it) => {
+    if (!it.campaignId) return;
+    const matched = campaignById.get(String(it.campaignId));
+    if (matched && onSelectCampaign) {
+      onSelectCampaign(matched);
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.history.pushState(null, '', `/chien-dich/${encodeURIComponent(it.campaignId)}`);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  };
+
+  const openPlace = (slug) => {
+    if (!slug) return;
+    if (onOpenMap) {
+      onOpenMap({ placeSlug: slug });
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.history.pushState(null, '', `/ban-do?place=${encodeURIComponent(slug)}`);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
   };
 
   return (
@@ -127,21 +164,52 @@ export default function JourneyChart() {
           {active.items.length === 0 ? (
             <p className="mt-1 text-xs text-slate-500">{tr('Tháng này chưa ghi nhận hoạt động.', 'No activity recorded this month.', '本月暂无记录。')}</p>
           ) : (
-            <ul className="mt-2 space-y-2">
-              {active.items.map((it) => (
-                <li key={it.id} className="text-xs leading-relaxed text-slate-700 sm:text-sm">
-                  <b className="text-slate-900">{pickText(it.title, tr.lang)}</b>
-                  <span className="text-slate-400"> · {it.happenedOn}{it.approx ? ` · ${tr('ước lượng', 'estimate', '估算')}` : ''}</span>
-                  {it.note ? <span className="block text-slate-600">{pickText(it.note, tr.lang)}</span> : null}
-                  {it.amount > 0 || it.meals > 0 ? (
-                    <span className="block text-slate-500">
-                      {it.amount > 0 ? `${it.approx ? tr('khoảng', 'about', '约') + ' ' : ''}${formatVnd(it.amount)}` : ''}
-                      {it.amount > 0 && it.meals > 0 ? ' · ' : ''}
-                      {it.meals > 0 ? `${it.approx ? tr('khoảng', 'about', '约') + ' ' : ''}${fmtNum(it.meals)} ${tr('suất ăn', 'meals', '份餐')}` : ''}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
+            <ul className="mt-2 space-y-2.5">
+              {active.items.map((it) => {
+                const gen = getGenMeta(inferCampaignGen(it));
+                const canonical = matchCanonicalPlace(`${pickText(it.title, 'vi') || ''} ${pickText(it.note, 'vi') || ''}`, it.placeSlug || '');
+                return (
+                  <li key={it.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl bg-white/75 px-3 py-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
+                    <div className="min-w-0 flex-1">
+                      <span className={`mr-1.5 inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${gen.badgeClass}`}>
+                        {gen.label}
+                      </span>
+                      <b className="text-slate-900">{pickText(it.title, tr.lang)}</b>
+                      <span className="text-slate-400"> · {it.happenedOn}{it.approx ? ` · ${tr('ước lượng', 'estimate', '估算')}` : ''}</span>
+                      {it.note ? <span className="mt-0.5 block text-slate-600">{pickText(it.note, tr.lang)}</span> : null}
+                      {it.amount > 0 || it.meals > 0 ? (
+                        <span className="mt-0.5 block font-semibold text-brand">
+                          {it.amount > 0 ? `${it.approx ? `${tr('khoảng', 'about', '约')} ` : ''}${formatVnd(it.amount, tr.lang)}` : ''}
+                          {it.amount > 0 && it.meals > 0 ? ' · ' : ''}
+                          {it.meals > 0 ? `${it.approx ? `${tr('khoảng', 'about', '约')} ` : ''}${fmtNum(it.meals)} ${tr('suất ăn', 'meals', '份餐')}` : ''}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                      {canonical ? (
+                        <button
+                          type="button"
+                          onClick={() => openPlace(canonical.slug)}
+                          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:border-brand hover:text-brand"
+                        >
+                          <MapPin className="h-3 w-3 text-brand" aria-hidden="true" />
+                          {tr('Bản đồ', 'Map', '地图')}
+                        </button>
+                      ) : null}
+                      {it.campaignId ? (
+                        <button
+                          type="button"
+                          onClick={() => openCampaign(it)}
+                          className="inline-flex items-center gap-1 rounded-full bg-orange-100/80 px-2.5 py-1 text-[11px] font-extrabold text-brand transition hover:bg-orange-200/80"
+                        >
+                          {tr('Xem chiến dịch', 'View campaign', '查看项目')}
+                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

@@ -1,0 +1,11 @@
+dist
+.test-build
+node_modules
+public
+data
+docs
+google-apps-script
+package-lock.json
+supabase
+.claude
+backup

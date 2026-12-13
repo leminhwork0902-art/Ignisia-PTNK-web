@@ -16,6 +16,8 @@ import { AccountSettings, MySupport, ProfileEditForm, useMyDonations } from './P
 import PointsPanel from './PointsPanel';
 import MyMemberCard from './MyMemberCard';
 import VolunteerHistory from './VolunteerHistory';
+import { inviteLink } from '../lib/inviteRef';
+import { printOrigin } from '../lib/printSheet';
 import { useEditAccess } from '../lib/editAccess';
 import { noticeDialog } from '../lib/dialog';
 import { CLUB_CONFIG } from '../data/clubConfig';
@@ -91,6 +93,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
   const [clubFollowing, setClubFollowing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [inviteCopied, setInviteCopied] = useState(false);
   const donations = useMyDonations(isOwn ? profile : null, transactions, campaigns);
 
   useEffect(() => {
@@ -143,6 +146,18 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
       setTimeout(() => setCopied(false), 1800);
     } catch {
       await noticeDialog({ title: tr('Sao chép liên kết', 'Copy the link', '复制链接'), message: link });
+    }
+  };
+
+  const invite = async () => {
+    const link = inviteLink(profile.username, printOrigin(window.location.origin));
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setInviteCopied(true);
+      setTimeout(() => setInviteCopied(false), 2200);
+    } catch {
+      await noticeDialog({ title: tr('Link mời bạn bè', 'Invite link', '邀请链接'), message: link });
     }
   };
 
@@ -255,6 +270,17 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
                   {following ? tr('Đang theo dõi', 'Following', '已关注') : tr('Theo dõi', 'Follow', '关注')}
                 </button>
               )}
+              {isOwn && profile.username ? (
+                <button
+                  type="button"
+                  onClick={invite}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-orange-50 px-3.5 py-2.5 text-xs font-extrabold text-brand-ember hover:bg-orange-100"
+                  data-testid="invite-link-btn"
+                >
+                  {inviteCopied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {inviteCopied ? tr('Đã chép link mời', 'Invite link copied', '已复制邀请链接') : tr('Mời bạn bè', 'Invite friends', '邀请朋友')}
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={share}
@@ -359,7 +385,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
             isOwn ? (
               <div>
                 <p className="text-sm text-slate-700">
-                  {tr(`${donations.list.length} lượt ủng hộ, tổng ${formatVnd(donations.total)}.`, `${donations.list.length} donations, ${formatVnd(donations.total)} in total.`, `共 ${donations.list.length} 次捐赠，合计 ${formatVnd(donations.total)}。`)}
+                  {tr(`${donations.list.length} lượt ủng hộ, tổng ${formatVnd(donations.total, tr.lang)}.`, `${donations.list.length} donations, ${formatVnd(donations.total, tr.lang)} in total.`, `共 ${donations.list.length} 次捐赠，合计 ${formatVnd(donations.total, tr.lang)}。`)}
                 </p>
                 <button type="button" onClick={() => onNavigatePage && onNavigatePage('mysupport')} className="mt-3 rounded-full bg-brand px-5 py-2 text-xs font-bold text-white hover:bg-brand-hover">
                   {tr('Xem chi tiết Ủng hộ của tôi', 'See My donations', '查看“我的捐赠”')}
@@ -372,7 +398,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
 
           {tab === 'events' && (
             isOwn ? (
-              <VolunteerHistory onNavigatePage={onNavigatePage} />
+              <VolunteerHistory onNavigatePage={onNavigatePage} displayName={profile.display_name} />
             ) : (
               <div className="text-sm text-slate-500">
                 <p className="flex items-center gap-2">
@@ -392,7 +418,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
             <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs">
               <div className="rounded-2xl bg-gradient-to-br from-brand-sun to-brand-light p-5 text-white">
                 <p className="text-xs font-semibold">{tr('Đã ủng hộ và đồng hành', 'Donated and walked with us', '已捐赠并同行')}</p>
-                <p className="mt-1 text-2xl font-extrabold tabular-nums">{formatVnd(donations.total)}</p>
+                <p className="mt-1 text-2xl font-extrabold tabular-nums">{formatVnd(donations.total, tr.lang)}</p>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <div className="rounded-2xl bg-orange-50/60 p-3.5">

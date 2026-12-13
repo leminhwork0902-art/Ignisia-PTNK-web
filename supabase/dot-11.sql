@@ -1,6 +1,7 @@
 -- ============================================================================
 -- IGNISIA PTNK - ĐỢT 11: ĐỒNG BỘ 4 THẾ HỆ CHIẾN DỊCH, WORKSHOP & ẤN PHẨM
 -- Điều kiện: Đã chạy security.sql, dot-10.sql, dot-10-seed.sql, dot-10b.sql, dot-10c.sql.
+-- Chạy lại nhiều lần an toàn (idempotent). Hoàn tác bằng supabase/dot-11-rollback.sql.
 -- ============================================================================
 
 begin;
@@ -10,6 +11,9 @@ create table if not exists public._dot11_backup (
   payload jsonb not null,
   backed_up_at timestamptz not null default now()
 );
+
+alter table public._dot11_backup enable row level security;
+revoke all on public._dot11_backup from public, anon, authenticated;
 
 insert into public._dot11_backup (key, payload)
 select 'club_settings_default', to_jsonb(c.*)
@@ -30,7 +34,7 @@ values
     'Hội trường lầu 5, Trường Phổ thông Năng khiếu – Cơ sở An Đông (153 Nguyễn Chí Thanh, Q.5, TP.HCM)',
     15000000, 0, 0, 9,
     '/images/campaigns/ws-springlebell-2026.jpg',
-    'Workshop trải nghiệm làm nến thơm cát, tô tượng và giao lưu âm nhạc mùa Giáng sinh 2026 tại Hội trường lầu 5, Trường Phổ thông Năng khiếu – Cơ sở An Đông (153 Nguyễn Chí Thanh, Q.5, TP.HCM)'
+    'Workshop trải nghiệm làm nến thơm cát, tô tượng và giao lưu âm nhạc mùa Giáng sinh 2026 tại Hội trường lầu 5, Trường Phổ thông Năng khiếu – Cơ sở An Đông (153 Nguyễn Chí Thanh, Q.5, TP.HCM).'
   ),
   (
     'merch-wrapped-in-wonder-2026',
@@ -38,7 +42,7 @@ values
     'WRAPPED26',
     'Ấn phẩm & Merch',
     'Trường Phổ thông Năng khiếu, ĐHQG-HCM',
-    8000000, 0, 0, 1,
+    8000000, 0, 0, 0,
     '/images/campaigns/merch-wrapped-in-wonder-2026.jpg',
     'Bộ sưu tập ấn phẩm Giáng sinh tự thiết kế gồm sticker, móc khóa ngọn lửa, móc khóa cây thông và vòng tay gây quỹ cho các dự án cộng đồng cuối năm 2026.'
   ),
@@ -184,7 +188,7 @@ values
     'Tầng 4, Tòa nhà BIDV, 24 Lê Thánh Tôn, Q.1',
     30000000, 30000000, 200, 0,
     '/images/campaigns/ws-solace-2024.jpg',
-    'Workshop làm cây thông Noel thủ công ngày 21–22/12/2024 tại Tầng 4 Tòa nhà BIDV (24 Lê Thánh Tôn, Q.1), tiếp cận hơn 200 người tham dự và gây quỹ hơn 30.000.000đ.'
+    'Workshop làm cây thông Noel thủ công ngày 07/12/2024 tại Tầng 4 Tòa nhà BIDV (24 Lê Thánh Tôn, Q.1), tiếp cận hơn 200 người tham dự và gây quỹ hơn 30.000.000đ.'
   ),
 
   -- ================= GEN 1.0 (08/2023 - GIỮA 2024 | BENIGNITY PTNK) =================
@@ -245,10 +249,10 @@ set config = jsonb_set(
       "storyTitle": "Thắp sáng mùa Giáng sinh qua từng hũ nến thơm cát và nét cọ tô tượng",
       "storyContent": "Workshop Giáng sinh Springlebell mở ra không gian thủ công ấm áp ngày 20/12/2026 tại Hội trường lầu 5, Trường Phổ thông Năng khiếu – Cơ sở An Đông (153 Nguyễn Chí Thanh, Q.5). Người tham dự tự tay pha màu nến cát thơm, trang trí tượng lễ hội và thưởng thức âm nhạc acoustic. Toàn bộ lợi nhuận đóng góp trực tiếp vào quỹ thiện nguyện cuối năm của Ignisia PTNK.",
       "activities": [
-        "Vé Regular đơn: 129.000đ/vé (đã bao gồm nguyên vật liệu + 1 teabreak)",
-        "Vé Regular đôi: 229.000đ/2 vé (đã bao gồm nguyên vật liệu + 2 teabreak)",
-        "Tự tay làm nến thơm cát nghệ thuật & tô tượng chủ đề Giáng sinh",
-        "Giao lưu âm nhạc acoustic cùng học sinh PTNK"
+        { "date": "2026-12-20", "title": "Vé Regular đơn: 129.000đ/vé", "desc": "Đã bao gồm nguyên vật liệu + 1 teabreak." },
+        { "date": "2026-12-20", "title": "Vé Regular đôi: 229.000đ/2 vé", "desc": "Đã bao gồm nguyên vật liệu + 2 teabreak." },
+        { "date": "2026-12-20", "title": "Trải nghiệm thủ công lễ hội", "desc": "Tự tay làm nến thơm cát nghệ thuật & tô tượng chủ đề Giáng sinh." },
+        { "date": "2026-12-20", "title": "Giao lưu âm nhạc acoustic", "desc": "Biểu diễn và giao lưu âm nhạc cùng học sinh PTNK." }
       ],
       "imageDescription": "Poster và không gian Workshop Giáng sinh Springlebell với nhân vật ngọn lửa Ignisia, ông già Noel, cây thông kẹo ngọt và khu vực làm nến thơm cát, tô tượng."
     },
@@ -264,11 +268,11 @@ set config = jsonb_set(
       "storyTitle": "Wrapped in Wonder – Gói trọn yêu thương trong từng món phụ kiện nhỏ",
       "storyContent": "Bộ sưu tập ấn phẩm gây quỹ mùa lễ hội 2026 của Ignisia PTNK gồm sticker, móc khóa ngọn lửa, móc khóa cây thông và vòng tay thiết kế riêng. Toàn bộ lợi nhuận sau chi phí sản xuất được chuyển vào quỹ thiện nguyện Gen 4.0.",
       "activities": [
-        "Sticker Giáng sinh: 10.000đ",
-        "Keychain minh họa: 25.000đ – 30.000đ",
-        "Vòng tay lễ hội: 30.000đ/chiếc – 55.000đ/cặp",
-        "Móc khóa ngọn lửa Ignisia: 35.000đ/chiếc – 65.000đ/cặp",
-        "Móc khóa cây thông Noel: 45.000đ/chiếc – 85.000đ/cặp"
+        { "date": "24/11 – 12/12/2026", "title": "Sticker Giáng sinh", "desc": "10.000đ" },
+        { "date": "24/11 – 12/12/2026", "title": "Keychain minh họa", "desc": "25.000đ – 30.000đ" },
+        { "date": "24/11 – 12/12/2026", "title": "Vòng tay lễ hội", "desc": "30.000đ/chiếc – 55.000đ/cặp" },
+        { "date": "24/11 – 12/12/2026", "title": "Móc khóa ngọn lửa Ignisia", "desc": "35.000đ/chiếc – 65.000đ/cặp" },
+        { "date": "24/11 – 12/12/2026", "title": "Móc khóa cây thông Noel", "desc": "45.000đ/chiếc – 85.000đ/cặp" }
       ],
       "imageDescription": "Bộ ấn phẩm gây quỹ Wrapped in Wonder gồm sticker, móc khóa ngọn lửa, móc khóa cây thông và vòng tay Giáng sinh do thành viên Ignisia thiết kế."
     },
@@ -276,7 +280,7 @@ set config = jsonb_set(
       "itemType": "project",
       "gen": "gen4",
       "genLabel": "Gen 4.0",
-      "eventDate": "2026-11-15",
+      "eventDate": "2026-11-10",
       "eventAddress": "Trường Phổ thông Năng khiếu, ĐHQG-HCM",
       "placeSlug": "ptnk-an-dong",
       "storyTitle": "Đồng hành truyền thông Chiến dịch Thời Niên Khiếu – Kỷ niệm 30 năm PTNK",
@@ -328,8 +332,15 @@ set config = jsonb_set(
       "storyTitle": "Gói gọn yêu thương – Hơn 300 suất ăn ấm nóng ngày cận Tết",
       "storyContent": "Dịp cận Tết Nguyên đán ngày 06/02/2026, hơn 30 thành viên Ignisia PTNK trực tiếp chuẩn bị, đóng hộp và trao tận tay hơn 300 phần cơm nóng cho người lao động và người vô gia cư tại TP.HCM.",
       "postReport": {
+        "enabled": true,
+        "isVerified": true,
+        "completedDate": "2026-02-06",
         "summary": "Hơn 300 suất ăn nóng hổi được trao tận tay người lao động và người vô gia cư tại TP.HCM với sự tham gia của hơn 30 thành viên.",
-        "highlights": ["Hơn 300 suất ăn trao tận tay", "Hơn 30 thành viên trực tiếp nấu và phát quà"]
+        "highlights": ["Hơn 300 suất ăn trao tận tay", "Hơn 30 thành viên trực tiếp nấu và phát quà"],
+        "impactStats": [
+          { "id": "stat-meals300-1", "value": "300+", "label": "Suất ăn trao tận tay" },
+          { "id": "stat-meals300-2", "value": "30+", "label": "Thành viên trực tiếp nấu và phát quà" }
+        ]
       },
       "imageDescription": "Đội hình hơn 30 thành viên Ignisia PTNK cùng hơn 300 phần cơm đóng hộp chuẩn bị trao tận tay người dân khó khăn dịp cận Tết."
     },
@@ -341,28 +352,36 @@ set config = jsonb_set(
       "eventTime": "Ca 1: 09:00–11:30 | Ca 2: 14:00–16:30",
       "eventAddress": "Tòa nhà PNE Building (Phương Nam Education), 357 Lê Hồng Phong, Q.10, TP.HCM",
       "placeSlug": "pne-building-q10",
-      "bookletUrl": "[https://tinyurl.com/3wnwv4ej](https://tinyurl.com/3wnwv4ej)",
+      "bookletUrl": "https://tinyurl.com/3wnwv4ej",
       "storyTitle": "Workshop Giáng sinh Pinocchia – Tự tay làm đèn Noel và Chocobomb",
       "storyContent": "Diễn ra ngày 27/12/2025 tại Tòa nhà PNE Building (357 Lê Hồng Phong, Q.10), Workshop Pinocchia mang đến trải nghiệm làm hộp đèn Giáng sinh và viên socola nóng Chocobomb, quy tụ hơn 100 khách tham dự và 40 thành viên ban tổ chức.",
       "expenseBreakdown": [
-        { "item": "Polaroid sự kiện (2 đợt)", "amount": 2260000, "note": "1.245.000đ + 1.015.000đ (PIC: Trúc My)" },
-        { "item": "Dán góc trang trí (560 chiếc + 2 combo test)", "amount": 728600, "note": "700.000đ + 28.600đ (PIC: Thư Khanh)" },
-        { "item": "Mica làm đèn Noel (2 đợt)", "amount": 470000, "note": "235.000đ x 2 (PIC: Thư Khanh)" },
-        { "item": "Bột Matcha Cozy 200g (3 gói)", "amount": 417000, "note": "278.000đ + 139.000đ (PIC: Minh Tâm)" },
-        { "item": "Socola nguyên liệu & test", "amount": 377000, "note": "215.000đ (Trúc My) + 162.000đ (Gia Bảo)" },
-        { "item": "Kẹo Marshmallow (2 đợt)", "amount": 283810, "note": "135.810đ (Anh Thư) + 148.000đ (Ngọc Trân)" },
-        { "item": "Khuôn Silicon làm Chocobomb (10 khuôn)", "amount": 278000, "note": "PIC: Vĩ Lâm" },
-        { "item": "Combo 20 đèn LED 1m (4 combo)", "amount": 260000, "note": "PIC: Lê Minh" },
-        { "item": "Combo 50 keo 502 5ml", "amount": 195000, "note": "PIC: Lê Minh" },
-        { "item": "Hộp đèn test", "amount": 165000, "note": "PIC: Trúc My" },
-        { "item": "Bông gòn trang trí (2 kg)", "amount": 160000, "note": "PIC: Sơn Dũng" },
-        { "item": "Túi đá khô bảo quản (2 túi)", "amount": 148000, "note": "PIC: Đại Phát" },
-        { "item": "Hộp đựng & cốm màu trang trí", "amount": 271620, "note": "135.810đ (Minh Thi) + 135.810đ (Anh Thư)" },
-        { "item": "Màu acrylic trắng, cọ vẽ, thẻ staff, đế cupcake, băng keo, dây đai, charm", "amount": 367500, "note": "Tổng hợp vật tư phụ trợ workshop" }
+        { "label": "Polaroid sự kiện (2 đợt)", "amount": 2260000, "note": "1.245.000đ + 1.015.000đ" },
+        { "label": "Dán góc trang trí (560 chiếc + 2 combo test)", "amount": 728600, "note": "700.000đ + 28.600đ" },
+        { "label": "Mica làm đèn Noel (2 đợt)", "amount": 470000, "note": "235.000đ x 2" },
+        { "label": "Bột Matcha Cozy 200g (3 gói)", "amount": 417000, "note": "278.000đ + 139.000đ" },
+        { "label": "Socola nguyên liệu & test", "amount": 377000, "note": "215.000đ + 162.000đ" },
+        { "label": "Kẹo Marshmallow (2 đợt)", "amount": 283810, "note": "135.810đ + 148.000đ" },
+        { "label": "Khuôn Silicon làm Chocobomb (10 khuôn)", "amount": 278000, "note": "" },
+        { "label": "Combo 20 đèn LED 1m (4 combo)", "amount": 260000, "note": "" },
+        { "label": "Combo 50 keo 502 5ml", "amount": 195000, "note": "" },
+        { "label": "Hộp đèn test", "amount": 165000, "note": "" },
+        { "label": "Bông gòn trang trí (2 kg)", "amount": 160000, "note": "" },
+        { "label": "Túi đá khô bảo quản (2 túi)", "amount": 148000, "note": "" },
+        { "label": "Hộp đựng & cốm màu trang trí", "amount": 271620, "note": "135.810đ x 2" },
+        { "label": "Màu acrylic trắng, cọ vẽ, thẻ staff, đế cupcake, băng keo, dây đai, charm", "amount": 367500, "note": "Tổng hợp vật tư phụ trợ workshop" }
       ],
       "postReport": {
+        "enabled": true,
+        "isVerified": true,
+        "completedDate": "2025-12-27",
         "summary": "Hơn 100 người tham dự, 40 staff điều hành, gây quỹ hơn 10.000.000 VNĐ cho chiến dịch Tết 2026.",
-        "highlights": ["Hơn 100 khách tham gia 2 ca sáng – chiều", "40 thành viên ban tổ chức điều hành", "Gây quỹ hơn 10.000.000 VNĐ"]
+        "highlights": ["Hơn 100 khách tham gia 2 ca sáng – chiều", "40 thành viên ban tổ chức điều hành", "Gây quỹ hơn 10.000.000 VNĐ"],
+        "impactStats": [
+          { "id": "stat-pin-1", "value": "100+", "label": "Khách tham gia 2 ca sáng – chiều" },
+          { "id": "stat-pin-2", "value": "40", "label": "Thành viên ban tổ chức" },
+          { "id": "stat-pin-3", "value": "10.000.000+ đ", "label": "Quỹ gây dựng cho chiến dịch Tết 2026" }
+        ]
       },
       "imageDescription": "Không gian Workshop Pinocchia tại PNE Building 357 Lê Hồng Phong với các mẫu đèn Noel mica, viên chocobomb socola và thành viên hỗ trợ khách tham gia."
     },
@@ -387,8 +406,14 @@ set config = jsonb_set(
       "storyTitle": "Gửi miền Trung – Chung tay cùng đồng bào vượt qua bão lũ",
       "storyContent": "Trước những thiệt hại nặng nề do mưa bão tại miền Trung cuối tháng 10/2025, Ignisia PTNK đã phát động lời kêu gọi ủng hộ khẩn cấp và trao gửi 7.000.000 VNĐ hỗ trợ đồng bào khắc phục hậu quả thiên tai.",
       "postReport": {
+        "enabled": true,
+        "isVerified": true,
+        "completedDate": "2025-10-28",
         "summary": "Trao gửi 7.000.000 VNĐ tiền mặt hỗ trợ đồng bào miền Trung khắc phục hậu quả bão lũ.",
-        "highlights": ["7.000.000 VNĐ chuyển trực tiếp tới quỹ cứu trợ miền Trung"]
+        "highlights": ["7.000.000 VNĐ chuyển trực tiếp tới quỹ cứu trợ miền Trung"],
+        "impactStats": [
+          { "id": "stat-mt-1", "value": "7.000.000 đ", "label": "Chuyển trực tiếp quỹ cứu trợ miền Trung" }
+        ]
       },
       "imageDescription": "Ấn phẩm phát động chiến dịch Gửi miền Trung và chứng từ chuyển khoản 7.000.000 VNĐ hỗ trợ đồng bào vùng bão lũ."
     },
@@ -412,7 +437,7 @@ set config = jsonb_set(
       "eventTime": "Ca sáng & Ca chiều (01/06/2025)",
       "eventAddress": "Tòa nhà SOMO Tower, 29 Nguyễn Khắc Nhu, Q.1, TP.HCM",
       "placeSlug": "somo-tower-q1",
-      "bookletUrl": "[https://tinyurl.com/BN-BookletREVERIE](https://tinyurl.com/BN-BookletREVERIE)",
+      "bookletUrl": "https://tinyurl.com/BN-BookletREVERIE",
       "storyTitle": "Workshop Reverie – Không gian thủ công mùa hè",
       "storyContent": "Tổ chức chính thức ngày 01/06/2025 tại Tòa nhà SOMO Tower (29 Nguyễn Khắc Nhu, Q.1), Workshop Reverie quy tụ đông đảo bạn trẻ trải nghiệm thêu nổi và móc len gây quỹ cho mùa hè thiện nguyện.",
       "imageDescription": "Poster và khoảnh khắc trải nghiệm thủ công của khách tham dự tại Workshop Reverie, Tòa nhà SOMO Tower 29 Nguyễn Khắc Nhu, Q.1."
@@ -428,18 +453,26 @@ set config = jsonb_set(
       "storyTitle": "Trao em chú gấu nhỏ – Hành trình trở lại Mái ấm Kim Chi lần 2",
       "storyContent": "Chuyến đi lần 2 tại Mái ấm Kim Chi (29/03/2025) quy tụ gần 40 thành viên, trao tặng 10.000.000đ tiền mặt, gần 70 gấu bông, 25 bộ cờ, 5 thùng sữa, 50 phần bánh và hơn 100 món đồ chơi cho các em nhỏ.",
       "expenseBreakdown": [
-        { "item": "Sữa Vinamilk (40 thùng)", "amount": 15000000, "note": "375.000đ/thùng (PIC: Thư Khanh)" },
-        { "item": "Gấu bông tặng các em (25 con)", "amount": 590000, "note": "22.000đ–25.000đ/con (PIC: Minh Tâm)" },
-        { "item": "Gạo 5kg (4 bịch)", "amount": 320000, "note": "80.000đ/bịch (PIC: Lê Minh)" },
-        { "item": "Màu sáp (20 bộ)", "amount": 212400, "note": "115.000đ/10 bộ (PIC: Ngọc Trân)" }
+        { "label": "Sữa Vinamilk (40 thùng)", "amount": 15000000, "note": "375.000đ/thùng" },
+        { "label": "Gấu bông tặng các em (25 con)", "amount": 590000, "note": "22.000đ–25.000đ/con" },
+        { "label": "Gạo 5kg (4 bịch)", "amount": 320000, "note": "80.000đ/bịch" },
+        { "label": "Màu sáp (20 bộ)", "amount": 212400, "note": "115.000đ/10 bộ" }
       ],
       "postReport": {
+        "enabled": true,
+        "isVerified": true,
+        "completedDate": "2025-03-29",
         "summary": "Gần 40 thành viên tham gia; trao tặng 10.000.000 VNĐ tiền mặt cùng hàng trăm phần quà học tập, đồ chơi và nhu yếu phẩm.",
         "highlights": [
           "10.000.000 VNĐ tiền mặt hỗ trợ mái ấm",
           "Gần 70 gấu bông các loại & 50 phần bánh",
           "25 bộ cờ vua, cờ tướng, cờ tỷ phú & hơn 100 món đồ chơi",
           "5 thùng sữa cùng nhu yếu phẩm thiết thực"
+        ],
+        "impactStats": [
+          { "id": "stat-kc-1", "value": "10.000.000 đ", "label": "Tiền mặt trao trực tiếp" },
+          { "id": "stat-kc-2", "value": "~70", "label": "Gấu bông & 100+ đồ chơi" },
+          { "id": "stat-kc-3", "value": "~40", "label": "Thành viên tham gia chuyến đi" }
         ]
       },
       "imageDescription": "Gần 40 thành viên Benignity PTNK cùng các em nhỏ tại Mái ấm Kim Chi (Chùa Long Thạnh, Long An) bên các phần quà gấu bông, bộ cờ và sữa."
@@ -465,16 +498,24 @@ set config = jsonb_set(
       "storyTitle": "500 phần ăn – Yêu thương lan tỏa khắp 7 quận TP.HCM",
       "storyContent": "Hơn 30 thành viên Benignity PTNK tự tay chuẩn bị và trao tận tay 500 phần ăn, 500 áo mưa cùng 500 chai nước suối cho người vô gia cư và cô chú lao công tại 7 quận TP.HCM.",
       "expenseBreakdown": [
-        { "item": "Bún gạo nguyên liệu", "amount": 1100000, "note": "PIC: Trúc My" },
-        { "item": "Rau cải tươi", "amount": 300000, "note": "Mua chợ (PIC: Anh Thư)" },
-        { "item": "Đậu hũ (5 phần)", "amount": 200000, "note": "Mua chợ (PIC: Ý Lam)" },
-        { "item": "Hộp và bao đóng gói", "amount": 140000, "note": "PIC: Trúc My" },
-        { "item": "Dầu ăn nấu bếp", "amount": 80000, "note": "PIC: Thư Khanh" },
-        { "item": "Nước tương & gia vị", "amount": 56000, "note": "PIC: Hữu Phúc" }
+        { "label": "Bún gạo nguyên liệu", "amount": 1100000, "note": "" },
+        { "label": "Rau cải tươi", "amount": 300000, "note": "Mua chợ" },
+        { "label": "Đậu hũ (5 phần)", "amount": 200000, "note": "Mua chợ" },
+        { "label": "Hộp và bao đóng gói", "amount": 140000, "note": "" },
+        { "label": "Dầu ăn nấu bếp", "amount": 80000, "note": "" },
+        { "label": "Nước tương & gia vị", "amount": 56000, "note": "" }
       ],
       "postReport": {
+        "enabled": true,
+        "isVerified": true,
+        "completedDate": "2024-12-29",
         "summary": "Trao tận tay 500 phần ăn, 500 áo mưa và 500 chai nước suối trên địa bàn 7 quận TP.HCM với hơn 30 thành viên tham gia.",
-        "highlights": ["500 phần ăn nóng hổi", "500 áo mưa & 500 chai nước suối", "Hơn 30 thành viên trực tiếp chế biến và trao quà"]
+        "highlights": ["500 phần ăn nóng hổi", "500 áo mưa & 500 chai nước suối", "Hơn 30 thành viên trực tiếp chế biến và trao quà"],
+        "impactStats": [
+          { "id": "stat-500-1", "value": "500", "label": "Phần ăn nóng hổi" },
+          { "id": "stat-500-2", "value": "500", "label": "Áo mưa & chai nước suối" },
+          { "id": "stat-500-3", "value": "7 quận", "label": "Phạm vi trao tặng tại TP.HCM" }
+        ]
       },
       "imageDescription": "Đội ngũ hơn 30 thành viên Benignity PTNK tập kết 500 phần ăn, áo mưa và thùng nước suối tại Quán cơm từ thiện 98 Lê Quốc Hưng, Q.4."
     },
@@ -482,15 +523,23 @@ set config = jsonb_set(
       "itemType": "merch_workshop",
       "gen": "gen2",
       "genLabel": "Gen 2.0",
-      "eventDate": "2024-12-21",
-      "eventTime": "Ca sáng & Ca chiều (21–22/12/2024)",
+      "eventDate": "2024-12-07",
+      "eventTime": "Ca sáng & Ca chiều (07/12/2024)",
       "eventAddress": "Tầng 4, Tòa nhà BIDV, 24 Lê Thánh Tôn, Quận 1, TP.HCM",
       "placeSlug": "bidv-tower-q1",
       "storyTitle": "Workshop Giáng sinh Solace – Dấu mốc gây quỹ hơn 30 triệu đồng",
-      "storyContent": "Diễn ra ngày 21–22/12/2024 tại Tầng 4 Tòa nhà BIDV (24 Lê Thánh Tôn, Q.1) với sự tài trợ địa điểm từ BIDV MetLife, Workshop Solace thu hút hơn 200 người tham dự và gây quỹ hơn 30.000.000 VNĐ.",
+      "storyContent": "Diễn ra ngày 07/12/2024 tại Tầng 4 Tòa nhà BIDV (24 Lê Thánh Tôn, Q.1) với sự tài trợ địa điểm từ BIDV MetLife, Workshop Solace thu hút hơn 200 người tham dự và gây quỹ hơn 30.000.000 VNĐ.",
       "postReport": {
+        "enabled": true,
+        "isVerified": true,
+        "completedDate": "2024-12-07",
         "summary": "Tiếp cận hơn 200 người tham dự, gần 50 thành viên chuẩn bị và gây quỹ hơn 30.000.000 VNĐ.",
-        "highlights": ["Hơn 200 người tham dự", "Gây quỹ hơn 30.000.000 VNĐ", "Gần 50 thành viên tham gia tổ chức", "Tài trợ địa điểm bởi BIDV MetLife"]
+        "highlights": ["Hơn 200 người tham dự", "Gây quỹ hơn 30.000.000 VNĐ", "Gần 50 thành viên tham gia tổ chức", "Tài trợ địa điểm bởi BIDV MetLife"],
+        "impactStats": [
+          { "id": "stat-sol-1", "value": "200+", "label": "Người tham dự" },
+          { "id": "stat-sol-2", "value": "30.000.000+ đ", "label": "Số tiền gây quỹ" },
+          { "id": "stat-sol-3", "value": "~50", "label": "Thành viên tổ chức" }
+        ]
       },
       "imageDescription": "Khách tham dự tự tay trang trí cây thông Noel thủ công tại Workshop Solace ở Tầng 4 Tòa nhà BIDV, 24 Lê Thánh Tôn, Q.1."
     },

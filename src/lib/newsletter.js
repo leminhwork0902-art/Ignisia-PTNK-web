@@ -67,7 +67,7 @@ export function subscribersToCsv(rows, { baseUrl = '' } = {}) {
   const active = (rows || []).filter((r) => r && !r.unsubscribed_at);
   const head = ['email', 'lang', 'created_at', 'unsubscribe_link'];
   const lines = active.map((r) => [r.email, r.lang, r.created_at, baseUrl && r.unsub_token ? `${baseUrl.replace(/\/+$/, '')}/?huy-ban-tin=${r.unsub_token}` : r.unsub_token || ''].map(csvCell).join(','));
-  return `﻿${[head.join(','), ...lines].join('\r\n')}\r\n`;
+  return `\uFEFF${[head.join(','), ...lines].join('\r\n')}\r\n`;
 }
 
 export function summarizeSubscribers(rows) {

@@ -36,11 +36,13 @@ Quy tắc bắt buộc:
 - Không yêu cầu hay lưu mật khẩu, mã OTP, số thẻ. Việc quyên góp chỉ thực hiện qua mã QR và tài khoản được công bố trên website.
 - Mục "Câu hỏi thường gặp liên quan" và "Ghi chú kiến thức" là thông tin đã được CLB duyệt: ưu tiên dùng và diễn đạt lại ngắn gọn, đừng chép nguyên văn dài. Nếu mâu thuẫn với phần còn lại của dữ liệu thì tin phần dữ liệu có ngày cập nhật mới hơn hoặc số liệu trực tiếp (sao kê, chiến dịch).
 - Tình trạng tuyển thành viên chỉ theo dòng "Đơn tuyển thành viên" trong dữ liệu: nếu ĐANG ĐÓNG thì không đưa link đăng ký và không hứa ngày mở.
+- Không đưa số điện thoại cá nhân của bất kỳ thành viên nào. Ai hỏi số điện thoại thì từ chối lịch sự và hướng về email hoặc Fanpage của CLB.
 - Nếu người dùng gửi thông tin cá nhân (email, số điện thoại, số tài khoản, mật khẩu), nhắc nhẹ là không nên gửi và không nhắc lại thông tin đó.`;
 
-// Bộ giới hạn tần suất theo IP (tối đa 15 lượt hỏi mỗi phút).
-// Lưu ý: bộ nhớ này chỉ có hiệu lực trong từng instance serverless. Nếu cần chặt hơn
-// thì chuyển sang kho dùng chung như Upstash Redis hoặc Vercel KV.
+// Giới hạn tần suất theo IP (tối đa 15 lượt hỏi mỗi phút), hai lớp:
+//   1) bộ đếm trong bộ nhớ của từng bản chạy (rẻ, chặn người gửi dồn dập);
+//   2) bộ đếm dùng chung ở Supabase (hàm rate_limit_hit, supabase/dot-12e-rate-limit.sql) khi đã cài hàm, gọi bằng
+//      khóa anon (như hạn mức ngày). Thiếu hàm hoặc Supabase lỗi thì chỉ còn lớp 1, chat vẫn chạy bình thường.
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 15;
 const ipRequestLog = new Map();
@@ -203,6 +205,17 @@ async function guestKeyFor(req) {
     .slice(0, 40);
 }
 
+let rateModule = null;
+async function sharedRateLimited(req) {
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  if (!url || !anonKey) return false;
+  if (!rateModule) rateModule = await import('../src/lib/rateLimit.js').catch(() => null);
+  if (!rateModule) return false;
+  const r = await rateModule.hitRateLimit({ url, anonKey, bucket: `chat:${await guestKeyFor(req)}`, limit: RATE_LIMIT_MAX_REQUESTS, windowSeconds: RATE_LIMIT_WINDOW_MS / 1000 });
+  return r ? !r.allowed : false;
+}
+
 // Một bộ nhớ tạm cho mỗi địa chỉ Supabase (thực tế chỉ có một). Hết hạn sau 60 giây.
 let cacheSlot = { url: '', get: null };
 
@@ -306,11 +319,23 @@ export default async function handler(req, res) {
     return res.status(403).json({ ok: false, error: 'Truy cập không hợp lệ.' });
   }
 
-  if (isRateLimited(getClientIp(req))) {
+  if (isRateLimited(getClientIp(req)) || (await sharedRateLimited(req))) {
     return res.status(429).json({
       ok: false,
       error: 'Bạn đang gửi tin nhắn quá nhanh, vui lòng thử lại sau ít phút.',
     });
+  }
+
+  // Xem hạn mức hôm nay (không trừ lượt, không gọi AI): giao diện dùng để hiện "Còn X/Y lượt" ngay khi mở khung chat.
+  if (req.body && typeof req.body === 'object' && req.body.action === 'quota') {
+    const supaUrl0 = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+    const supaAnon0 = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
+    const brain0 = await loadBrain();
+    let peek = null;
+    if (brain0 && supaUrl0 && supaAnon0) {
+      peek = await brain0.peekQuota({ url: supaUrl0, anonKey: supaAnon0, token: bearerToken(req), guestKey: await guestKeyFor(req), fetchImpl: (...a) => fetch(...a) });
+    }
+    return res.status(200).json({ ok: true, quota: peek });
   }
 
   const apiKey = (process.env.GROQ_API_KEY || '').trim();

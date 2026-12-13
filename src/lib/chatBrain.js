@@ -50,6 +50,29 @@ export async function takeQuota({ url, anonKey, token = '', guestKey = '', fetch
   }
 }
 
+/**
+ * Xem còn bao nhiêu lượt hôm nay mà KHÔNG trừ lượt (hàm SQL chat_quota_peek, supabase/dot-12c-bot-questions.sql).
+ * Trả về { used, limit, member } hoặc null nếu hàm chưa cài / lỗi mạng (giao diện khi đó nói mức mặc định).
+ */
+export async function peekQuota({ url, anonKey, token = '', guestKey = '', fetchImpl = globalThis.fetch, timeoutMs = TIMEOUT_MS } = {}) {
+  const base = String(url || '').trim().replace(/\/+$/, '');
+  if (!base || !anonKey || typeof fetchImpl !== 'function') return null;
+  try {
+    const res = await fetchImpl(`${base}/rest/v1/rpc/chat_quota_peek`, {
+      method: 'POST',
+      headers: headersFor(anonKey, token),
+      body: JSON.stringify({ p_guest_key: String(guestKey || '').slice(0, 64), p_guest_limit: GUEST_DAILY_LIMIT, p_member_limit: MEMBER_DAILY_LIMIT }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) return null;
+    const d = await res.json();
+    if (!isPlain(d) || !Number(d.limit)) return null;
+    return { used: Number(d.used) || 0, limit: Number(d.limit) || 0, member: d.member === true };
+  } catch {
+    return null;
+  }
+}
+
 /** Đọc FAQ + ghi chú + nội dung động. Mỗi nguồn lỗi thì chỉ nguồn đó là null. Luôn lọc status=published để bản nháp không lọt vào bộ nhớ tạm. */
 export async function fetchBotKnowledge({ url, anonKey, token = '', fetchImpl = globalThis.fetch, timeoutMs = TIMEOUT_MS } = {}) {
   const base = String(url || '').trim().replace(/\/+$/, '');
@@ -105,7 +128,7 @@ export function buildKnowledgeContext({ knowledge, seedFaq = [], question = '', 
   };
 
   if (faqList.length) {
-    const hits = createFaqEngine(faqList).search(query, { limit: 3, threshold: 0.5 });
+    const hits = createFaqEngine(faqList).search(query, { limit: 3, threshold: 0.45 });
     if (hits.length) {
       push('Câu hỏi thường gặp liên quan (đã được CLB duyệt, ưu tiên dùng):');
       for (const h of hits) {
