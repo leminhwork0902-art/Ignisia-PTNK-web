@@ -6,7 +6,8 @@
  *
  * Noel lặp lại mỗi năm. Tết đổi ngày theo lịch âm nên khai báo từng năm. Mỗi năm thêm một dòng "tet":
  *   Tết Đinh Mùi 2027: mùng 1 = 6/2/2027, Rằm tháng Giêng = 20/2/2027  ->  25/1 đến hết 21/2/2027.
- *   Tết Mậu Thân 2028: mùng 1 = 26/1/2028 (tra lịch âm để lấy Rằm tháng Giêng rồi cộng 1 ngày).
+ *   Tết Mậu Thân 2028: mùng 1 = 26/1/2028, Rằm tháng Giêng = 9/2/2028  ->  25/1 đến hết 10/2/2028 (mở từ 25/1 vì Noel hết ngày 24/1).
+ *   Tết Kỷ Dậu 2029: mùng 1 = 13/2/2029, chưa khai báo (tra lịch âm rồi thêm một dòng trước cuối năm 2028).
  * Hai mùa không được chồng ngày lên nhau (test sẽ báo). Hết mùa, website tự về màu cam thường.
  *
  * ĐỔI NGÀY THÌ SỬA ĐỒNG THỜI 3 NƠI (khối nằm giữa hai dòng SEASONS-TABLE phải giống hệt nhau):
@@ -21,6 +22,7 @@ export const SEASONS =
   [
     { id: 'xmas', from: [12, 1], to: [1, 24] },
     { id: 'tet', from: [2027, 1, 25], to: [2027, 2, 21] },
+    { id: 'tet', from: [2028, 1, 25], to: [2028, 2, 10] },
   ];
 // SEASONS-TABLE-END
 
@@ -30,7 +32,8 @@ export function vnDateParts(now = new Date()) {
   return { y: vn.getUTCFullYear(), m: vn.getUTCMonth() + 1, d: vn.getUTCDate() };
 }
 
-function inSeason(s, y, m, d) {
+/** Ngày (y, m, d) có nằm trong một dòng của bảng mùa không (xuất ra để kiểm thử đếm chồng ngày theo từng dòng). */
+export function inSeason(s, y, m, d) {
   const f = s.from;
   const t = s.to;
   if (f.length === 3) {

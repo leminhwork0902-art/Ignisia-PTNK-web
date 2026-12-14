@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { SEASONS, seasonIdAt, seasonIdOn } from '../src/data/seasons';
+import { SEASONS, inSeason, seasonIdAt } from '../src/data/seasons';
 import handler from '../api/og.js';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -25,9 +25,17 @@ test('Tết Đinh Mùi 2027: 25/1 đến hết 21/2/2027, mùng 1 là 6/2', () =
   assert.equal(seasonIdAt(vn('2027-02-22T00:00:00')), '');
 });
 
-test('chưa khai báo Tết 2028 thì năm 2028 về màu thường (không tự đoán ngày Tết)', () => {
-  assert.equal(seasonIdAt(vn('2028-01-25T12:00:00')), '');
-  assert.equal(seasonIdAt(vn('2028-02-10T12:00:00')), '');
+test('Tết Mậu Thân 2028: 25/1 đến hết 10/2/2028, mùng 1 là 26/1 (Noel hết ngày 24/1 nên không chồng)', () => {
+  assert.equal(seasonIdAt(vn('2028-01-24T23:59:59')), 'xmas');
+  assert.equal(seasonIdAt(vn('2028-01-25T00:00:00')), 'tet');
+  assert.equal(seasonIdAt(vn('2028-01-26T12:00:00')), 'tet');
+  assert.equal(seasonIdAt(vn('2028-02-10T23:59:59')), 'tet');
+  assert.equal(seasonIdAt(vn('2028-02-11T00:00:00')), '');
+});
+
+test('chưa khai báo Tết 2029 thì năm 2029 về màu thường (không tự đoán ngày Tết)', () => {
+  assert.equal(seasonIdAt(vn('2029-02-13T12:00:00')), '');
+  assert.equal(seasonIdAt(vn('2029-02-20T12:00:00')), '');
 });
 
 test('tính theo giờ Việt Nam, không theo UTC', () => {
@@ -42,7 +50,8 @@ test('hai mùa không bao giờ chồng ngày lên nhau (quét 2025 đến 2034)
     const y = d.getUTCFullYear();
     const m = d.getUTCMonth() + 1;
     const day = d.getUTCDate();
-    const hits = SEASONS.filter((s) => seasonIdOn(y, m, day) === s.id);
+    // Đếm theo từng DÒNG của bảng (không theo mã mùa, vì mỗi năm có một dòng 'tet' riêng).
+    const hits = SEASONS.filter((s) => inSeason(s, y, m, day));
     assert.ok(hits.length <= 1, `${y}-${m}-${day} thuộc nhiều mùa`);
   }
 });

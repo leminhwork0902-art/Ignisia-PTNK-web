@@ -52,7 +52,7 @@ Node 20 trở lên. `npm test` gói từng file `tests/*.test.mjs` bằng esbuil
 2. **Đồng bộ đa ngôn ngữ:** Mọi nội dung chữ mới thêm vào giao diện phải hỗ trợ đủ 3 ngôn ngữ `vi`, `en`, `zh`.
 3. **Phân quyền rõ ràng:** Tôn trọng 3 cấp quyền trên Supabase: Khách (`public`), Thành viên CLB (`is_club_member`), và Quản trị viên (`is_club_admin`). Giao diện chia chi tiết hơn thành 5 cấp (xem mục "Phân quyền"), nhưng quyền thật chỉ có ở cơ sở dữ liệu.
 4. **Đường dẫn ảnh:** Ảnh trang Giới thiệu phải đặt trong `public/images/intro/` và tham chiếu dạng `'/images/intro/ten-anh.jpg'`.
-5. **Cache PWA:** Khi cập nhật tính năng lớn, nhắc tăng phiên bản cache trong `public/sw.js` nếu cần làm mới trên thiết bị di động (hiện là `ignisia-ptnk-static-v24`).
+5. **Cache PWA:** Khi cập nhật tính năng lớn, nhắc tăng phiên bản cache trong `public/sw.js` nếu cần làm mới trên thiết bị di động (hiện là `ignisia-ptnk-static-v25`).
 
 ## Quy ước bổ sung
 6. **Màu chữ thương hiệu:** Chữ màu thương hiệu trên nền sáng dùng lớp Tailwind `text-brand*` (đọc từ biến `--brand-ink`), không gõ cứng mã màu cam hay đỏ, để đổi mùa lễ vẫn đủ độ tương phản (chữ thường tối thiểu 4.5:1).
@@ -413,15 +413,15 @@ Bốn tab, thanh **Ủng hộ** dính đáy trên điện thoại, hỏi đáp r
 - Biểu tượng `lucide-react`. Hộp thoại có `role="dialog"`, `aria-modal`, nhãn, đóng bằng Esc (`useEscapeKey`); có nội dung đã gõ thì hỏi lại trước khi đóng. Kiểm tra ở rộng khoảng 360 px và cả ba ngôn ngữ; đừng thêm mục làm thanh điều hướng tràn.
 
 ### Mùa lễ
-- `SEASONS`: Noel lặp mỗi năm 01/12 đến hết 24/01; Tết khai báo từng năm (hiện có Tết 2027: 25/01 đến hết 21/02/2027, mùng 1 là 06/02/2027). Giờ Việt Nam, hai mùa không chồng ngày.
-- Bảng nằm ở **ba nơi giống hệt nhau**: `src/data/seasons.js`, `public/theme-boot.js`, `api/og.js` (giữa `SEASONS-TABLE-BEGIN` và `SEASONS-TABLE-END`); `tests/seasons.test.mjs` báo lỗi nếu lệch. **Mỗi năm phải thêm dòng Tết năm đó.** Tết 2028: mùng 1 là 26/01/2028, chưa thêm; khi thêm, sửa luôn bài kiểm thử "chưa khai báo Tết 2028", vì nó cố ý khẳng định ngược lại cho tới lúc đó.
+- `SEASONS`: Noel lặp mỗi năm 01/12 đến hết 24/01; Tết khai báo từng năm (hiện có Tết 2027: 25/01 đến hết 21/02/2027, mùng 1 là 06/02/2027; và Tết 2028: 25/01 đến hết 10/02/2028, mùng 1 là 26/01/2028). Giờ Việt Nam, hai mùa không chồng ngày.
+- Bảng nằm ở **ba nơi giống hệt nhau**: `src/data/seasons.js`, `public/theme-boot.js`, `api/og.js` (giữa `SEASONS-TABLE-BEGIN` và `SEASONS-TABLE-END`); `tests/seasons.test.mjs` báo lỗi nếu lệch. **Mỗi năm phải thêm dòng Tết năm đó.** Tết 2029: mùng 1 là 13/02/2029, chưa thêm; khi thêm, sửa luôn bài kiểm thử "chưa khai báo Tết 2029", vì nó cố ý khẳng định ngược lại cho tới lúc đó.
 - `public/theme-boot.js` gắn `html[data-season]` (`xmas`, `tet`) trước khi trang vẽ (CSP không cho script nhúng). Mã React chỉ ĐỌC (`currentSeason()`, `isXmasTheme()`, `isTetTheme()` trong `season.js`). `applySeasonTheme` chỉ để HIỂN THỊ, không bao giờ lưu kết quả vào cấu hình CLB.
 - Xem thử: `?theme=xmas`, `?theme=tet`, `?theme=normal`, `?theme=auto`; linh vật `?mascot=noel` hoặc `?mascot=normal`.
 - `SeasonFx.jsx` (tải trì hoãn bởi `DeferredSeasonFx.jsx`): tuyết, hoa mai và hoa đào, lửa. Phải tự dừng khi tab ẩn, khi có hộp thoại mở, khi bật giảm chuyển động; người dùng tắt bằng nút ở góc (khóa `ignisia_fx`). Ảnh Noel ở `public/images/xmas/`; muốn có ảnh Tết: `public/images/tet/`, điền `SEASON_ASSETS.tet` (`season.js`) và `SEASON_IMAGES` (`api/og.js`), thêm bản `-160`, `-320` vào `LOCAL_LOGO_VARIANTS`.
 
 ## PWA, hiệu năng và ảnh
 
-- **Service worker** (`public/sw.js`): cache hiện là `ignisia-ptnk-static-v24`; tăng số khi phát hành lớn để thiết bị di động bỏ cache cũ (`activate` xóa cache khác tên). Không bao giờ cache: Supabase, `/api/`, Google Apps Script, Google Maps. HTML ưu tiên mạng, mất mạng dùng shell `/`. Tài nguyên tĩnh cùng nguồn lấy từ cache và cập nhật ngầm; tài nguyên khác nguồn (ảnh Cloudinary) KHÔNG do service worker xử lý vì `fetch()` của nó bị CSP `connect-src` chặn làm ảnh không hiện. `tests/assets.test.mjs` kiểm tra số phiên bản và mọi file trong `APP_SHELL` có thật.
+- **Service worker** (`public/sw.js`): cache hiện là `ignisia-ptnk-static-v25`; tăng số khi phát hành lớn để thiết bị di động bỏ cache cũ (`activate` xóa cache khác tên). Không bao giờ cache: Supabase, `/api/`, Google Apps Script, Google Maps. HTML ưu tiên mạng, mất mạng dùng shell `/`. Tài nguyên tĩnh cùng nguồn lấy từ cache và cập nhật ngầm; tài nguyên khác nguồn (ảnh Cloudinary) KHÔNG do service worker xử lý vì `fetch()` của nó bị CSP `connect-src` chặn làm ảnh không hiện. `tests/assets.test.mjs` kiểm tra số phiên bản và mọi file trong `APP_SHELL` có thật.
 - **`vercel.json`:** `/sw.js` không cache; `/assets/*` cache một năm, bất biến; `/images/*` cache một ngày kèm `stale-while-revalidate`. Thấy giao diện cũ sau deploy: Ctrl+F5 (điện thoại có thể phải mở lại hai lần).
 - **Hiệu năng:** ảnh dưới màn hình đầu `loading="lazy"` và `decoding="async"`; ảnh Cloudinary qua `optimizeCloudinaryUrl(url, 'f_auto,q_auto,w_800')`; ảnh tải lên được thu nhỏ trong trình duyệt (`POST_IMAGE_OPTS`: cạnh dài 1920 px, chất lượng 0,86); giữ `lazy()` cho trang nặng, không import thư viện biểu đồ ở trang đầu; danh sách dài dùng `React.memo`, `useCallback`, `useDeferredValue`; video và iframe chỉ tải khi bấm.
 - **Ảnh tĩnh:** ảnh Giới thiệu ở `public/images/intro/` (rule 4). Logo `logo-ignisia.jpg` có bản `-160` (dưới 15 KB) và `-320` (dưới 40 KB); `logo-ignisia.original.jpg` là bản gốc nặng, không nhúng vào trang; `qr-momo.jpg` không được sửa; `public/images/icons/` chứa biểu tượng PWA (`manifest.json` trỏ tới).
@@ -458,7 +458,7 @@ Chủ dự án dùng Windows (PowerShell) ở `C:\Users\ADMIN\Ignisia-PTNK-web-m
 - `required` của trình duyệt không báo ở tab đang ẩn (bấm Lưu mà im lặng): dùng `noValidate` và tự kiểm tra. `type="number"` không nhận "1.500.000": dùng `parseMoneyInput`.
 - Ảnh Facebook hết hạn: chép sang Cloudinary khi lưu. Đổi `socialPostKey` hay làm `normalizeSourceUrl` cắt mất tham số định danh sẽ làm mất tim và bình luận.
 - `content-visibility` làm hỏng lightbox `fixed`; đừng dùng cho thẻ chứa popup.
-- Màu gõ cứng không đổi theo mùa và làm tụt tương phản. Bảng mùa lệch ba nơi, hoặc thêm Tết mới mà quên sửa bài kiểm thử "chưa khai báo Tết 2028", làm CI đỏ.
+- Màu gõ cứng không đổi theo mùa và làm tụt tương phản. Bảng mùa lệch ba nơi, hoặc thêm Tết mới mà quên sửa bài kiểm thử "chưa khai báo Tết 2029", làm CI đỏ.
 - Quên tăng cache `sw.js` thì điện thoại vẫn thấy giao diện cũ. Nhúng miền mới bị CSP chặn: thêm vào `frame-src` hoặc `connect-src` ở `vercel.json` (xin phép chủ dự án).
 - Giao file LF vào chỗ CRLF làm `git diff` báo đổi cả file. Bản làm việc tạm có thể cũ hơn bản thật.
 - Cron 15 phút có thể bị gói Vercel từ chối: kiểm tra gói trước khi trách mã. Trigger trên `transactions` không bao giờ được làm hỏng đồng bộ sao kê.

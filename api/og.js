@@ -17,6 +17,7 @@ function originOf(req) {
 const SEASONS = [
   { id: 'xmas', from: [12, 1], to: [1, 24] },
   { id: 'tet', from: [2027, 1, 25], to: [2027, 2, 21] },
+  { id: 'tet', from: [2028, 1, 25], to: [2028, 2, 10] },
 ];
 // SEASONS-TABLE-END
 
