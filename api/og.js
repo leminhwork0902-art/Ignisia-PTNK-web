@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { collectSponsors, findSponsor, parseSponsorPath } from '../src/lib/sponsorPages.js';
 
 const SITE_ORIGIN = 'https://ignisia-ptnk-web.vercel.app';
 // Hai tên miền cùng trỏ về một bản triển khai: link chia sẻ và canonical dùng đúng tên miền người xem đang mở.
@@ -111,6 +112,11 @@ const STATIC_ROUTE_META = {
     description:
       'Thông tin tài khoản quỹ công khai của IGNISIA PTNK, tổng thu chi, cách tự kiểm chứng và bảng vinh danh người ủng hộ.',
   },
+  '/trinh-chieu': {
+    title: 'Trình chiếu sự kiện | IGNISIA PTNK',
+    description: 'Màn hình trình chiếu dùng tại sự kiện của câu lạc bộ.',
+    noindex: true,
+  },
   '/quan-ly': {
     title: 'Quản lý nội dung | IGNISIA PTNK',
     description: 'Khu vực quản trị nội dung dành cho Ban Điều hành và Ban Dev.',
@@ -130,6 +136,45 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+// Đọc công khai bằng khóa anon (chịu ràng buộc RLS), giống api/calendar.js. Lỗi hay hết giờ thì trả null.
+async function readPublic(baseUrl, anon, path) {
+  try {
+    const r = await fetch(`${baseUrl}/rest/v1/${path}`, {
+      headers: { apikey: anon, Authorization: `Bearer ${anon}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return Array.isArray(d) ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Thẻ chia sẻ cho /nha-tai-tro/<tên đơn vị>. Danh sách đơn vị lấy từ mục "sponsors" mà Ban Điều hành nhập công khai
+ * trong từng chiến dịch (club_settings.config.campaignDetailsById), nên chỉ nói lại điều đã công khai và không có số tiền.
+ * Không tìm thấy hoặc lỗi mạng thì trả null để dùng thẻ chung của trang Nhà tài trợ.
+ */
+async function sponsorMeta(slug, env = process.env) {
+  const baseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const anon = (env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '').trim();
+  if (!baseUrl || !anon || !slug) return null;
+  const rows = await readPublic(baseUrl, anon, 'club_settings?select=config&id=eq.default&limit=1');
+  const cfg = rows && rows[0] && rows[0].config && typeof rows[0].config === 'object' ? rows[0].config : null;
+  const details = cfg && cfg.campaignDetailsById && typeof cfg.campaignDetailsById === 'object' ? cfg.campaignDetailsById : null;
+  if (!details) return null;
+  const campaigns = Object.entries(details).map(([id, d]) => ({ id, sponsors: d && d.sponsors }));
+  const sponsor = findSponsor(collectSponsors(campaigns), slug);
+  if (!sponsor) return null;
+  const n = sponsor.campaigns.length;
+  const role = sponsor.roles.length ? ` (${sponsor.roles.slice(0, 2).join(', ')})` : '';
+  return {
+    title: `${sponsor.name} đồng hành cùng IGNISIA PTNK`,
+    description: `${sponsor.name}${role} đã đồng hành cùng ${n} chiến dịch của câu lạc bộ thiện nguyện IGNISIA PTNK. Mọi khoản đều được công khai trên trang chiến dịch và sao kê.`,
+  };
 }
 
 function toSlug(val) {
@@ -194,6 +239,13 @@ export default async function handler(req, res) {
         // Giữ metadata mặc định nếu truy vấn lỗi
       }
     }
+  }
+
+  if (lowerPath.startsWith('/nha-tai-tro/')) {
+    meta = STATIC_ROUTE_META['/nha-tai-tro'];
+    const slug = parseSponsorPath(lowerPath);
+    const found = slug ? await sponsorMeta(slug) : null;
+    if (found) meta = found;
   }
 
   const safeTitle = escapeHtml(meta.title);

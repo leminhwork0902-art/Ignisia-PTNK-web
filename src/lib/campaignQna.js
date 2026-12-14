@@ -50,8 +50,10 @@ export async function answerQuestion(client, id, { answer, status }) {
   try {
     const patch = { status };
     if (text) patch.answer = text;
-    const { error } = await client.from('campaign_qna').update(patch).eq('id', id);
+    const { data, error } = await client.from('campaign_qna').update(patch).eq('id', id).select('id');
     if (error) return { ok: false, error: qnaErrorKey(error) };
+    // 0 dòng = RLS chặn (không báo lỗi), không được báo "đã trả lời".
+    if (Array.isArray(data) && data.length === 0) return { ok: false, error: 'forbidden' };
     return { ok: true, error: '' };
   } catch (e) {
     return { ok: false, error: qnaErrorKey(e) };

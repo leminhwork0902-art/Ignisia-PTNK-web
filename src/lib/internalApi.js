@@ -5,6 +5,7 @@
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 import { isMissingSchemaError } from './profileApi';
 import { formatVnHm, getTodayVn } from './time';
+import { deleteConfirmed } from './dbGuard';
 
 // Giao diện cũ hiển thị giờ dạng "2026-12-06 • 14:20" (giờ Việt Nam), giữ nguyên cho khớp.
 function vnStamp(iso) {
@@ -152,8 +153,8 @@ export async function saveTaskRow(task) {
 }
 
 export async function deleteTaskRow(id) {
-  const { error } = await need().from('club_tasks').delete().eq('id', id);
-  if (error) throw error;
+  // Xác nhận máy chủ đã xóa (RLS chặn thì trả 0 dòng mà không báo lỗi) rồi giao diện mới được bỏ việc khỏi danh sách.
+  await deleteConfirmed(need(), 'club_tasks', id);
 }
 
 /** Người được giao / thành viên cùng ban cập nhật tiến độ (trạng thái + checklist). */
@@ -206,12 +207,17 @@ export async function saveAnnouncementRow(ann, { isNew = true } = {}) {
     : need().from('club_announcements').update(row).eq('id', ann.id);
   const { data, error } = await q.select('*').maybeSingle();
   if (error) throw error;
+  if (!data && !isNew) {
+    // Sửa mà không trúng dòng nào: bị RLS chặn hoặc dòng đã mất. Không được báo "đã lưu".
+    const err = new Error('permission_denied');
+    err.code = 'permission_denied';
+    throw err;
+  }
   return data ? mapAnnouncementRow(data) : ann;
 }
 
 export async function deleteAnnouncementRow(id) {
-  const { error } = await need().from('club_announcements').delete().eq('id', id);
-  if (error) throw error;
+  await deleteConfirmed(need(), 'club_announcements', id);
 }
 
 export async function toggleAnnouncementLike(id) {
@@ -227,7 +233,7 @@ export function internalErrorMessage(err, tr) {
   if (msg.includes('invalid_url')) return tr('Liên kết nộp bài phải bắt đầu bằng http:// hoặc https://', 'The submission link must start with http:// or https://', '提交链接必须以 http:// 或 https:// 开头');
   if (msg.includes('too_many')) return tr('Hôm nay bạn đã nộp khá nhiều lần, thử lại vào ngày mai nhé.', 'You have submitted many times today. Please try again tomorrow.', '今天提交次数较多，请明天再试。');
   if (msg.includes('self_review')) return tr('Bạn không thể tự duyệt bài nộp của mình.', 'You cannot review your own submission.', '不能审核自己的提交。');
-  if (msg.includes('forbidden') || msg.includes('row-level security') || err?.code === '42501') {
+  if (msg.includes('forbidden') || msg.includes('permission_denied') || msg.includes('row-level security') || err?.code === '42501') {
     return tr('Bạn chưa có quyền thực hiện thao tác này (thường chỉ Trưởng/Phó ban của ban đó hoặc Ban điều hành được làm).', 'You do not have permission for this (usually only the department head or the Executive Board can).', '你没有执行此操作的权限（通常仅所属部门负责人或执行委员会可以）。');
   }
   if (msg.includes('already_reviewed') || msg.includes('not_pending')) return tr('Bài nộp này đã được xử lý rồi.', 'This submission has already been handled.', '该提交已处理。');

@@ -12,7 +12,26 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const rel = (f) => f.replace(ROOT, '').replace(/\\/g, '/');
 const read = (f) => readFileSync(join(ROOT, f), 'utf8');
-const SQL_FILES = ['supabase/dot-10.sql', 'supabase/dot-10b.sql', 'supabase/dot-10c.sql', 'supabase/dot-11.sql', 'supabase/dot-11-bot-knowledge.sql', 'supabase/dot-12b-sponsor.sql', 'supabase/dot-12c-bot-questions.sql', 'supabase/dot-12d-fund-lock.sql', 'supabase/dot-12e-rate-limit.sql'];
+// Tự quét mọi tệp supabase/*.sql để tệp mới không bao giờ lọt khỏi lưới kiểm tra. Bản hoàn tác, dữ liệu mẫu và các tệp chỉ đọc
+// (kiểm tra, giám sát) không tạo bảng hay hàm nên bỏ ra; muốn bỏ thêm tệp nào phải ghi lý do ở đây.
+const SQL_SKIP = [
+  [/-rollback\.sql$/, 'bản hoàn tác chỉ gỡ đi, không tạo mới'],
+  [/-seed\.sql$/, 'dữ liệu mẫu do scripts/gen-faq-sql.mjs sinh ra, đã có test riêng so khớp với bộ sinh'],
+  [/giam-sat-7-ngay\.sql$/, 'chỉ đọc (truy vấn giám sát), không tạo bảng hay hàm'],
+  [/aal2-check\.sql$/, 'chỉ đọc (kiểm tra TOTP trước khi chạy dot-2-aal2.sql)'],
+];
+const SQL_FILES = readdirSync(join(ROOT, 'supabase'))
+  .filter((f) => f.endsWith('.sql') && !SQL_SKIP.some(([re]) => re.test(f)))
+  .sort()
+  .map((f) => `supabase/${f}`);
+
+test('SQL: bộ quét tự động thấy đủ các tệp quan trọng (không bị bỏ sót khi thêm tệp mới)', () => {
+  for (const f of ['supabase/security.sql', 'supabase/dot-10.sql', 'supabase/dot-11.sql', 'supabase/dot-12e-rate-limit.sql', 'supabase/dot-13-doi-chieu-du-lieu.sql']) {
+    assert.ok(SQL_FILES.includes(f), `${f} không nằm trong danh sách quét`);
+  }
+  assert.ok(!SQL_FILES.some((f) => /rollback|seed|giam-sat/.test(f)));
+  assert.ok(SQL_FILES.length >= 20, `chỉ quét được ${SQL_FILES.length} tệp`);
+});
 
 test('SQL: mọi bảng mới đều bật RLS và thu hồi quyền mặc định của anon/authenticated', () => {
   const problems = [];

@@ -7,6 +7,7 @@ import { formatMoneyInput, parseMoneyInput } from './moneyInput';
 import { getDaysLeftFromEndDate, isValidIsoDate } from './time';
 import { cleanImageDescription } from './imageDescription';
 import { cleanExpenseExtras } from './receiptMask';
+import { IMPACT_COST_MAX, IMPACT_COST_MIN, cleanImpactLabel, validateImpactFields } from './campaignImpact';
 
 export const EMPTY_POST_REPORT = {
   isVerified: false,
@@ -34,6 +35,8 @@ export const EMPTY_FORM = {
   recipientAddress: '',
   recipientOrg: `Quỹ Thiện nguyện ${CLUB_CONFIG.name}`,
   sponsorsText: '',
+  impactUnitLabel: '',
+  impactUnitCost: '',
   registrationUrl: '',
   bookletUrl: '',
   socialUrl: '',
@@ -153,6 +156,8 @@ export function buildFormFromCampaign(c) {
     recipientAddress: str(src.recipientAddress),
     recipientOrg: str(src.recipientOrg) || EMPTY_FORM.recipientOrg,
     sponsorsText: sponsorsToText(src.sponsors),
+    impactUnitLabel: cleanImpactLabel(src.impactUnitLabel),
+    impactUnitCost: Number(src.impactUnitCost) > 0 ? formatMoneyInput(src.impactUnitCost) : '',
     registrationUrl: unwrapLink(src.registrationUrl),
     bookletUrl: unwrapLink(src.bookletUrl),
     socialUrl: unwrapLink(src.socialUrl),
@@ -230,6 +235,15 @@ export function validateCampaignForm(form) {
       };
     }
   });
+  const impactProblem = validateImpactFields(form.impactUnitLabel, parseMoneyInput(str(form.impactUnitCost).trim()), form.impactUnitCost);
+  if (impactProblem) {
+    errors.impactUnit = {
+      tab: 'basic',
+      vi: impactProblem === 'both' ? 'Đơn vị tác động: cần điền cả tên đơn vị và đơn giá, hoặc để trống cả hai.' : `Đơn giá của đơn vị tác động phải từ ${IMPACT_COST_MIN.toLocaleString('vi-VN')} đến ${IMPACT_COST_MAX.toLocaleString('vi-VN')} đồng.`,
+      en: impactProblem === 'both' ? 'Impact unit: fill in both the unit name and its price, or leave both empty.' : `The impact unit price must be between ${IMPACT_COST_MIN.toLocaleString('en-US')} and ${IMPACT_COST_MAX.toLocaleString('en-US')} VND.`,
+      zh: impactProblem === 'both' ? '影响单位：请同时填写单位名称和单价，或两项都留空。' : `影响单位的单价必须在 ${IMPACT_COST_MIN.toLocaleString('en-US')} 到 ${IMPACT_COST_MAX.toLocaleString('en-US')} 越南盾之间。`,
+    };
+  }
   const badExpense = (form.expenseBreakdown || []).findIndex((ex) => {
     const label = str(ex.label || ex.item).trim();
     const amount = str(ex.amount).trim();
@@ -340,6 +354,12 @@ export function buildCampaignPayload(form, { id, now = Date.now() } = {}) {
 
   const sponsors = parseSponsorsText(form.sponsorsText);
   if (sponsors.length) payload.sponsors = sponsors;
+  const impactLabel = cleanImpactLabel(form.impactUnitLabel);
+  const impactCost = parseMoneyInput(str(form.impactUnitCost).trim());
+  if (impactLabel && impactCost !== null && impactCost >= IMPACT_COST_MIN && impactCost <= IMPACT_COST_MAX) {
+    payload.impactUnitLabel = impactLabel;
+    payload.impactUnitCost = Math.round(impactCost);
+  }
   if (str(form.gen).trim()) payload.gen = str(form.gen).trim();
   if (str(form.genLabel).trim()) payload.genLabel = str(form.genLabel).trim();
   if (str(form.placeSlug).trim()) payload.placeSlug = str(form.placeSlug).trim();

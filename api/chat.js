@@ -148,31 +148,28 @@ async function loadSeedFaq() {
   return seedFaqCache;
 }
 
-// Kiến thức động (FAQ, ghi chú, nội dung sửa trên web) nhớ tạm 60 giây, tách riêng cho khách và thành viên.
-// Chỉ thành viên đã được hàm chat_quota_take xác nhận mới dùng bản "member"; truy vấn luôn lọc status=published nên không lọt bản nháp.
-const knowledgeCaches = { public: null, member: null };
-const knowledgeToken = { member: '' };
+// Kiến thức động (FAQ, ghi chú, nội dung sửa trên web): CHỈ bản công khai được nhớ tạm 60 giây dùng chung.
+// Bản dành cho thành viên không bao giờ nằm trong bộ nhớ chung (trước đây nó giữ token của người dùng đầu tiên rồi dùng cho mọi người,
+// và token hết hạn thì cả nhóm mất kiến thức). Mỗi yêu cầu của thành viên nạp riêng bằng chính token của người đó;
+// hạn mức 40 lượt/ngày giới hạn số lần nạp. Chỉ thành viên đã được hàm chat_quota_take xác nhận mới tới được nhánh này,
+// và truy vấn luôn lọc status=published nên không lọt bản nháp.
+const knowledgeCaches = { public: null };
 
 async function getKnowledge({ url, anonKey, member, token }) {
   const brain = await loadBrain();
   const k = await loadKnowledge();
   if (!brain || !k) return null;
-  const tier = member && token ? 'member' : 'public';
-  if (tier === 'member') knowledgeToken.member = token;
-  // Bộ nhớ tạm gắn với địa chỉ Supabase (thực tế chỉ có một); đổi địa chỉ thì dựng lại.
-  if (!knowledgeCaches[tier] || knowledgeCaches[tier].url !== url) {
-    const get = k.createSnapshotCache({
-      load: () =>
-        brain.fetchBotKnowledge({
-          url,
-          anonKey,
-          token: tier === 'member' ? knowledgeToken.member : '',
-          fetchImpl: (...args) => fetch(...args),
-        }),
-    });
-    knowledgeCaches[tier] = { url, get };
+  if (member && token) {
+    return brain.fetchBotKnowledge({ url, anonKey, token, fetchImpl: (...args) => fetch(...args) });
   }
-  return knowledgeCaches[tier].get();
+  // Bộ nhớ tạm gắn với địa chỉ Supabase (thực tế chỉ có một); đổi địa chỉ thì dựng lại.
+  if (!knowledgeCaches.public || knowledgeCaches.public.url !== url) {
+    const get = k.createSnapshotCache({
+      load: () => brain.fetchBotKnowledge({ url, anonKey, token: '', fetchImpl: (...args) => fetch(...args) }),
+    });
+    knowledgeCaches.public = { url, get };
+  }
+  return knowledgeCaches.public.get();
 }
 
 // Dự phòng khi hàm SQL chat_quota_take chưa cài: đếm tạm trong bộ nhớ của instance (chỉ có tác dụng hạn chế).
@@ -187,6 +184,20 @@ function takeFallbackQuota(key, limit) {
   if (n > limit) return false;
   fallbackDaily.set(id, n);
   return true;
+}
+
+// Lấy mã người dùng (`sub`) trong JWT để gộp lượt hỏi theo người. Chỉ ĐỌC, không xác thực chữ ký, nên chỉ dùng để chia nhóm đếm,
+// không bao giờ dùng để cấp thêm quyền (xem hạn mức dự phòng bên dưới).
+function jwtSubject(token) {
+  try {
+    const part = String(token || '').split('.')[1];
+    if (!part) return '';
+    const json = Buffer.from(part.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+    const sub = JSON.parse(json).sub;
+    return typeof sub === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(sub) ? sub : '';
+  } catch {
+    return '';
+  }
 }
 
 function bearerToken(req) {
@@ -378,7 +389,7 @@ export default async function handler(req, res) {
   const brain = await loadBrain();
 
   // Hạn mức hỏi AI mỗi ngày (khách 15 / thành viên 40), tính ở máy chủ nên không lách được bằng cách xóa dữ liệu trình duyệt.
-  // Khi hàm SQL chưa cài thì dùng bộ đếm tạm trong bộ nhớ (khách 15, đã đăng nhập 40).
+  // Khi hàm SQL chưa cài thì dùng bộ đếm tạm trong bộ nhớ, mọi người 15 lượt vì chưa xác nhận được thành viên.
   let quota = null;
   if (brain && supaUrl && supaAnon) {
     quota = await brain.takeQuota({ url: supaUrl, anonKey: supaAnon, token, guestKey: await guestKeyFor(req), fetchImpl: (...a) => fetch(...a) });
@@ -394,9 +405,16 @@ export default async function handler(req, res) {
     });
   }
   if (!quota) {
-    const key = token ? `t:${token.slice(-24)}` : await guestKeyFor(req);
-    if (!takeFallbackQuota(key, token ? 40 : 15)) {
-      return res.status(429).json({ ok: false, code: 'DAILY_LIMIT', error: 'Bạn đã dùng hết lượt hỏi Bé Lửa AI hôm nay.', limit: token ? 40 : 15, member: false });
+    // Hàm SQL chưa cài nên chưa xác nhận được ai là thành viên: mọi người đều chỉ có 15 lượt/ngày (không tin "có token = thành viên").
+    // Đếm cả theo khách (băm IP + trình duyệt) lẫn theo mã người dùng trong JWT để đổi token không làm mới hạn mức.
+    const FALLBACK_LIMIT = 15;
+    const subject = jwtSubject(token);
+    const guestKey = await guestKeyFor(req);
+    const { createHash } = await import('node:crypto');
+    const subjectKey = subject ? `u:${createHash('sha256').update(subject).digest('hex').slice(0, 32)}` : '';
+    const allowed = takeFallbackQuota(guestKey, FALLBACK_LIMIT) && (!subjectKey || takeFallbackQuota(subjectKey, FALLBACK_LIMIT));
+    if (!allowed) {
+      return res.status(429).json({ ok: false, code: 'DAILY_LIMIT', error: 'Bạn đã dùng hết lượt hỏi Bé Lửa AI hôm nay.', limit: FALLBACK_LIMIT, member: false });
     }
   }
   const isMember = Boolean(quota && quota.member);

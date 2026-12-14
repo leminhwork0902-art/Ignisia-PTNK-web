@@ -231,11 +231,11 @@ export const INTRO = {
   activities: [
     {
       title: { vi: 'Chuyến từ thiện “Mộc”', en: 'The “Mộc” charity trip', zh: '“Mộc”公益之行' },
-      date: { vi: 'Giữa tháng 8/2023', en: 'Mid-August 2023', zh: '2023 年 8 月中旬' },
+      date: { vi: '08/08/2023', en: '8 August 2023', zh: '2023 年 8 月 8 日' },
       body: {
-        vi: 'Chuyến từ thiện đầu tiên, diễn ra giữa tháng 8 ngay khi câu lạc bộ bắt đầu vận hành, và thành công hơn bọn mình mong đợi.',
-        en: 'Our first charity trip, held in mid-August just as the club started running, and it went better than we had hoped.',
-        zh: '我们的第一次公益之行，在社团刚开始运作的 8 月中旬举行，成果超出了我们的预期。',
+        vi: 'Chuyến từ thiện đầu tiên, ngay khi câu lạc bộ bắt đầu vận hành. 16 bạn dành cả buổi sáng làm 200 ổ bánh mì chả lụa kèm nước suối rồi chở đi phát khắp Sài Gòn. Kết quả tốt hơn bọn mình mong đợi.',
+        en: 'Our first charity trip, just as the club started running. 16 of us spent a morning making 200 pork-roll sandwiches with bottled water and rode around Saigon to hand them out. It went better than we had hoped.',
+        zh: '我们的第一次公益之行，在社团刚开始运作时举行。16 个人花了一个上午做了 200 个猪肉卷面包，附上瓶装水，骑车在西贡各处分发。结果超出了我们的预期。',
       },
       image: '',
     },
@@ -271,7 +271,7 @@ export const INTRO = {
     },
     {
       title: { vi: 'Workshop Pinocchia', en: 'Pinocchia workshop', zh: 'Pinocchia 工作坊' },
-      date: { vi: '', en: '', zh: '' },
+      date: { vi: '27/12/2025', en: '27 December 2025', zh: '2025 年 12 月 27 日' },
       body: {
         vi: 'Một ngày làm đèn trang trí Noel và chocobomb để thư giãn trong mùa Giáng sinh. Hơn 100 người tham gia, 40 staff điều hành, gây quỹ được hơn 10.000.000 VNĐ.',
         en: 'A day of making Christmas lanterns and chocobombs to relax in the festive season. More than 100 people joined, 40 staff ran it, and it raised over 10,000,000 VND.',
@@ -281,7 +281,7 @@ export const INTRO = {
     },
     {
       title: { vi: 'Hỗ trợ đồng bào miền Trung', en: 'Support for people in Central Vietnam', zh: '援助越南中部同胞' },
-      date: { vi: '', en: '', zh: '' },
+      date: { vi: 'Mùa bão lũ cuối năm 2025', en: 'The storm season of late 2025', zh: '2025 年底风暴洪水季' },
       body: {
         vi: 'Mùa bão lũ, bọn mình hỗ trợ 7.000.000 VNĐ và kêu gọi mọi người cùng ủng hộ.',
         en: 'In the storm and flood season we gave 7,000,000 VND and called on everyone to help.',
@@ -291,7 +291,7 @@ export const INTRO = {
     },
     {
       title: { vi: '300 suất ăn yêu thương', en: '300 meals of love', zh: '300 份爱心餐' },
-      date: { vi: 'Những ngày cận Tết', en: 'Just before Tết', zh: '临近春节' },
+      date: { vi: 'Những ngày cận Tết Bính Ngọ 2026', en: 'Just before Tết 2026', zh: '2026 年春节前夕' },
       body: {
         vi: 'Hơn 30 staff nấu và phát hơn 300 suất ăn cho những người khó khăn ở TP.HCM.',
         en: 'More than 30 staff cooked and handed out over 300 meals to people in need in Ho Chi Minh City.',
@@ -359,41 +359,41 @@ export const INTRO = {
   generations: [
     {
       name: 'Gen 1.0',
-      period: { vi: 'Benignity PTNK · từ 08/2023', en: 'Benignity PTNK · from Aug 2023', zh: 'Benignity PTNK · 2023 年 8 月起' },
+      period: { vi: 'Benignity PTNK · 08/2023 – 09/2024', en: 'Benignity PTNK · Aug 2023 – Sep 2024', zh: 'Benignity PTNK · 2023 年 8 月 – 2024 年 9 月' },
       body: {
-        vi: 'Những ngày đầu: một nhóm học sinh lập câu lạc bộ để làm những chuyến đi từ thiện. Chuyến “Mộc” đầu tiên diễn ra giữa tháng 8. Ban điều hành lúc đó có 12 bạn phụ trách 5 ban: Content, Design, Kế hoạch - Hậu cần, Truyền thông và Hành chính - Nhân sự.',
-        en: 'The first days: a group of students formed the club to run charity trips. The first “Mộc” trip took place in mid-August. The core team had 12 people running 5 departments: Content, Design, Planning – Logistics, Communications and Administration – HR.',
-        zh: '最初的日子：一群学生成立社团，开展公益之行。第一次 “Mộc” 之行在 8 月中旬举行。当时核心团队有 12 人，负责 5 个部门：内容、设计、策划后勤、宣传，以及行政人事。',
+        vi: 'Những ngày đầu: một nhóm học sinh lập câu lạc bộ để làm những chuyến đi từ thiện. Chuyến “Mộc” đầu tiên diễn ra ngày 8/8/2023. Ban điều hành lúc đó có 12 bạn phụ trách 5 ban: Content, Design, Kế hoạch - Hậu cần, Truyền thông và Hành chính - Nhân sự. Chủ đề của nhiệm kỳ là “Thước phim rực rỡ về hành trình thiện nguyện tươi đẹp”.',
+        en: 'The first days: a group of students formed the club to run charity trips. The first “Mộc” trip took place on 8 August 2023. The core team had 12 people running 5 departments: Content, Design, Planning – Logistics, Communications and Administration – HR. The term’s theme was “A brilliant film of a beautiful volunteering journey”.',
+        zh: '最初的日子：一群学生成立社团，开展公益之行。第一次 “Mộc” 之行在 2023 年 8 月 8 日举行。当时核心团队有 12 人，负责 5 个部门：内容、设计、策划后勤、宣传，以及行政人事。本届主题是“绚丽的美好公益旅程之影片”。',
       },
       image: '',
     },
     {
       name: 'Gen 2.0',
-      period: { vi: 'Benignity PTNK · tuyển thành viên 08/2024', en: 'Benignity PTNK · recruitment Aug 2024', zh: 'Benignity PTNK · 2024 年 8 月招新' },
+      period: { vi: 'Benignity PTNK · 09/2024 – 09/2025', en: 'Benignity PTNK · Sep 2024 – Sep 2025', zh: 'Benignity PTNK · 2024 年 9 月 – 2025 年 9 月' },
       body: {
-        vi: 'Câu lạc bộ kể hành trình của mình như một thước phim, với chủ đề “Thước phim rực rỡ về hành trình thiện nguyện tươi đẹp” và logo hình cuộn phim “Since 2023”.',
-        en: 'The club told its journey like a film, with the theme “A brilliant film of a beautiful volunteering journey” and a film-reel logo marked “Since 2023”.',
-        zh: '社团把自己的旅程讲成一部电影，主题是“绚丽的美好公益旅程之影片”，标志是印有 “Since 2023” 的胶卷。',
+        vi: 'Nhiệm kỳ có workshop Solace (07/12/2024), 500 phần ăn yêu thương (29/12/2024), chuyến thăm Mái ấm Kim Chi lần 2 (29/03/2025), workshop Reverie (01/06/2025) và chuyến tri ân thương binh ở Long Đất (02/09/2025). Booklet tuyển Gen 3.0 kể lại ba hoạt động đầu tiên, kèm logo cuộn phim “Since 2023”.',
+        en: 'This term ran the Solace workshop (7 Dec 2024), the 500 meals drive (29 Dec 2024), the second visit to Kim Chi shelter (29 Mar 2025), the Reverie workshop (1 Jun 2025) and the visit to wounded veterans in Long Đất (2 Sep 2025). The Gen 3.0 recruitment booklet retells the first three, with the film-reel logo marked “Since 2023”.',
+        zh: '本届举办了 Solace 工作坊（2024 年 12 月 7 日）、500 份爱心餐（2024 年 12 月 29 日）、第二次探访 Kim Chi 之家（2025 年 3 月 29 日）、Reverie 工作坊（2025 年 6 月 1 日）以及探望隆土伤残军人（2025 年 9 月 2 日）。Gen 3.0 招新手册回顾了前三项活动，并附有印着 “Since 2023” 的胶卷标志。',
       },
       image: '',
     },
     {
       name: 'Gen 3.0',
-      period: { vi: 'Benignity PTNK', en: 'Benignity PTNK', zh: 'Benignity PTNK' },
+      period: { vi: 'Benignity → Ignisia PTNK · 09/2025 – 09/2026', en: 'Benignity → Ignisia PTNK · Sep 2025 – Sep 2026', zh: 'Benignity → Ignisia PTNK · 2025 年 9 月 – 2026 年 9 月' },
       body: {
-        vi: 'Booklet Gen 3.0 nhắc đến workshop Solace (07/12/2024), 500 phần ăn yêu thương (29/12) và chuyến thăm Mái ấm Kim Chi lần 2 (29/03/2025).',
-        en: 'The Gen 3.0 booklet features the Solace workshop (7 Dec 2024), the 500 meals drive (29 Dec) and the second visit to Kim Chi shelter (29 Mar 2025).',
-        zh: 'Gen 3.0 招新手册介绍了 Solace 工作坊（2024 年 12 月 7 日）、500 份爱心餐（12 月 29 日）以及第二次探访 Kim Chi 之家（2025 年 3 月 29 日）。',
+        vi: 'Nhiệm kỳ câu lạc bộ đổi tên từ Benignity thành Ignisia PTNK (tháng 10/2025). Booklet tuyển Gen 4.0 kể lại workshop Pinocchia (27/12/2025), hỗ trợ đồng bào miền Trung và 300 suất ăn yêu thương những ngày cận Tết. Mùa hè 2026 còn có chuyến thăm Mái ấm Truyền Tin và gian hàng Club Day.',
+        en: 'In this term the club was renamed from Benignity to Ignisia PTNK (October 2025). The Gen 4.0 recruitment booklet retells the Pinocchia workshop (27 Dec 2025), support for people in Central Vietnam and 300 meals of love just before Tết. Summer 2026 added a visit to Truyền Tin shelter and a Club Day booth.',
+        zh: '本届社团由 Benignity 更名为 Ignisia PTNK（2025 年 10 月）。Gen 4.0 招新手册回顾了 Pinocchia 工作坊（2025 年 12 月 27 日）、援助越南中部同胞，以及春节前夕的 300 份爱心餐。2026 年夏天还有探访 Truyền Tin 之家和社团日展位。',
       },
       image: '',
     },
     {
       name: 'Gen 4.0',
-      period: { vi: 'Ignisia PTNK · đổi tên', en: 'Ignisia PTNK · renamed', zh: 'Ignisia PTNK · 更名' },
+      period: { vi: 'Ignisia PTNK · 10/2026 – 10/2027', en: 'Ignisia PTNK · Oct 2026 – Oct 2027', zh: 'Ignisia PTNK · 2026 年 10 月 – 2027 年 10 月' },
       body: {
-        vi: 'Câu lạc bộ đổi tên thành Ignisia PTNK. Booklet nhắc đến workshop Pinocchia, hỗ trợ đồng bào miền Trung và 300 suất ăn yêu thương những ngày cận Tết.',
-        en: 'The club was renamed Ignisia PTNK. The booklet features the Pinocchia workshop, support for people in Central Vietnam and 300 meals of love just before Tết.',
-        zh: '社团更名为 Ignisia PTNK。招新手册介绍了 Pinocchia 工作坊、援助越南中部同胞，以及春节前夕的 300 份爱心餐。',
+        vi: 'Nhiệm kỳ hiện tại, tuyển thành viên từ 17/09 đến 10/10/2026 với 8 ban. Mùa cuối năm 2026 có gian hàng “Thời Niên Khiếu” mừng 30 năm trường, bộ ấn phẩm “Wrapped in Wonder” và workshop Springlebell.',
+        en: 'The current term, recruiting from 17 September to 10 October 2026 for 8 departments. Late 2026 brings the “Thời Niên Khiếu” booth for the school’s 30th anniversary, the “Wrapped in Wonder” collection and the Springlebell workshop.',
+        zh: '当前一届，2026 年 9 月 17 日至 10 月 10 日招新，共 8 个部门。2026 年底有庆祝建校 30 周年的 “Thời Niên Khiếu” 展位、“Wrapped in Wonder” 周边系列和 Springlebell 工作坊。',
       },
       image: '',
     },

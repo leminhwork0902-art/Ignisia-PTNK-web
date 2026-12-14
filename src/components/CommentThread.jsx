@@ -10,7 +10,8 @@ import {
   useEngagementUser,
 } from '../lib/engagement';
 import { useMemberBadges } from '../lib/clubApi';
-import { confirmDialog } from '../lib/dialog';
+import { confirmDialog, noticeDialog } from '../lib/dialog';
+import { deleteConfirmed } from '../lib/dbGuard';
 import { getMyProfileOnce, goToProfile, isMissingSchemaError } from '../lib/profileApi';
 import { imageFromPasteEvent, uploadOneImage } from '../lib/socialUpload';
 import { safeImageUrl } from '../lib/socialUtil';
@@ -471,8 +472,20 @@ export default function CommentThread({
       tone: 'danger',
     });
     if (!ok) return;
-    const { error } = await supabase.from('comments').delete().eq('id', c.id);
-    if (!error) setRows((prev) => prev.filter((r) => r.id !== c.id && r.parent_id !== c.id));
+    try {
+      // Chỉ bỏ bình luận khỏi màn hình sau khi máy chủ xác nhận đã xóa (RLS chặn thì trả 0 dòng mà không báo lỗi).
+      await deleteConfirmed(supabase, 'comments', c.id);
+      setRows((prev) => prev.filter((r) => r.id !== c.id && r.parent_id !== c.id));
+    } catch {
+      noticeDialog({
+        message: tr(
+          'Chưa xóa được bình luận. Máy chủ không nhận thay đổi này, bạn đăng nhập lại rồi thử lại nhé.',
+          'Could not delete the comment. The server did not accept the change, so sign in again and retry.',
+          '无法删除评论。服务器未接受该更改，请重新登录后再试。'
+        ),
+        tone: 'warning',
+      });
+    }
   };
 
   const edit = async (c, body) => {

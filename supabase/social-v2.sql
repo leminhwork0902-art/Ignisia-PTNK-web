@@ -276,6 +276,7 @@ create index if not exists comments_target_idx on public.comments (target_type, 
 create index if not exists comments_user_idx on public.comments (user_id, created_at desc);
 
 alter table public.comments enable row level security;
+revoke all on public.comments from anon, authenticated;
 grant select on public.comments to anon, authenticated;
 grant insert, update, delete on public.comments to authenticated;
 
@@ -389,6 +390,7 @@ create table if not exists public.reactions (
 create index if not exists reactions_target_idx on public.reactions (target_type, target_id);
 
 alter table public.reactions enable row level security;
+revoke all on public.reactions from anon, authenticated;
 grant select, insert, delete on public.reactions to authenticated;
 
 drop policy if exists reactions_own_select on public.reactions;
@@ -451,6 +453,7 @@ end $$;
 create index if not exists social_posts_platform_idx on public.social_posts (platform, posted_at desc nulls last, created_at desc);
 
 alter table public.social_posts enable row level security;
+revoke all on public.social_posts from anon, authenticated;
 grant select on public.social_posts to anon, authenticated;
 grant insert, update, delete on public.social_posts to authenticated;
 
@@ -475,6 +478,7 @@ create table if not exists public.follows (
 );
 
 alter table public.follows enable row level security;
+revoke all on public.follows from anon, authenticated;
 grant select, insert, delete on public.follows to authenticated;
 
 drop policy if exists follows_own_select on public.follows;

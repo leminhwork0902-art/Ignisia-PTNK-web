@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CalendarCheck, Check, Copy } from 'lucide-react';
+import { promptDialog } from '../lib/dialog';
 import { useTr } from '../lib/tr';
 
 /**
@@ -19,7 +20,15 @@ export default function CalendarFeedLink({ className = '' }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt(tr('Sao chép địa chỉ lịch này', 'Copy this calendar address', '复制此日历地址'), https);
+      // Trình duyệt chặn clipboard: hiện hộp thoại của web để người dùng tự chép (không dùng window.prompt của trình duyệt).
+      promptDialog({
+        title: tr('Sao chép địa chỉ lịch này', 'Copy this calendar address', '复制此日历地址'),
+        message: tr('Chọn toàn bộ địa chỉ bên dưới rồi sao chép.', 'Select the whole address below and copy it.', '请全选下方地址后复制。'),
+        defaultValue: https,
+        multiline: false,
+        maxLength: 300,
+        confirmLabel: tr('Xong', 'Done', '完成'),
+      });
     }
   };
 

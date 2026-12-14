@@ -89,6 +89,15 @@ test('theme-boot.js: biểu tượng của mùa Noel có thật', () => {
   for (const m of js.matchAll(/'(\/images\/[^']+)'/g)) assert.ok(existsSync(abs(pub(m[1]))), `theme-boot.js trỏ tới ${m[1]} nhưng file không có`);
 });
 
+test('sw.js: số phiên bản cache trong README.md và CLAUDE.md luôn khớp với public/sw.js', () => {
+  const ver = read('public/sw.js').match(/STATIC_CACHE = '(ignisia-ptnk-static-v\d+)'/)[1];
+  for (const doc of ['README.md', 'CLAUDE.md']) {
+    const quoted = [...read(doc).matchAll(/ignisia-ptnk-static-v\d+/g)].map((m) => m[0]);
+    assert.ok(quoted.length > 0, `${doc} không ghi phiên bản cache`);
+    assert.deepEqual([...new Set(quoted)], [ver], `${doc} ghi phiên bản cache khác với public/sw.js (${ver})`);
+  }
+});
+
 test('sw.js: file trong APP_SHELL có thật, có số phiên bản cache', () => {
   const sw = read('public/sw.js');
   assert.match(sw, /STATIC_CACHE = 'ignisia-ptnk-static-v\d+'/);

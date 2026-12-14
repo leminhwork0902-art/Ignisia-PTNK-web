@@ -6,7 +6,7 @@ export const BOT_NOTES_SEED = [
     key: 'gens',
     title: 'Các thế hệ của câu lạc bộ',
     audience: 'public',
-    body: 'Gen 1.0 (từ 08/2023) mang tên Benignity PTNK, bắt đầu bằng chuyến từ thiện "Mộc" giữa tháng 8/2023. Gen 2.0 tuyển thành viên từ 08/2024. Gen 3.0 là nhiệm kỳ có workshop Solace (07/12/2024), 500 phần ăn yêu thương (29/12) và chuyến thăm Mái ấm Kim Chi lần 2 (29/03/2025). Gen 4.0 mang tên Ignisia PTNK, đổi tên ngày 23/10/2025, nhiệm kỳ 10/2026 – 10/2027 với 8 ban. Mục tiêu và sứ mệnh vẫn giữ nguyên: mang lại giá trị tích cực cho xã hội và rủ thêm bạn trẻ cùng làm thiện nguyện.',
+    body: 'Gen 1.0 (08/2023 – 09/2024) mang tên Benignity PTNK, bắt đầu bằng chuyến từ thiện "Mộc" ngày 08/08/2023. Gen 2.0 (tuyển 08–09/2024, nhiệm kỳ đến 09/2025) có workshop Solace (07/12/2024), 500 phần ăn yêu thương (29/12/2024), chuyến thăm Mái ấm Kim Chi lần 2 (29/03/2025), workshop Reverie (01/06/2025) và chuyến tri ân Long Đất (02/09/2025). Gen 3.0 (tuyển 09/2025) đổi tên từ Benignity thành Ignisia PTNK ngày 23/10/2025, có workshop Pinocchia (27/12/2025), hỗ trợ miền Trung, 300 suất ăn Tết 2026, chuyến Hè trong nắng và gian hàng Club Day 2026. Gen 4.0 (tuyển 17/09 – 10/10/2026, nhiệm kỳ 10/2026 – 10/2027) có 8 ban. Mục tiêu và sứ mệnh vẫn giữ nguyên: mang lại giá trị tích cực cho xã hội và rủ thêm bạn trẻ cùng làm thiện nguyện.',
   },
   {
     key: 'names',
@@ -94,15 +94,15 @@ export const BOT_NOTES_SEED = [
   },
   {
     key: 'dot11-gen4-2026',
-    title: 'Các hoạt động, workshop và ấn phẩm Gen 4.0 (2026)',
+    title: 'Các hoạt động, workshop và ấn phẩm năm 2026 (cuối Gen 3.0 và Gen 4.0)',
     audience: 'public',
-    body: 'Năm 2026, Ignisia PTNK Gen 4.0 triển khai chuỗi hoạt động: chuyến đi "Hè trong nắng – Ấm trong tim" tại Mái ấm Truyền Tin (20/06/2026, mở đầu sau khi ra mắt tên Ignisia); dự án vòng tay thủ công "Từ những đôi bàn tay nhỏ" (@ignisia.handmade, từ 07/07/2026); gian hàng 19 tại Club Day 2026 cơ sở Đông Hòa (26/08/2026) với bộ sưu tập áo và túi tote giới hạn; đồng hành truyền thông chiến dịch "Thời Niên Khiếu" kỷ niệm 30 năm Trường PTNK (11/2026); bộ ấn phẩm Giáng sinh "Wrapped in Wonder" và Workshop Giáng sinh "Springlebell" (làm nến thơm cát, tô tượng, giao lưu âm nhạc tại Hội trường lầu 5 PTNK cơ sở An Đông, 153 Nguyễn Chí Thanh, Q.5).',
+    body: 'Năm 2026, Ignisia PTNK có chuỗi hoạt động. Nhiệm kỳ Gen 3.0 gồm chuyến đi "Hè trong nắng – Ấm trong tim" tại Mái ấm Truyền Tin (20/06/2026, có nhà tài trợ hiện kim USAS Global đồng hành), dự án vòng tay thủ công "Từ những đôi bàn tay nhỏ" (@ignisia.handmade, từ 07/07/2026) và gian hàng 19 tại Club Day 2026 cơ sở Đông Hòa (26/08/2026) với bộ sưu tập áo và túi tote giới hạn. Nhiệm kỳ Gen 4.0 gồm gian hàng "Thời Niên Khiếu" mừng 30 năm Trường PTNK, làm cùng Art Club PTNK, Mặt Trời Năng Khiếu và EarthiTects (11/2026); bộ ấn phẩm Giáng sinh "Wrapped in Wonder" và Workshop Giáng sinh "Springlebell" (làm nến thơm cát, tô tượng, giao lưu âm nhạc tại Hội trường lầu 5 PTNK cơ sở An Đông, 153 Nguyễn Chí Thanh, Q.5).',
   },
   {
     key: 'dot11-gen1-to-gen3',
     title: 'Các dấu mốc bổ sung từ Gen 1.0 đến Gen 3.0 (Đợt 11)',
     audience: 'public',
-    body: 'Ngoài các mốc chính trong booklet, hồ sơ 4 thế hệ của CLB ghi nhận thêm: Tri ân cô chú lao công PTNK (16/11/2023, Gen 1.0); Set quà 8/3 & Ấn phẩm vở học sinh Benignity đầu năm 2025 gây quỹ cho Mái ấm Kim Chi lần 2 (Gen 2.0); Workshop "Reverie" (2025), hoạt động Tri ân 80 năm Quốc khánh 2/9 (2025), chương trình "Người lái đò thầm lặng" 20/11 (2025) và "Gói gọn yêu thương – 300 suất ăn Tết" đầu năm 2026 (Gen 3.0).',
+    body: 'Ngoài các mốc chính trong booklet, hồ sơ 4 thế hệ của CLB ghi nhận thêm: Tri ân cô chú lao công PTNK nhân Ngày Thế giới Tử tế (13/11/2023, Gen 1.0); Set quà 8/3 & Ấn phẩm vở học sinh Benignity đầu năm 2025 gây quỹ cho Mái ấm Kim Chi lần 2 (Gen 2.0); Workshop "Reverie" (01/06/2025) và hoạt động Tri ân 80 năm Quốc khánh 2/9 (02/09/2025) thuộc Gen 2.0; chương trình "Người lái đò thầm lặng" 20/11/2025 và "Gói gọn yêu thương – 300 suất ăn Tết" đầu năm 2026 thuộc Gen 3.0.',
   },
   {
     key: 'dot11-orgs-network',

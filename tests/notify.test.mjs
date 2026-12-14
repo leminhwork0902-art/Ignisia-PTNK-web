@@ -558,7 +558,8 @@ test('journey: gom theo tháng liên tục, tháng trống = 0, đánh dấu ư�
   const dec24 = months.find((m) => m.month === '2024-12');
   assert.ok(dec24.count >= 2 && dec24.amount >= 30000000);
   assert.equal(months.find((m) => m.month === '2024-09').count, 0);
-  assert.equal(months.find((m) => m.month === '2023-08').approx, true);
+  assert.equal(months.find((m) => m.month === '2023-08').approx, false, 'MỘC 08/08/2023 đã có ngày chính xác');
+  assert.equal(months.find((m) => m.month === '2025-10').approx, true, 'Gửi miền Trung chỉ ước lượng ngày');
   assert.equal(dec24.approx, false);
   assert.equal(max.count, Math.max(...months.map((m) => m.count)));
   assert.deepEqual(journeyByMonth([]).months, []);
@@ -783,7 +784,17 @@ function fakeQna(result = { error: null }) {
     from(table) {
       return {
         insert(row) { calls.push(['insert', table, row]); return Promise.resolve(result); },
-        update(patch) { return { eq(col, val) { calls.push(['update', table, patch, col, val]); return Promise.resolve(result); } }; },
+        update(patch) {
+          return {
+            eq(col, val) {
+              calls.push(['update', table, patch, col, val]);
+              // giống Supabase: await thẳng hoặc nối .select('id') để biết số dòng đã sửa (hasRows=false mô phỏng RLS chặn: 0 dòng, không lỗi)
+              return Object.assign(Promise.resolve(result), {
+                select: () => Promise.resolve({ ...result, data: result.error || result.hasRows === false ? [] : [{ id: val }] }),
+              });
+            },
+          };
+        },
       };
     },
   };
@@ -816,6 +827,9 @@ test('campaignQna: kiểm tra câu hỏi, quy lỗi, hỏi/đáp/đăng nhật k
   await answerQuestion(f.client, 'q2', { answer: '', status: 'hidden' });
   assert.deepEqual(f.calls[1][2], { status: 'hidden' }, 'ẩn câu hỏi không xóa câu trả lời cũ');
   assert.equal((await answerQuestion(f.client, 'q1', { answer: 'x', status: 'lạ' })).error, 'other');
+  // RLS chặn: máy chủ trả 0 dòng mà không báo lỗi thì KHÔNG được báo "đã trả lời"
+  f = fakeQna({ error: null, hasRows: false });
+  assert.deepEqual(await answerQuestion(f.client, 'q1', { answer: 'Dùng cho suất ăn.', status: 'published' }), { ok: false, error: 'forbidden' });
 
   const rows = [
     { id: 'a', status: 'published', answer: 'ok', asker: 'u1', created_at: '2026-10-01' },
@@ -903,7 +917,16 @@ function fakeOrgsClient({ rows = [], failInsert = false } = {}) {
           table = list.map((r, i) => ({ id: `id${i}`, ...r }));
           return Promise.resolve({ error: null });
         },
-        update(patch) { return { eq(col, val) { calls.push(['update', patch, col, val]); table = table.map((r) => (r[col] === val ? { ...r, ...patch } : r)); return Promise.resolve({ error: null }); } }; },
+        update(patch) {
+          return {
+            eq(col, val) {
+              calls.push(['update', patch, col, val]);
+              const hit = table.filter((r) => r[col] === val);
+              table = table.map((r) => (r[col] === val ? { ...r, ...patch } : r));
+              return Object.assign(Promise.resolve({ error: null }), { select: () => Promise.resolve({ data: hit.map((r) => ({ id: r.id })), error: null }) });
+            },
+          };
+        },
       };
     },
   };
@@ -922,6 +945,10 @@ test('orgsAdmin: gỡ CLB (từ bản gốc và từ bảng), khôi phục, lưu
   assert.equal((await hideOrg(null, { name: 'A' })).error, 'missing');
   assert.equal((await hideOrg(f.client, {})).error, 'invalid');
   assert.equal((await hideOrg(fakeOrgsClient({ failInsert: true }).client, { name: 'A' }, { seedRows: seed })).error, 'db');
+  // dòng không còn hoặc RLS chặn: update trả 0 dòng, không được báo thành công
+  const ghost = fakeOrgsClient({ rows: [] });
+  assert.deepEqual(await hideOrg(ghost.client, { id: 'khong-co', name: 'A', fromDb: true }), { ok: false, error: 'denied' });
+  assert.deepEqual(await restoreOrg(ghost.client, 'khong-co'), { ok: false, error: 'denied' });
 
   // Bảng trống: nhập bản gốc rồi lưu logo; logo đã ở Cloudinary / không có thì bỏ qua; ảnh lỗi thì tính vào failed
   f = fakeOrgsClient();

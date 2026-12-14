@@ -397,8 +397,10 @@ export function ErrorsTab() {
   const clear = async () => {
     if (!(await confirmDialog({ message: tr('Xóa toàn bộ nhật ký lỗi đã hiển thị?', 'Delete all the error logs shown?', '删除当前显示的全部错误日志？'), confirmLabel: tr('Xóa', 'Delete', '删除'), tone: 'danger' }))) return;
     const ids = state.rows.map((r) => r.id);
-    const { error } = await supabase.from('client_errors').delete().in('id', ids);
-    if (error) noticeDialog({ message: errorText('denied', tr), tone: 'warning' });
+    if (!ids.length) return;
+    const { data, error } = await supabase.from('client_errors').delete().in('id', ids).select('id');
+    // 0 dòng = RLS chặn (Supabase không báo lỗi), phải coi là chưa xóa.
+    if (error || !Array.isArray(data) || data.length === 0) noticeDialog({ message: errorText('denied', tr), tone: 'warning' });
     else reload();
   };
   return (

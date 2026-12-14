@@ -47,8 +47,10 @@ test('hành trình: mỗi mục đủ vi/en/zh, ngày hợp lệ, kiểu hợp l
   // các mốc có ngày chính xác trong booklet không bị đánh dấu ước lượng
   assert.equal(JOURNEY_SEED.find((j) => j.id === 'solace-2024-12-07').approx, false);
   assert.equal(JOURNEY_SEED.find((j) => j.id === 'kimchi2-2025-03-29').approx, false);
-  // các mốc không có ngày trong booklet phải đánh dấu ước lượng
-  for (const id of ['pinocchia-2025-12', 'central-2025-11', 'meals300-2026-02', 'moc-2023-08']) assert.equal(JOURNEY_SEED.find((j) => j.id === id).approx, true, id);
+  // các mốc có ngày ghi rõ trong bài đăng chính thức (MỘC 08/08/2023, Pinocchia 27/12/2025) cũng không còn là ước lượng
+  for (const id of ['moc-2023-08', 'pinocchia-2025-12']) assert.equal(JOURNEY_SEED.find((j) => j.id === id).approx, false, id);
+  // các mốc chưa có ngày trong booklet hay bài đăng phải đánh dấu ước lượng
+  for (const id of ['central-2025-11', 'meals300-2026-02']) assert.equal(JOURNEY_SEED.find((j) => j.id === id).approx, true, id);
 });
 
 test('tổ chức tin tưởng: 20 CLB, đúng nguồn, không có chính IGNISIA, liên kết https', () => {

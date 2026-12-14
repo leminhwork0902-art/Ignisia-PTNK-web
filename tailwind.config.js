@@ -9,6 +9,17 @@ export default {
       fontFamily: {
         sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
       },
+      // Tiếng Việt chồng dấu (ặ, ễ, ợ...) nên cỡ chữ lớn cần dòng cao hơn mặc định của Tailwind (text-5xl trở lên mặc định line-height: 1,
+      // và biến thể sm:text-5xl còn đè luôn leading-tight) kẻo dấu dòng dưới dính vào dấu dòng trên.
+      fontSize: {
+        '3xl': ['1.875rem', { lineHeight: '1.3' }],
+        '4xl': ['2.25rem', { lineHeight: '1.25' }],
+        '5xl': ['3rem', { lineHeight: '1.2' }],
+        '6xl': ['3.75rem', { lineHeight: '1.18' }],
+        '7xl': ['4.5rem', { lineHeight: '1.15' }],
+        '8xl': ['6rem', { lineHeight: '1.12' }],
+        '9xl': ['8rem', { lineHeight: '1.1' }],
+      },
       // Bo góc và đổ bóng nhẹ hơn mặc định cho toàn bộ giao diện (bớt "bong bóng", bớt quầng sáng).
       borderRadius: {
         '2xl': '0.875rem',

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { HeartHandshake, Image as ImageIcon, Loader2, Search } from 'lucide-react';
 import { useTr } from '../lib/tr';
 import { formatVnd } from '../lib/format';
@@ -10,9 +10,9 @@ import { MIN_QUERY_LEN, MAX_RESULTS, cardFileName, displaySender, findMyTransact
  * Ô tra cứu "Giao dịch của tôi" trong tab Sao kê của chiến dịch.
  * Chỉ lọc sao kê công khai đã tải trên trang; tên in trên thiệp do người dùng tự gõ.
  */
-export default function MyTransactionLookup({ transactions = [], campaigns = [], campaign = null }) {
+export default function MyTransactionLookup({ transactions = [], campaigns = [], campaign = null, initialQuery = '' }) {
   const tr = useTr();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => String(initialQuery || ''));
   const [result, setResult] = useState(null);
   const [name, setName] = useState('');
   const [showAmount, setShowAmount] = useState(false);
@@ -29,6 +29,14 @@ export default function MyTransactionLookup({ transactions = [], campaigns = [],
     const found = pool.find((c) => c && txMatchesCampaign(t, c));
     return (found && found.title) || (campaign && txMatchesCampaign(t, campaign) ? campaign.title : '') || tr('Quỹ chung IGNISIA', 'IGNISIA general fund', 'IGNISIA 公共基金');
   };
+
+  // Mở từ hộp thoại ủng hộ với mã đã điền sẵn: tự tra một lần ngay khi sao kê đã tải xong.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (autoRan.current || !initialQuery || !transactions.length) return;
+    autoRan.current = true;
+    setResult(findMyTransactions(transactions, String(initialQuery), { genericCodes }));
+  }, [initialQuery, transactions, genericCodes]);
 
   const onSubmit = (e) => {
     e.preventDefault();
@@ -141,7 +149,7 @@ export default function MyTransactionLookup({ transactions = [], campaigns = [],
       {status === 'ok' && (
         <div className="mt-3 space-y-3" data-testid="my-tx-results">
           <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
-            <label className="block text-[11px] font-bold text-slate-700">
+            <label className="block text-xs font-bold text-slate-700">
               {tr('Tên in trên thiệp (bạn tự gõ, có thể để trống)', 'Name on the card (you type it, optional)', '卡片上的姓名（自行输入，可留空）')}
               <input
                 type="text"
@@ -152,7 +160,7 @@ export default function MyTransactionLookup({ transactions = [], campaigns = [],
                 data-testid="my-tx-name"
               />
             </label>
-            <label className="flex items-center gap-2 pb-2 text-[11px] font-semibold text-slate-700">
+            <label className="flex items-center gap-2 pb-2 text-xs font-semibold text-slate-700">
               <input type="checkbox" checked={showAmount} onChange={(e) => setShowAmount(e.target.checked)} className="h-3.5 w-3.5 accent-orange-600" />
               {tr('Hiện số tiền trên thiệp', 'Show the amount on the card', '在卡片上显示金额')}
             </label>
@@ -165,15 +173,15 @@ export default function MyTransactionLookup({ transactions = [], campaigns = [],
                     {displaySender(row.sender)}
                     <span className="ml-2 font-extrabold text-emerald-700">+{formatVnd(row.amount, tr.lang)}</span>
                   </p>
-                  <p className="truncate text-[11px] text-slate-500">{campaignTitleOf(row)}</p>
-                  <p className="text-[11px] text-slate-500">{String(row.date || '').slice(0, 10)}</p>
+                  <p className="truncate text-xs text-slate-500">{campaignTitleOf(row)}</p>
+                  <p className="text-xs text-slate-500">{String(row.date || '').slice(0, 10)}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => makeCard(row, 'download')}
                     disabled={busyId === String(row.id)}
-                    className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1.5 text-[11px] font-extrabold text-brand hover:bg-orange-100 disabled:opacity-60"
+                    className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1.5 text-xs font-extrabold text-brand hover:bg-orange-100 disabled:opacity-60"
                     data-testid="my-tx-card"
                   >
                     {busyId === String(row.id) ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <ImageIcon className="h-3 w-3" aria-hidden="true" />}
@@ -184,7 +192,7 @@ export default function MyTransactionLookup({ transactions = [], campaigns = [],
                       type="button"
                       onClick={() => makeCard(row, 'share')}
                       disabled={busyId === String(row.id)}
-                      className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-white px-3 py-1.5 text-[11px] font-extrabold text-brand hover:bg-orange-50 disabled:opacity-60"
+                      className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-white px-3 py-1.5 text-xs font-extrabold text-brand hover:bg-orange-50 disabled:opacity-60"
                     >
                       {tr('Chia sẻ', 'Share', '分享')}
                     </button>
@@ -196,7 +204,7 @@ export default function MyTransactionLookup({ transactions = [], campaigns = [],
         </div>
       )}
       {note && (
-        <p className="mt-2 text-[11px] font-semibold text-amber-800" role="status">
+        <p className="mt-2 text-xs font-semibold text-amber-800" role="status">
           {note}
         </p>
       )}

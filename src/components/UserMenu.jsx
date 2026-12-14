@@ -67,7 +67,7 @@ export default function UserMenu({ currentUser, onNavigatePage, onLogout }) {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl"
+          className="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-1.5rem)] overflow-hidden whitespace-normal rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl"
         >
           {items.map((it, i) => {
             const Icon = it.icon;

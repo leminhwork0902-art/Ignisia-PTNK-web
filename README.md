@@ -74,7 +74,7 @@ Mẫu đầy đủ (chỉ có chỗ giữ chỗ) nằm ở `.env.example`. Giá 
 1. Nhập cùng các biến ở trên vào Project, Settings, Environment Variables.
 2. Deploy. `vercel.json` đã có tiêu đề bảo mật (CSP, HSTS...), quy tắc chuyển hướng đường dẫn (trình thu thập của mạng xã hội được đưa tới `api/og.js`) và lịch chạy `api/sync-statement.js` mỗi 15 phút.
 3. Đọc `docs/SO_TAY_BAN_GIAO.md` trước khi mở cho người dùng thật (khóa nào để ở đâu, việc đều đặn, sự cố thường gặp). Hướng dẫn vận hành Đợt 10 (tài khoản, trang `/quan-ly`, tên miền riêng) nằm ở `docs/HUONG_DAN_VAN_HANH_DOT_10.md`.
-4. Khi cập nhật tính năng lớn, tăng số phiên bản cache trong `public/sw.js` (hiện là `ignisia-ptnk-static-v23`) để điện thoại tải bản mới.
+4. Khi cập nhật tính năng lớn, tăng số phiên bản cache trong `public/sw.js` (hiện là `ignisia-ptnk-static-v24`) để điện thoại tải bản mới.
 5. Gói Vercel Hobby không chạy được lịch 15 phút. Nếu sao kê không tự cập nhật, bật workflow dự phòng `.github/workflows/sync-statement.yml` (biến kho `ENABLE_GH_SYNC=true`, bí mật `SITE_URL` và `CRON_SECRET`).
 
 ## Cơ sở dữ liệu Supabase

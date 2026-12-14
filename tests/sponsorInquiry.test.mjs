@@ -121,7 +121,8 @@ test('nhà tài trợ: số liệu tác động giữ nguyên chữ "hơn" của
     }
   }
   // mốc ngày chỉ chắc tháng thì chỉ hiện tháng/năm
-  assert.equal(vi.find((x) => x.id === 'pinocchia-2025-12').date, '12/2025');
+  assert.equal(vi.find((x) => x.id === 'pinocchia-2025-12').date, '27/12/2025');
+  assert.equal(vi.find((x) => x.id === 'central-2025-11').date, '10/2025', 'mốc ước lượng chỉ hiện tháng/năm');
   assert.equal(vi.find((x) => x.id === 'solace-2024-12-07').date, '07/12/2024');
   assert.ok(en.every((x) => !/[ăâđêôơư]/i.test(x.figures.join(' ') + x.title.replace(/[“”]/g, ''))));
   assert.ok(zh.every((x) => /[一-鿿]/.test(x.title)));

@@ -12,8 +12,9 @@ export async function hideOrg(client, org, { seedRows = seedRowsForDb() } = {}) 
   if (!org || !org.name) return { ok: false, error: 'invalid' };
   try {
     if (org.fromDb) {
-      const { error } = await client.from('trusted_orgs').update({ visible: false }).eq('id', org.id);
-      return error ? { ok: false, error: 'db' } : { ok: true };
+      const { data, error } = await client.from('trusted_orgs').update({ visible: false }).eq('id', org.id).select('id');
+      if (error) return { ok: false, error: 'db' };
+      return Array.isArray(data) && data.length === 0 ? { ok: false, error: 'denied' } : { ok: true };
     }
     const rows = seedRows.map((r) => (r.name === org.name ? { ...r, visible: false } : r));
     const { error } = await client.from('trusted_orgs').insert(rows);
@@ -26,8 +27,9 @@ export async function hideOrg(client, org, { seedRows = seedRowsForDb() } = {}) 
 export async function restoreOrg(client, id) {
   if (!client || !id) return { ok: false, error: 'missing' };
   try {
-    const { error } = await client.from('trusted_orgs').update({ visible: true }).eq('id', id);
-    return error ? { ok: false, error: 'db' } : { ok: true };
+    const { data, error } = await client.from('trusted_orgs').update({ visible: true }).eq('id', id).select('id');
+    if (error) return { ok: false, error: 'db' };
+    return Array.isArray(data) && data.length === 0 ? { ok: false, error: 'denied' } : { ok: true };
   } catch {
     return { ok: false, error: 'db' };
   }
@@ -58,8 +60,8 @@ export async function importOrgLogos(client, { rehost, seedRows = seedRowsForDb(
     for (let i = 0; i < todo.length; i += 1) {
       const next = res.urls[i];
       if (!isHosted(next)) continue;
-      const { error: e } = await client.from('trusted_orgs').update({ logo_url: next }).eq('id', todo[i].id);
-      if (e) failed += 1;
+      const { data: done, error: e } = await client.from('trusted_orgs').update({ logo_url: next }).eq('id', todo[i].id).select('id');
+      if (e || (Array.isArray(done) && done.length === 0)) failed += 1;
       else saved += 1;
     }
     return { ok: true, saved, failed };

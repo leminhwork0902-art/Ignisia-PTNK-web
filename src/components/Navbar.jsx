@@ -462,12 +462,12 @@ export default function Navbar({
                     />
                   </button>
                   {isOpen && (
-                    <div className="absolute left-1/2 top-full z-50 w-72 -translate-x-1/2 pt-7">
+                    <div className="absolute left-1/2 top-full z-50 w-[20rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 whitespace-normal pt-7">
                       <div className="animate-mascot-pull pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2">
                         <CuteWhiteFlameMascot />
                       </div>
                       <div className="animate-dropdown-reveal relative overflow-hidden rounded-2xl border-2 border-orange-200/90 bg-white p-2 shadow-xl shadow-orange-100/80">
-                        <div className="mb-1 flex items-center justify-center gap-1 rounded-xl bg-orange-50/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-brand">
+                        <div className="mb-1 flex items-center justify-center gap-1 rounded-xl bg-orange-50/70 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-brand">
                           <Sparkles className="h-3 w-3" />
                           <span>{group.label}</span>
                         </div>
@@ -480,7 +480,7 @@ export default function Navbar({
                             return (
                               <React.Fragment key={item.id}>
                                 {showSubHeader && (
-                                  <p className={`${idx > 0 ? 'mt-2 border-t border-slate-100 pt-2' : 'pt-1'} px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400`}>
+                                  <p className={`${idx > 0 ? 'mt-2 border-t border-slate-100 pt-2' : 'pt-1'} px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500`}>
                                     {item.subGroupLabel}
                                   </p>
                                 )}
@@ -505,13 +505,13 @@ export default function Navbar({
                                   </div>
                                   <div className="min-w-0 flex-1">
                                     <p
-                                      className={`text-xs font-extrabold ${
+                                      className={`break-words text-[13px] font-extrabold leading-snug ${
                                         activeItem ? 'text-brand' : 'text-slate-900 group-hover:text-brand'
                                       }`}
                                     >
                                       {item.label}
                                     </p>
-                                    <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+                                    <p className="mt-0.5 break-words text-xs leading-snug text-slate-600">
                                       {item.desc}
                                     </p>
                                   </div>
@@ -571,7 +571,7 @@ export default function Navbar({
                 )}
               </button>
               {notifOpen && (
-                <div className="animate-dropdown-reveal absolute right-0 top-full z-50 mt-2.5 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:w-96">
+                <div className="animate-dropdown-reveal absolute right-0 top-full z-50 mt-2.5 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden whitespace-normal rounded-2xl border border-slate-200 bg-white shadow-2xl sm:w-96">
                   <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3">
                     <div>
                       <p className="text-xs font-extrabold text-slate-900">{t('nav.notifTitle')}</p>
