@@ -1,13 +1,35 @@
-node_modules
-dist
-.vercel
+# Dependencies & build artifacts
+node_modules/
+dist/
+.vercel/
+.test-build/
+
+# Environment & local secrets
 .env
 .env.local
 .env.*.local
-*.log
-.DS_Store
-.ignisia-v2-backup
-.test-build
 
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Local tools, backups & raw data (excluded from Git/Vercel deploy)
+.claude/
+.ignisia-v2-backup/
 fb-json/
 .cloudinary-social-cache.json
+*.zip
+
+# Bản sao lưu CSV do scripts/backup-csv.mjs tạo (chứa dữ liệu cá nhân nếu dùng --with-private). Không đưa lên Git.
+backup/
+
+# Tệp SQL nhập bài Facebook (do node scripts/sync-fb-cloudinary.mjs sinh ra, nặng cỡ vài MB, chứa nội dung bài và bình luận). Giữ trên máy, không đưa lên Git.
+supabase/dot-11-fb-social-sync.sql
+
+# Dữ liệu thô xuất từ fanpage (chứa số điện thoại cá nhân trong nội dung bài). Web KHÔNG đọc tệp này khi build hay chạy:
+# nó chỉ là đầu ra của `node scripts/sync-fb-cloudinary.mjs`. Giữ trên máy, không đưa lên Git.
+# Chỉ chặn thư mục data/ NGOÀI CÙNG (có dấu / đứng đầu). Không viết "data/" trần: git hiểu là mọi thư mục tên data,
+# kể cả src/data/ (dữ liệu của web), khiến tệp mới ở đó không bao giờ được commit.
+/data/

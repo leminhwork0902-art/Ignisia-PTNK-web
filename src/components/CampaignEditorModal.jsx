@@ -21,6 +21,7 @@ import {
   Plus,
   Save,
   Send,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
@@ -34,6 +35,7 @@ import { POST_IMAGE_OPTS } from '../lib/socialUpload';
 import { getDaysLeftFromEndDate, isValidIsoDate } from '../lib/time';
 import { EMPTY_FORM, EMPTY_POST_REPORT, buildCampaignPayload, buildFormFromCampaign, isObj, validateCampaignForm } from '../lib/campaignForm';
 import { useEscapeKey } from '../lib/useEscapeKey';
+import ReceiptMasker from './ReceiptMasker';
 import { useTr } from '../lib/tr';
 
 const BLOCK_TYPES = [
@@ -106,6 +108,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
   const tr = useTr();
   const [form, setForm] = useState(EMPTY_FORM);
   const [editorTab, setEditorTab] = useState('basic'); // 'basic' | 'story' | 'plan' | 'report'
+  const [maskerIdx, setMaskerIdx] = useState(null); // dòng chi đang thêm ảnh hóa đơn (null: không mở)
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingBlockId, setUploadingBlockId] = useState('');
   const [uploadingReportTarget, setUploadingReportTarget] = useState(''); // 'letter' | 'gallery'
@@ -795,6 +798,28 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
                   </div>
                   {fieldError('registrationUrl')}
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="campaign-sponsors" className="block text-xs font-bold text-slate-600">
+                  {tr('Nhà tài trợ và đơn vị đồng hành (mỗi dòng một đơn vị)', 'Sponsors and partners (one per line)', '赞助方与合作单位（每行一个）')}
+                </label>
+                <textarea
+                  id="campaign-sponsors"
+                  rows={3}
+                  value={form.sponsorsText}
+                  onChange={(e) => setForm({ ...form, sponsorsText: e.target.value })}
+                  placeholder={tr('Công ty Ánh Sáng | Tài trợ quà\nQuán Nắng', 'Anh Sang Co. | Gift sponsor\nNang Cafe', '光明公司 | 赞助礼品\n阳光咖啡')}
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-brand"
+                  data-testid="campaign-sponsors"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {tr(
+                    'Chỉ ghi đơn vị đã đồng ý được nêu tên công khai. Tên hiện ở trang chiến dịch và có trang riêng tại /nha-tai-tro. Thêm “ | vai trò” sau tên nếu muốn. Tối đa 12 đơn vị.',
+                    'Only list organisations that agreed to be named in public. Names show on the campaign page and get their own page under /nha-tai-tro. Add “ | role” after a name if you like. Up to 12.',
+                    '只填写已同意公开署名的单位。名称会显示在项目页面，并在 /nha-tai-tro 下有独立页面。需要时可在名称后加“ | 角色”。最多 12 个。'
+                  )}
+                </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-4">
@@ -1490,6 +1515,34 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
+                        <div className="flex flex-wrap items-center gap-2 sm:col-span-12" data-testid="expense-extras">
+                          <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                            {tr('Ngày chi', 'Date', '支出日期')}
+                            <input
+                              type="date"
+                              value={item.date || ''}
+                              onChange={(e) => updateExpenseItem(idx, 'date', e.target.value)}
+                              className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-normal outline-none focus:border-brand"
+                              data-testid="expense-date"
+                            />
+                          </label>
+                          {item.receiptUrl ? (
+                            <>
+                              <a href={item.receiptUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-extrabold text-emerald-800" data-testid="expense-receipt-link">
+                                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                {tr('Đã có hóa đơn (đã che)', 'Receipt attached (covered)', '已附凭证（已遮盖）')}
+                              </a>
+                              <button type="button" onClick={() => updateExpenseItem(idx, 'receiptUrl', '')} className="min-h-9 rounded-full px-3 text-[11px] font-bold text-slate-500 hover:bg-slate-100">
+                                {tr('Gỡ ảnh', 'Remove', '移除')}
+                              </button>
+                            </>
+                          ) : (
+                            <button type="button" onClick={() => setMaskerIdx(idx)} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-extrabold text-slate-700 hover:border-orange-200 hover:text-brand" data-testid="expense-add-receipt">
+                              <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                              {tr('Thêm ảnh hóa đơn (che trước khi tải)', 'Add receipt photo (cover first)', '添加凭证照片（先遮盖）')}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))
                   )}
@@ -1821,6 +1874,15 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
           </div>
         </form>
       </div>
+      {maskerIdx !== null && (
+        <ReceiptMasker
+          onClose={() => setMaskerIdx(null)}
+          onDone={(url) => {
+            updateExpenseItem(maskerIdx, 'receiptUrl', url);
+            setMaskerIdx(null);
+          }}
+        />
+      )}
     </div>
   );
 }

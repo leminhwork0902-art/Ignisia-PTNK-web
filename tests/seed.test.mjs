@@ -66,9 +66,9 @@ test('tổ chức tin tưởng: 20 CLB, đúng nguồn, không có chính IGNISI
 
 test('SQL seed: khớp dữ liệu hiện tại, chạy lại an toàn (on conflict / where not exists), đủ số dòng', () => {
   const sql = build();
-  const onDisk = readFileSync(new URL('../supabase/dot-10-seed.sql', import.meta.url), 'utf8');
+  const onDisk = readFileSync(new URL('../supabase/dot-10-seed.sql', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   assert.equal(onDisk, sql, 'chạy: node scripts/gen-faq-sql.mjs');
-  assert.equal((sql.match(/\n  \('[a-z0-9-]+', '[a-z]+', '\{/g) || []).length, FAQ_SEED.length);
+  assert.equal((sql.match(/\n {2}\('[a-z0-9-]+', '[a-z]+', '\{/g) || []).length, FAQ_SEED.length);
   assert.ok(!/^\s*(drop|delete|truncate|update)\b/im.test(sql), 'seed chỉ được thêm, không xóa/sửa');
   const inserts = (sql.match(/^insert into/gm) || []).length;
   const guarded = (sql.match(/on conflict \([a-z_]+\) do nothing;|where not exists/g) || []).length;

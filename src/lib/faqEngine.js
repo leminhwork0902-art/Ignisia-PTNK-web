@@ -5,13 +5,13 @@
  * Mỗi mục: { id, cat, q:{vi,en,zh}, a:{vi,en,zh}, kw: chuỗi | {vi:[],en:[],zh:[]}, link?, audience }.
  * Chữ dùng để so khớp = câu hỏi cả 3 ngôn ngữ + từ khóa phụ (không gồm câu trả lời, để không khớp nhầm vì lời giải thích).
  */
-import { buildIndex, rankItems, scoreAt, tokenize } from './fuzzy.js';
+import { buildIndex, normalizeSearch, scoreAt, tokenize } from './fuzzy.js';
 
 /** Ngưỡng trả lời thẳng (không hỏi AI): điểm cao nhất ≥ DIRECT_MIN và hơn điểm thứ hai ≥ DIRECT_GAP. */
 export const DIRECT_MIN = 0.86;
 export const DIRECT_GAP = 0.07;
 /** Ngưỡng đưa một câu vào danh sách gợi ý / ngữ cảnh cho AI. */
-export const CANDIDATE_MIN = 0.55;
+export const CANDIDATE_MIN = 0.4;
 
 function flattenKw(kw) {
   if (!kw) return '';
@@ -28,13 +28,45 @@ export function faqSearchText(entry) {
 }
 
 /** Gói các mục thành bộ máy tìm kiếm. `entries` nên là các mục người hỏi được phép thấy (đã lọc theo audience). */
+/**
+ * Từ đệm trong câu hỏi tự nhiên ("mình muốn ... thì làm thế nào", "can I ... please"): không giúp phân biệt mục nào,
+ * nhưng làm tụt điểm khớp vì không có trong câu hỏi mẫu. Bỏ chúng khỏi truy vấn trước khi chấm điểm.
+ * Chỉ bỏ từ thật sự trống nghĩa; giữ "không", "ban", "where", "when", "not"... vì chúng đổi nghĩa câu hỏi.
+ */
+const FILLERS = new Set([
+  // tiếng Việt (đã bỏ dấu)
+  'minh', 'toi', 'tui', 'muon', 'thi', 'vay', 'nhe', 'nha', 'oi', 'a', 'ah', 'nhi', 'ha', 'cho', 'hoi', 'xin', 'giup', 'duoc', 'la', 'gi', 'the',
+  // tiếng Anh
+  'i', 'me', 'my', 'we', 'us', 'our', 'you', 'your', 'can', 'could', 'do', 'does', 'did', 'how', 'what', 'is', 'are', 'am', 'was', 'be', 'a', 'an',
+  'to', 'of', 'in', 'on', 'for', 'with', 'and', 'or', 'it', 'its', 'this', 'that', 'would', 'will', 'should', 'there', 'any', 'at', 'by', 'from',
+  'if', 'so', 'just', 'please', 'still', 'get', 'ever', 'about', 'want', 'like',
+  // chữ Hán hay đứng cuối / đầu câu hỏi
+  '我', '们', '的', '了', '吗', '呢', '吧', '啊', '也', '就', '都', '还', '请',
+]);
+
+/** Bỏ từ đệm; nếu câu toàn từ đệm thì giữ nguyên để không biến thành truy vấn rỗng. */
+export function stripFillers(query) {
+  const tokens = tokenize(query);
+  const kept = tokens.filter((t) => !FILLERS.has(t));
+  return kept.length && kept.length < tokens.length ? kept.join(' ') : String(query ?? '');
+}
+
 export function createFaqEngine(entries) {
   const list = (Array.isArray(entries) ? entries : []).filter((e) => e && e.id && e.q && e.a);
   const index = buildIndex(list.map(faqSearchText));
 
   /** Danh sách ứng viên, điểm cao trước. */
   function search(query, { limit = 5, threshold = CANDIDATE_MIN } = {}) {
-    return rankItems(query, list, faqSearchText, { threshold, limit, index });
+    if (!normalizeSearch(query)) return [];
+    // Điểm = cao hơn của (câu gốc, câu đã bỏ từ đệm): câu đúng nguyên văn mục vẫn được điểm tối đa, câu nói tự nhiên không bị tụt.
+    const cleaned = stripFillers(query);
+    const out = [];
+    for (let i = 0; i < list.length; i += 1) {
+      const score = Math.max(scoreAt(index, i, query), cleaned === query ? 0 : scoreAt(index, i, cleaned));
+      if (score >= threshold) out.push({ item: list[i], score, percent: Math.round(score * 100), index: i });
+    }
+    out.sort((a, b) => b.score - a.score || a.index - b.index);
+    return out.slice(0, limit);
   }
 
   /**

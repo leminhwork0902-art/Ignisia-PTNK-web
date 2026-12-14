@@ -13,10 +13,12 @@ export const MANAGE_TABS = [
   { id: 'journey', label: ['Hành trình', 'Journey', '历程'] },
   { id: 'notices', label: ['Thông báo', 'Notices', '通知'] },
   { id: 'newsletter', label: ['Bản tin', 'Newsletter', '简报'] },
+  { id: 'sponsors', label: ['Nhà tài trợ', 'Sponsors', '赞助商'] },
   { id: 'qna', label: ['Hộp hỏi đáp', 'Q&A inbox', '问答收件箱'] },
   { id: 'audit', label: ['Nhật ký thay đổi', 'Audit log', '变更日志'] },
   { id: 'trash', label: ['Thùng rác', 'Trash', '回收站'] },
   { id: 'stats', label: ['Thống kê', 'Statistics', '统计'] },
+  { id: 'monitor', label: ['Giám sát', 'Monitoring', '监控'] },
   { id: 'errors', label: ['Lỗi kỹ thuật', 'Technical errors', '技术错误'], devOnly: true },
 ];
 
@@ -320,6 +322,7 @@ const TABLE_NAMES = {
   campaign_qna: ['hỏi đáp chiến dịch', 'campaign Q&A', '项目问答'],
   campaign_updates: ['nhật ký chiến dịch', 'campaign journal', '项目动态'],
   newsletter_subscribers: ['người đăng ký bản tin', 'newsletter subscriber', '简报订阅者'],
+  sponsor_inquiries: ['lời nhắn nhà tài trợ', 'sponsor inquiry', '赞助商留言'],
 };
 const idx = (lang) => (lang === 'en' ? 1 : lang === 'zh' ? 2 : 0);
 

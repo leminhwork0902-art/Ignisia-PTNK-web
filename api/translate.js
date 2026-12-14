@@ -21,6 +21,18 @@ function limited(key) {
   return false;
 }
 
+/** Lớp dùng chung ở Supabase (supabase/dot-12e-rate-limit.sql). Thiếu hàm hoặc Supabase lỗi thì chỉ dùng bộ đếm trong bộ nhớ ở trên. */
+async function sharedLimited(sub, token) {
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  if (!url || !anonKey || !token) return false;
+  const rl = await import('../src/lib/rateLimit.js').catch(() => null);
+  if (!rl) return false;
+  const safe = String(sub).replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 80) || 'u';
+  const r = await rl.hitRateLimit({ url, anonKey, token, bucket: `translate:${safe}`, limit: RATE_MAX, windowSeconds: RATE_WINDOW_MS / 1000 });
+  return r ? !r.allowed : false;
+}
+
 function isAllowedOrigin(req) {
   const host = String(req.headers.host || '').toLowerCase();
   const extra = (process.env.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim().toLowerCase()).filter(Boolean);
@@ -75,7 +87,7 @@ export default async function handler(req, res) {
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   const who = await verifyEditor(token);
   if (!who) return res.status(401).json({ ok: false, error: 'Chỉ Ban Điều hành / Ban Dev đã đăng nhập mới dùng được gợi ý dịch.' });
-  if (limited(who.sub)) return res.status(429).json({ ok: false, error: 'Bạn dịch hơi nhanh, đợi một chút rồi thử lại nhé.' });
+  if (limited(who.sub) || (await sharedLimited(who.sub, token))) return res.status(429).json({ ok: false, error: 'Bạn dịch hơi nhanh, đợi một chút rồi thử lại nhé.' });
 
   const apiKey = (process.env.GROQ_API_KEY || '').trim();
   if (!apiKey) return res.status(503).json({ ok: false, error: 'MISSING_API_KEY' });

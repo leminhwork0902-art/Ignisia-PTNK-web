@@ -13,9 +13,24 @@ import { requestLogin } from '../lib/engagement';
 import { MAX_POINTS_PER_DONATION, VND_PER_POINT } from '../lib/points';
 import { useMyProfile } from '../lib/profileApi';
 import { useTr } from '../lib/tr';
+import { formatVnd } from '../lib/format';
 import { useEscapeKey } from '../lib/useEscapeKey';
 
-const PRESET_AMOUNTS = [50000, 100000, 200000, 500000];
+const PRESET_AMOUNTS = [20000, 50000, 100000, 200000, 500000, 1000000];
+const AMOUNT_KEY = 'ignisia_ptnk_donate_amount';
+const MIN_AMOUNT = 1000;
+const MAX_AMOUNT = 500000000;
+
+/** Lấy lại mức ủng hộ lần trước (nếu hợp lệ) để người dùng khỏi chọn lại. */
+function readSavedAmount() {
+  try {
+    const n = Number(localStorage.getItem(AMOUNT_KEY));
+    if (Number.isFinite(n) && n >= MIN_AMOUNT && n <= MAX_AMOUNT) return Math.round(n);
+  } catch {
+    // trình duyệt chặn lưu trữ: dùng mức mặc định
+  }
+  return 100000;
+}
 
 // Nội dung chuyển khoản: ngân hàng và ví điện tử thường cắt hoặc từ chối dấu tiếng Việt và ký tự lạ.
 // Bỏ dấu, chỉ giữ chữ cái và số, viết hoa, tối đa 30 ký tự.
@@ -43,7 +58,8 @@ export default function DonateModal({
   useEscapeKey(onClose, isOpen);
   const tr = useTr();
   const { profile: myProfile } = useMyProfile(currentUser);
-  const [selectedAmount, setSelectedAmount] = useState(100000);
+  const [selectedAmount, setSelectedAmount] = useState(readSavedAmount);
+  const [customAmount, setCustomAmount] = useState('');
   const [donorName, setDonorName] = useState('');
   const [copiedField, setCopiedField] = useState('');
   const [useGeneralFund, setUseGeneralFund] = useState(false);
@@ -66,6 +82,32 @@ export default function DonateModal({
   // Đợt 3: mã ủng hộ cá nhân đặt TRƯỚC tên, để nếu ngân hàng cắt bớt nội dung thì mã vẫn còn nguyên.
   const donorCode = String(myProfile?.donor_code || '').trim();
   const fullSyntax = [baseSyntax, donorCode, safeDonorName].filter(Boolean).join(' ');
+
+  const chooseAmount = (amt) => {
+    setSelectedAmount(amt);
+    setCustomAmount('');
+    try {
+      localStorage.setItem(AMOUNT_KEY, String(amt));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCustomAmount = (raw) => {
+    const digits = String(raw).replace(/\D/g, '').slice(0, 9);
+    setCustomAmount(digits);
+    const n = Number(digits);
+    if (n >= MIN_AMOUNT && n <= MAX_AMOUNT) {
+      setSelectedAmount(n);
+      try {
+        localStorage.setItem(AMOUNT_KEY, String(n));
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const customTooSmall = customAmount !== '' && Number(customAmount) < MIN_AMOUNT;
 
   const handleCopy = async (text, field) => {
     try {
@@ -184,24 +226,54 @@ export default function DonateModal({
             {/* Mức ủng hộ gợi ý */}
             <div>
               <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                Mức đóng góp tham khảo
+                {tr('Mức đóng góp tham khảo', 'Suggested amount', '参考捐赠金额')}
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {PRESET_AMOUNTS.map((amt) => (
                   <button
                     key={amt}
                     type="button"
-                    onClick={() => setSelectedAmount(amt)}
+                    onClick={() => chooseAmount(amt)}
+                    aria-pressed={selectedAmount === amt && customAmount === ''}
                     className={`rounded-xl border py-2 text-xs font-extrabold transition ${
-                      selectedAmount === amt
+                      selectedAmount === amt && customAmount === ''
                         ? 'border-brand bg-orange-50 text-brand'
                         : 'border-slate-200 bg-white text-slate-700 hover:border-orange-200'
                     }`}
                   >
-                    {amt.toLocaleString('vi-VN')} đ
+                    {formatVnd(amt, tr.lang)}
                   </button>
                 ))}
               </div>
+              <div className="mt-2 flex items-center gap-2">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={customAmount}
+                  onChange={(e) => handleCustomAmount(e.target.value)}
+                  placeholder={tr('Số khác, ví dụ 75000', 'Other amount, e.g. 75000', '其他金额，如 75000')}
+                  aria-label={tr('Nhập số tiền khác', 'Enter another amount', '输入其他金额')}
+                  aria-invalid={customTooSmall}
+                  className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-brand"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleCopy(String(selectedAmount), 'amount')}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 hover:border-orange-200"
+                >
+                  {copiedField === 'amount' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  <span>
+                    {copiedField === 'amount'
+                      ? tr('Đã chép', 'Copied', '已复制')
+                      : `${tr('Chép', 'Copy', '复制')} ${formatVnd(selectedAmount, tr.lang)}`}
+                  </span>
+                </button>
+              </div>
+              {customTooSmall ? (
+                <p className="mt-1 text-[11px] text-red-600">
+                  {tr('Số tiền tối thiểu là 1.000 đ.', 'The minimum is 1,000 VND.', '最低金额为 1,000 越南盾。')}
+                </p>
+              ) : null}
             </div>
 
             {/* Tên hiển thị trên sao kê */}

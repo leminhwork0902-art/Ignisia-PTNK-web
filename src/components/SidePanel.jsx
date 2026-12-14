@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Building2,
   ChevronDown,
@@ -32,7 +32,7 @@ import { useEscapeKey } from '../lib/useEscapeKey';
 import { useTr } from '../lib/tr';
 import BrandWordmark from '../lib/brand';
 import Avatar from './Avatar';
-import PolicyDialog from './PolicyDialog';
+const PolicyDialog = lazy(() => import('./PolicyDialog'));
 
 function inferPageFromPath(pathname = '') {
   const p = String(pathname || '/').replace(/\/+$/, '') || '/';
@@ -531,7 +531,9 @@ export default function SidePanel({
       </div>
 
       {legalTab && (
-        <PolicyDialog activeTab={legalTab} onTabChange={setLocalLegalTab} onClose={() => setLocalLegalTab(null)} clubConfig={clubConfig} />
+        <Suspense fallback={null}>
+          <PolicyDialog activeTab={legalTab} onTabChange={setLocalLegalTab} onClose={() => setLocalLegalTab(null)} clubConfig={clubConfig} />
+        </Suspense>
       )}
     </>
   );

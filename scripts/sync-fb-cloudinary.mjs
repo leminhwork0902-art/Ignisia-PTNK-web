@@ -347,7 +347,8 @@ async function uploadOneToCloudinary(url, key, cfg, retries) {
         throw new Error(
           `Upload preset "${cfg.uploadPreset}" chưa bật chế độ Unsigned trên Cloudinary. ` +
           `Vào Cloudinary → Settings → Upload → Upload presets bật Unsigned cho "${cfg.uploadPreset}", ` +
-          `hoặc điền CLOUDINARY_API_KEY + CLOUDINARY_API_SECRET vào .env.local.`
+          `hoặc điền CLOUDINARY_API_KEY + CLOUDINARY_API_SECRET vào .env.local.`,
+          { cause: err }
         );
       }
       if (attempt < retries) await new Promise((r) => setTimeout(r, 800 * attempt));

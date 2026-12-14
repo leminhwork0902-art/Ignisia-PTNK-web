@@ -15,20 +15,18 @@ export const supabase = isSupabaseConfigured
     })
   : null;
 
+/**
+ * Email có nằm trong danh sách quản trị cũ (club_access_config.admin_emails, đọc từ Supabase) không?
+ * Từ Đợt 12 KHÔNG còn đọc biến VITE_ADMIN_EMAILS: mọi biến VITE_* đều bị đóng gói vào mã gửi cho khách, nên để
+ * email quản trị ở đó là công khai chúng. Quyền thật do RLS và RPC my_edit_scope quyết định; hàm này chỉ giúp giao diện
+ * ẩn / hiện nút trong lúc RPC chưa trả lời.
+ */
 export function checkIsAdminEmail(email, extraAdminEmails = []) {
   if (!email) return false;
-  const normalizedEmail = email.trim().toLowerCase();
-  const envRaw = import.meta.env.VITE_ADMIN_EMAILS?.trim() || '';
-  const envList = envRaw
-    .split(',')
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean);
-  const customList = Array.isArray(extraAdminEmails)
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const allowList = Array.isArray(extraAdminEmails)
     ? extraAdminEmails.map((item) => String(item).trim().toLowerCase()).filter(Boolean)
     : [];
-  const allowList = [...new Set([...envList, ...customList])];
-
-  if (allowList.length === 0) return false;
   return allowList.includes(normalizedEmail);
 }
 

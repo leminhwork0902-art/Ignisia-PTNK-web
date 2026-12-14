@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<title>Bản tin IGNISIA PTNK, tháng [THÁNG/NĂM]</title>
+</head>
+<body style="margin:0;padding:0;background:#f8fafc;">
+<!-- Dòng xem trước hiện cạnh tiêu đề thư trong hộp thư, không hiện trong thân thư -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f8fafc;">[Một câu khoảng 60 đến 90 ký tự: tháng này có gì đáng đọc]</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8fafc;">
+  <tr>
+    <td align="center" style="padding:16px 8px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:12px;">
+
+        <!-- Đầu thư -->
+        <tr>
+          <td style="background:#f97316;padding:22px 28px;border-radius:12px 12px 0 0;">
+            <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:1px;color:#ffedd5;font-weight:bold;">BẢN TIN THÁNG [THÁNG/NĂM]</p>
+            <p style="margin:6px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:24px;line-height:1.25;color:#ffffff;font-weight:bold;">IGNISIA PTNK</p>
+          </td>
+        </tr>
+
+        <!-- Lời chào -->
+        <tr>
+          <td style="padding:26px 28px 6px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#0f172a;">
+            <p style="margin:0 0 12px;">Chào {{ contact.FIRSTNAME | default:"bạn" }},</p>
+            <p style="margin:0;">[Hai đến ba câu: tháng vừa rồi tụi mình làm được gì, cảm ơn ai. Viết như đang kể cho một người quen nghe.]</p>
+          </td>
+        </tr>
+
+        <!-- Tháng này mình làm gì -->
+        <tr>
+          <td style="padding:20px 28px 0;font-family:Arial,Helvetica,sans-serif;">
+            <p style="margin:0 0 10px;font-size:18px;font-weight:bold;color:#0f172a;">Tháng này tụi mình làm gì</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="padding:12px 0;border-top:1px solid #e2e8f0;font-size:15px;line-height:1.55;color:#334155;">
+                  <strong style="color:#0f172a;">[Tên hoạt động 1]</strong><br>
+                  [Một đến hai câu: ai tham gia, làm gì, kết quả bằng con số nếu có.]
+                  <a href="[LINK_CHIEN_DICH_1]" style="color:#c2410c;font-weight:bold;">Xem chi tiết</a>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:12px 0;border-top:1px solid #e2e8f0;font-size:15px;line-height:1.55;color:#334155;">
+                  <strong style="color:#0f172a;">[Tên hoạt động 2]</strong><br>
+                  [Một đến hai câu.]
+                  <a href="[LINK_CHIEN_DICH_2]" style="color:#c2410c;font-weight:bold;">Xem chi tiết</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Ảnh (tuỳ chọn). Dùng ảnh https, rộng 552 px, dưới 150 KB. Nếu không có ảnh thì xoá cả khối này. -->
+        <tr>
+          <td style="padding:14px 28px 0;">
+            <img src="[LINK_ANH_HTTPS]" width="544" alt="[Mô tả ảnh bằng một câu: ai, ở đâu, đang làm gì]" style="display:block;width:100%;max-width:544px;height:auto;border:0;border-radius:8px;">
+          </td>
+        </tr>
+
+        <!-- Số liệu minh bạch -->
+        <tr>
+          <td style="padding:22px 28px 0;font-family:Arial,Helvetica,sans-serif;">
+            <p style="margin:0 0 10px;font-size:18px;font-weight:bold;color:#0f172a;">Tiền đi đâu</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff7ed;border-radius:8px;">
+              <tr>
+                <td width="50%" style="padding:14px 16px;font-size:13px;color:#9a3412;">Đã nhận trong tháng<br><span style="font-size:20px;font-weight:bold;color:#0f172a;">[SỐ TIỀN THU] đ</span></td>
+                <td width="50%" style="padding:14px 16px;font-size:13px;color:#9a3412;">Đã chi trong tháng<br><span style="font-size:20px;font-weight:bold;color:#0f172a;">[SỐ TIỀN CHI] đ</span></td>
+              </tr>
+            </table>
+            <p style="margin:10px 0 0;font-size:14px;line-height:1.55;color:#334155;">Từng khoản thu và chi đều có trên trang <a href="https://ignisia-ptnk-web.vercel.app/sao-ke" style="color:#c2410c;font-weight:bold;">Sao kê</a>. Ghi đúng theo bảng sao kê, không làm tròn.</p>
+          </td>
+        </tr>
+
+        <!-- Sắp tới -->
+        <tr>
+          <td style="padding:22px 28px 0;font-family:Arial,Helvetica,sans-serif;">
+            <p style="margin:0 0 10px;font-size:18px;font-weight:bold;color:#0f172a;">Sắp tới</p>
+            <p style="margin:0;font-size:15px;line-height:1.55;color:#334155;"><strong style="color:#0f172a;">[Tên sự kiện]</strong>, [ngày giờ], [địa điểm]. [Một câu nói bạn có thể làm gì: đăng ký, ủng hộ, đến xem.]</p>
+          </td>
+        </tr>
+
+        <!-- Nút -->
+        <tr>
+          <td align="left" style="padding:24px 28px 8px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="background:#c2410c;border-radius:999px;">
+                  <a href="[LINK_NUT]" style="display:inline-block;padding:14px 26px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">[Chữ trên nút, ví dụ: Xem các chiến dịch đang mở]</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Chân thư -->
+        <tr>
+          <td style="padding:26px 28px 28px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#64748b;">
+            <p style="margin:0 0 8px;">Bạn nhận thư này vì đã đăng ký bản tin trên website của Câu lạc bộ Thiện nguyện IGNISIA, Trường Phổ thông Năng khiếu, ĐHQG-HCM.</p>
+            <p style="margin:0 0 8px;">
+              <a href="{{ contact.HUY_LINK }}" style="color:#64748b;">Hủy nhận bản tin</a>
+              &nbsp;·&nbsp;
+              <a href="{{ unsubscribe }}" style="color:#64748b;">Hủy qua Brevo</a>
+              &nbsp;·&nbsp;
+              <a href="{{ mirror }}" style="color:#64748b;">Xem trên trình duyệt</a>
+            </p>
+            <p style="margin:0;">Cả hai đường hủy đều được. Đường đầu cập nhật thẳng danh sách trên website.</p>
+          </td>
+        </tr>
+
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

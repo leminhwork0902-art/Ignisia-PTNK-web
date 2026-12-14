@@ -25,6 +25,9 @@ import {
 import { useTrustedOrgs } from '../lib/orgsApp';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { useTr } from '../lib/tr';
+import { logoToneOf } from '../data/logoTones';
+import { campaignsOfOrg, findCampaignByName } from '../lib/crossLinks';
+import { toCampaignSlug } from '../lib/site';
 
 const pickTr = (tr, val) => {
   if (!val) return '';
@@ -53,12 +56,13 @@ function OrgLogo({ org, className = '' }) {
 
   const src = org?.logo ? optimizeCloudinaryUrl(org.logo, 'f_auto,q_auto,w_160') : '';
   const showImg = Boolean(src) && !failed;
+  const dark = logoToneOf(org) === 'dark';
   const accent = org?.accent || 'from-orange-500 to-amber-600';
   const badgeSize = code.length >= 6 ? 'text-[9px]' : code.length >= 4 ? 'text-[10px]' : 'text-xs';
 
   if (showImg) {
     return (
-      <span className={`relative inline-flex aspect-square h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-white p-1 ${className}`}>
+      <span className={`relative inline-flex aspect-square h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border p-1 ${dark ? 'border-slate-700 bg-slate-800' : 'border-slate-200/90 bg-white'} ${className}`}>
         <img
           src={src}
           alt={org?.name || ''}
@@ -83,7 +87,7 @@ function OrgLogo({ org, className = '' }) {
   );
 }
 
-function OrgDetailModal({ org, onClose }) {
+function OrgDetailModal({ org, onClose, campaigns = [] }) {
   const tr = useTr();
 
   useEffect(() => {
@@ -114,6 +118,18 @@ function OrgDetailModal({ org, onClose }) {
   const fieldsText = pickTr(tr, org.fields);
   const relationText = pickTr(tr, org.relation) || org.desc || '';
   const noteText = pickTr(tr, org.note);
+  const tierText = pickTr(tr, org.tierBadge);
+  const campaignsList = Array.isArray(org.campaigns) ? org.campaigns.filter(Boolean) : [];
+  // Chiến dịch có thật khớp với tổ chức (theo tên trong danh sách hoặc theo nhà tài trợ ghi trên chiến dịch): bấm để mở trang chiến dịch.
+  const linked = campaignsOfOrg(org, campaigns);
+  const linkedNames = new Set(linked.map((c) => c.title));
+  const openCampaign = (e, c) => {
+    e.preventDefault();
+    const url = `/chien-dich/${toCampaignSlug(c)}`;
+    onClose?.();
+    window.history.pushState(null, '', url);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
 
   return (
     <div
@@ -139,9 +155,16 @@ function OrgDetailModal({ org, onClose }) {
         <div className="flex items-start gap-3.5 pr-9">
           <OrgLogo org={org} className="!h-16 !w-16 !rounded-2xl" />
           <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-extrabold text-brand">
-              {groupLabel}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-extrabold text-brand">
+                {groupLabel}
+              </span>
+              {tierText ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-700">
+                  {tierText}
+                </span>
+              ) : null}
+            </div>
             <h3 id="org-detail-title" className="mt-1.5 text-base font-extrabold leading-snug text-slate-900 sm:text-lg">
               {org.name}
             </h3>
@@ -198,6 +221,40 @@ function OrgDetailModal({ org, onClose }) {
                     : tr('Mối liên kết với Ignisia PTNK', 'Connection with Ignisia PTNK', '与 Ignisia PTNK 的联系')}
                 </dt>
                 <dd className="text-slate-800">{relationText}</dd>
+              </div>
+            </div>
+          ) : null}
+
+          {campaignsList.length > 0 || linked.length > 0 ? (
+            <div className="flex items-start gap-2.5 rounded-2xl bg-slate-50 px-3.5 py-2.5">
+              <Handshake className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <div>
+                <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                  {tr('Chiến dịch đồng hành', 'Collaborated campaigns', '合作公益项目')}
+                </dt>
+                <dd className="mt-1 flex flex-wrap gap-1.5">
+                  {linked.map((c) => (
+                    <a
+                      key={`link-${c.id}`}
+                      href={`/chien-dich/${toCampaignSlug(c)}`}
+                      onClick={(e) => openCampaign(e, c)}
+                      className="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-brand hover:bg-orange-100"
+                      data-testid="org-campaign-link"
+                    >
+                      {c.title}
+                    </a>
+                  ))}
+                  {campaignsList
+                    .filter((c) => !linkedNames.has(c) && !findCampaignByName(c, linked))
+                    .map((c) => (
+                      <span
+                        key={c}
+                        className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700"
+                      >
+                        {c}
+                      </span>
+                    ))}
+                </dd>
               </div>
             </div>
           ) : null}
@@ -321,7 +378,7 @@ function StripRow({ id, icon: Icon, badgeColor, title, subtitle, count, items, o
 }
 
 /** Khu vực "Tổ chức tin tưởng" trên trang chủ: 3 dải trượt ngang (Hệ thống ĐHQG-HCM, 20 CLB PTNK, Doanh nghiệp & Đối tác). */
-export default function TrustedOrgsStrip({ onNavigatePage }) {
+export default function TrustedOrgsStrip({ onNavigatePage, campaigns = [] }) {
   const tr = useTr();
   const clubs = useTrustedOrgs();
   const [activeOrg, setActiveOrg] = useState(null);
@@ -426,7 +483,7 @@ export default function TrustedOrgsStrip({ onNavigatePage }) {
         </p>
       </div>
 
-      <OrgDetailModal org={activeOrg} onClose={() => setActiveOrg(null)} />
+      <OrgDetailModal org={activeOrg} onClose={() => setActiveOrg(null)} campaigns={campaigns} />
     </section>
   );
 }

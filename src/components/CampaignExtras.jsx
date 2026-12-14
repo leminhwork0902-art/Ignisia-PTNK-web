@@ -20,6 +20,7 @@ import { SITE_ORIGIN, toCampaignSlug } from '../lib/site';
 import { copyToClipboard, facebookShareHref } from '../lib/socialShare';
 import { hasMapPlace } from '../lib/mapPlaces';
 import { isValidIsoDate } from '../lib/time';
+import { isTentativeTime, parseTimeRanges } from '../lib/workshopStatus';
 import { TIER, tierRank } from '../lib/permissions';
 import { useEditAccess } from '../lib/editAccess';
 import { useTr } from '../lib/tr';
@@ -73,6 +74,46 @@ export function campaignCalendarEvent(campaign, tr) {
   return null;
 }
 
+/**
+ * Các ca có thể thêm vào lịch của một chiến dịch: [{ label, event }].
+ * "Ca 1: 09:00–11:30 | Ca 2: 14:00–16:30" cho hai mục riêng; giờ ghi "dự kiến" thì đánh dấu tạm và ghi chú trong mô tả.
+ */
+export function campaignCalendarSessions(campaign, tr) {
+  const base = campaignCalendarEvent(campaign, tr);
+  if (!base) return [];
+  if (!isValidIsoDate(campaign.eventDate)) return [{ label: '', event: base }];
+  const tentative = isTentativeTime(campaign.eventTime);
+  const note = tentative
+    ? tr(
+        'Giờ dự kiến, có thể thay đổi. Bạn xem trang chiến dịch để biết thông tin mới nhất.',
+        'Times are tentative and may change. Check the campaign page for the latest.',
+        '时间为暂定，可能调整，请以项目页面的最新信息为准。'
+      )
+    : '';
+  const description = [campaign.summary, note].filter(Boolean).join('\n\n');
+  const ranges = parseTimeRanges(campaign.eventTime);
+  if (ranges.length <= 1) {
+    const r = ranges[0];
+    return [{ label: '', event: { ...base, startTime: r?.startTime || '', endTime: r?.endTime || '', description, tentative } }];
+  }
+  return ranges.map((r, idx) => {
+    const n = idx + 1;
+    const span = r.endTime ? `${r.startTime}–${r.endTime}` : r.startTime;
+    return {
+      label: `${tr(`Ca ${n}`, `Session ${n}`, `第 ${n} 场`)} (${span})`,
+      event: {
+        ...base,
+        uid: `${base.uid}-ca${n}`,
+        title: `${campaign.title} (${tr(`Ca ${n}`, `Session ${n}`, `第 ${n} 场`)})`,
+        startTime: r.startTime,
+        endTime: r.endTime,
+        description,
+        tentative,
+      },
+    };
+  });
+}
+
 /* ------------------------------------------------------------------ chia sẻ + mã QR + thêm vào lịch */
 export function CampaignSharePanel({ campaign, onOpenMap }) {
   const tr = useTr();
@@ -83,7 +124,7 @@ export function CampaignSharePanel({ campaign, onOpenMap }) {
 
   const link = campaignShareLink(campaign);
   const qr = showQr ? qrDataUri(link) : '';
-  const calEvent = campaignCalendarEvent(campaign, tr);
+  const calSessions = campaignCalendarSessions(campaign, tr);
   const canNative = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   const copy = async () => {
@@ -129,7 +170,7 @@ export function CampaignSharePanel({ campaign, onOpenMap }) {
           <QrCode className="h-3.5 w-3.5" />
           <span>{showQr ? tr('Ẩn mã QR', 'Hide QR', '隐藏二维码') : tr('Mã QR', 'QR code', '二维码')}</span>
         </button>
-        {calEvent && <AddToCalendar compact event={calEvent} />}
+        {calSessions.length > 0 && <AddToCalendar compact sessions={calSessions} />}
         {onOpenMap && hasMapPlace(campaign, 'campaign') && (
           <button type="button" onClick={() => onOpenMap({ campaignId: campaign.id })} className={btn}>
             <MapPin className="h-3.5 w-3.5 text-brand" />

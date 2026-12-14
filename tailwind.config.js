@@ -9,6 +9,15 @@ export default {
       fontFamily: {
         sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
       },
+      // Bo góc và đổ bóng nhẹ hơn mặc định cho toàn bộ giao diện (bớt "bong bóng", bớt quầng sáng).
+      borderRadius: {
+        '2xl': '0.875rem',
+        '3xl': '1.125rem',
+      },
+      boxShadow: {
+        xl: '0 8px 24px -8px rgb(15 23 42 / 0.14)',
+        '2xl': '0 14px 36px -14px rgb(15 23 42 / 0.24)',
+      },
       // Bảng màu "cam thương hiệu" đọc từ biến CSS (xem :root trong src/index.css).
       // Ngoài mùa lễ giá trị y hệt màu cam cũ. Mùa Giáng sinh (html[data-season='xmas']) tự đổi sang hồng.
       // Chữ màu thương hiệu trên nền sáng dùng cam ĐẬM (--brand-ink, đạt tương phản AA 4.5:1) thay vì cam tươi

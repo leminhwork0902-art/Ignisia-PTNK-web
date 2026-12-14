@@ -105,6 +105,7 @@ export function buildNavGroups(tr, { isMember = false, isAdmin = false } = {}) {
     {
       key: 'club',
       label: tr('CLB Ignisia.ptnk', 'Ignisia.ptnk club', 'Ignisia.ptnk 社团'),
+      shortLabel: 'Ignisia.ptnk', // tên riêng, giữ nguyên ở cả ba ngôn ngữ
       pages: ['intro', 'about', 'social', 'leaderboard', 'faq'],
       items: [
         {
@@ -182,7 +183,7 @@ export function buildNavGroups(tr, { isMember = false, isAdmin = false } = {}) {
     {
       key: 'partners',
       label: tr('Đối tác & Cộng đồng', 'Partners & Community', '合作与社区'),
-      shortLabel: tr('Đối tác', 'Partners', '合作'),
+      shortLabel: tr('Đồng hành', 'Partners', '合作'),
       pages: ['sponsor', 'orgs'],
       items: [
         {
@@ -213,6 +214,7 @@ export function buildNavGroups(tr, { isMember = false, isAdmin = false } = {}) {
     groups.push({
       key: 'internal',
       label: tr('Nội bộ CLB', 'Club workspace', '社团内部'),
+      shortLabel: tr('Nội bộ', 'Internal', '内部'),
       pill: true,
       memberOnly: true,
       pages: ['internal'],

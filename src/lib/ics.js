@@ -1,6 +1,7 @@
 // "Thêm vào lịch": tạo tệp .ics (mở được bằng Google Calendar, Apple Calendar, Outlook) và liên kết Google Calendar.
 // Giờ trong website là giờ Việt Nam (UTC+7, không đổi giờ mùa hè) nên đổi sang UTC bằng cách trừ 7 giờ.
 import { isValidIsoDate } from './time';
+import { parseTimeRange } from './workshopStatus';
 
 const VN_OFFSET_MIN = 7 * 60;
 
@@ -15,6 +16,13 @@ function parseHm(value) {
   const mi = Number(m[2]);
   if (h > 23 || mi > 59) return null;
   return { h, mi };
+}
+
+function resolveStartEnd(ev) {
+  const ranged = parseTimeRange(ev?.startTime, ev?.endTime);
+  const start = parseHm(ranged.startTime || ev?.startTime);
+  const end = parseHm(ranged.endTime || ev?.endTime);
+  return { start, end };
 }
 
 function utcStamp(dateIso, hm) {
@@ -67,8 +75,7 @@ function fold(line) {
  */
 export function buildIcs(ev, now = new Date()) {
   if (!ev || !isValidIsoDate(ev.date)) return null;
-  const start = parseHm(ev.startTime);
-  const end = parseHm(ev.endTime);
+  const { start, end } = resolveStartEnd(ev);
   const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//IGNISIA PTNK//Website//VI', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT'];
   lines.push(`UID:${(ev.uid || `${ev.date}-${ev.title}`).replace(/[^A-Za-z0-9_.-]+/g, '-')}@ignisia-ptnk-web.vercel.app`);
@@ -84,20 +91,23 @@ export function buildIcs(ev, now = new Date()) {
     lines.push(`DTEND;VALUE=DATE:${dayStamp(ev.date, 1)}`);
   }
   if (ev.recurrence === 'MONTHLY') lines.push('RRULE:FREQ=MONTHLY');
+  if (ev.tentative) lines.push('STATUS:TENTATIVE');
   lines.push(`SUMMARY:${escapeText(ev.title || 'IGNISIA PTNK')}`);
   if (ev.location) lines.push(`LOCATION:${escapeText(ev.location)}`);
   const desc = [ev.description, ev.url].filter(Boolean).join('\n\n');
   if (desc) lines.push(`DESCRIPTION:${escapeText(desc)}`);
   if (ev.url) lines.push(`URL:${ev.url}`);
-  lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(ev.title || 'IGNISIA PTNK')}`, 'TRIGGER:-PT1H', 'END:VALARM');
+  const alarmText = escapeText(ev.title || 'IGNISIA PTNK');
+  // Nhắc trước 1 ngày, và trước 1 giờ nếu sự kiện có giờ cụ thể.
+  lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${alarmText}`, 'TRIGGER:-P1D', 'END:VALARM');
+  if (start) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${alarmText}`, 'TRIGGER:-PT1H', 'END:VALARM');
   lines.push('END:VEVENT', 'END:VCALENDAR');
   return `${lines.map(fold).join('\r\n')}\r\n`;
 }
 
 export function googleCalendarUrl(ev) {
   if (!ev || !isValidIsoDate(ev.date)) return '';
-  const start = parseHm(ev.startTime);
-  const end = parseHm(ev.endTime);
+  const { start, end } = resolveStartEnd(ev);
   let dates;
   if (start) {
     const endOk = end && (end.h > start.h || (end.h === start.h && end.mi > start.mi));
@@ -106,7 +116,7 @@ export function googleCalendarUrl(ev) {
   } else {
     dates = `${dayStamp(ev.date)}/${dayStamp(ev.date, 1)}`;
   }
-  const q = new URLSearchParams({ action: 'TEMPLATE', text: ev.title || 'IGNISIA PTNK', dates });
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: ev.title || 'IGNISIA PTNK', dates, ctz: 'Asia/Ho_Chi_Minh' });
   if (ev.location) q.set('location', ev.location);
   if (ev.recurrence === 'MONTHLY') q.set('recur', 'RRULE:FREQ=MONTHLY');
   const details = [ev.description, ev.url].filter(Boolean).join('\n\n');
@@ -122,7 +132,7 @@ export function downloadIcs(ev, filename = 'ignisia-su-kien') {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${String(filename).replace(/[^\p{L}\p{N}._-]+/gu, '-').slice(0, 60) || 'ignisia-su-kien'}.ics`;
+  a.download = `${String(filename).replace(/[^\p{L}\p{N}._-]+/gu, '-').slice(0, 60).replace(/^-+|-+$/g, '') || 'ignisia-su-kien'}.ics`;
   document.body.appendChild(a);
   a.click();
   a.remove();

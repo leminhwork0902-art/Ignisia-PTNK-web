@@ -1,7 +1,7 @@
 // Hằng số dùng chung cho phần "Pháp lý & Quyền dữ liệu" (nội dung ở vi.js, en.js, zh.js trong cùng thư mục).
 
 /** Đổi chuỗi này khi nội dung thay đổi đáng kể. Được ghi kèm tài khoản mới lúc đăng ký. */
-export const LEGAL_VERSION = '2026-12';
+export const LEGAL_VERSION = '2026-12c';
 
 export const LEGAL_UPDATED = {
   vi: 'tháng 12/2026',

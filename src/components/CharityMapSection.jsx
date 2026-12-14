@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Building2,
   Calendar,
@@ -12,7 +12,6 @@ import {
   Heart,
   HeartHandshake,
   Home,
-  Info,
   Lock,
   MapPin,
   Navigation,
@@ -23,8 +22,11 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import SlippyMap, { ShapeGlyph } from './SlippyMap';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
+import { CAMPAIGN_GENS } from '../lib/campaignFilter';
+import { circleBounds, distanceMeters } from '../lib/slippy';
 import {
   HCMC_ACTIVITY_CENTER,
   MAP_PLACE_GROUPS,
@@ -35,48 +37,51 @@ import {
 } from '../lib/mapPlaces';
 import { useEditAccess } from '../lib/editAccess';
 import { useTr } from '../lib/tr';
+import { formatVnd } from '../lib/format';
 
-const VIETNAM_CENTER = { lat: 15.85, lng: 107.8 };
-const VIETNAM_ZOOM = 6;
+// Khung nhìn "Toàn Việt Nam": đất liền từ Cao Bằng đến Cà Mau cộng hai quần đảo.
+const VIETNAM_BOUNDS = [
+  { lat: 23.4, lng: 102.1 },
+  { lat: 8.4, lng: 109.6 },
+  { lat: 16.5, lng: 112.0 },
+  { lat: 10.0, lng: 114.2 },
+];
+const HCMC_BOUNDS = circleBounds(HCMC_ACTIVITY_CENTER.lat, HCMC_ACTIVITY_CENTER.lng, HCMC_ACTIVITY_CENTER.radiusMeters);
 
+// Mỗi nhóm có một màu và một hình riêng, để người khó phân biệt màu vẫn đọc được bản đồ.
 const GROUP_STYLES = {
   school: {
-    fill: '#2563EB',
-    fillSelected: '#1D4ED8',
-    inner: '#1E3A8A',
-    ping: 'bg-blue-500/45',
-    pillSelected: 'border-blue-600 bg-blue-600 text-white',
-    pillHover: 'group-hover:border-blue-300 group-hover:bg-blue-600 group-hover:text-white',
-    dot: 'bg-blue-600',
-    badgeClass: 'border-blue-200 bg-blue-50 text-blue-700',
-    cardSelected: 'border-blue-500 bg-blue-50/35 shadow-md shadow-blue-100/60 ring-1 ring-blue-500',
-    activePill: 'bg-blue-600 text-white',
+    shape: 'square',
+    fill: '#C2410C',
+    fillSelected: '#7C2D12',
+    dot: 'bg-orange-700',
+    badgeClass: 'border-orange-300 bg-orange-50 text-orange-800',
+    cardSelected: 'border-orange-600 bg-orange-50/40 ring-1 ring-orange-600',
+    activePill: 'bg-orange-700 text-white',
   },
   workshop: {
-    fill: '#EA580C',
-    fillSelected: '#C2410C',
-    inner: '#7C2D12',
-    ping: 'bg-orange-500/45',
-    pillSelected: 'border-orange-600 bg-orange-600 text-white',
-    pillHover: 'group-hover:border-orange-300 group-hover:bg-orange-600 group-hover:text-white',
-    dot: 'bg-orange-600',
-    badgeClass: 'border-orange-200 bg-orange-50 text-orange-700',
-    cardSelected: 'border-orange-500 bg-orange-50/35 shadow-md shadow-orange-100/60 ring-1 ring-orange-500',
-    activePill: 'bg-orange-600 text-white',
+    shape: 'circle',
+    fill: '#2563EB',
+    fillSelected: '#1E40AF',
+    dot: 'bg-blue-600',
+    badgeClass: 'border-blue-200 bg-blue-50 text-blue-800',
+    cardSelected: 'border-blue-500 bg-blue-50/40 ring-1 ring-blue-500',
+    activePill: 'bg-blue-600 text-white',
   },
   shelter: {
+    shape: 'house',
     fill: '#059669',
     fillSelected: '#047857',
-    inner: '#064E3B',
-    ping: 'bg-emerald-500/45',
-    pillSelected: 'border-emerald-600 bg-emerald-600 text-white',
-    pillHover: 'group-hover:border-emerald-300 group-hover:bg-emerald-600 group-hover:text-white',
-    dot: 'bg-emerald-600',
-    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-    cardSelected: 'border-emerald-500 bg-emerald-50/35 shadow-md shadow-emerald-100/60 ring-1 ring-emerald-500',
-    activePill: 'bg-emerald-600 text-white',
+    dot: 'bg-emerald-700',
+    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    cardSelected: 'border-emerald-600 bg-emerald-50/40 ring-1 ring-emerald-600',
+    activePill: 'bg-emerald-700 text-white',
   },
 };
+
+const MAP_SHAPES = Object.fromEntries(
+  Object.entries(GROUP_STYLES).map(([k, v]) => [k, { shape: v.shape, fill: v.fill, fillSelected: v.fillSelected }])
+);
 
 const VIETNAM_COORDS_LOOKUP = [
   { keys: ['quận 5', 'nguyen chi thanh', 'năng khiếu', 'ptnk'], lat: 10.7574, lng: 106.6626 },
@@ -156,70 +161,22 @@ const VIETNAM_COORDS_LOOKUP = [
   { keys: ['cà mau', 'đất mũi'], lat: 9.1527, lng: 105.1961 },
 ];
 
-function resolveVietnamCoords(locationText, explicitLat, explicitLng, index = 0) {
+function resolveVietnamCoords(locationText, explicitLat, explicitLng) {
   const numLat = Number(explicitLat);
   const numLng = Number(explicitLng);
   if (Number.isFinite(numLat) && Number.isFinite(numLng) && numLat !== 0 && numLng !== 0) {
     return { lat: numLat, lng: numLng };
   }
-
+  // Không có tọa độ thật: đặt ở trung tâm quận/huyện khớp với địa chỉ (cờ `approx` báo cho người xem biết).
   const normalized = String(locationText || '').toLowerCase();
-  const matched = VIETNAM_COORDS_LOOKUP.find((entry) =>
-    entry.keys.some((k) => normalized.includes(k))
-  );
-
-  const baseLat = matched ? matched.lat : 10.7769;
-  const baseLng = matched ? matched.lng : 106.7009;
-
-  const angle = (index * 137.5 * Math.PI) / 180;
-  const spread = index === 0 ? 0 : Math.min(0.24, 0.08 + (index % 4) * 0.04);
-  return {
-    lat: baseLat + Math.sin(angle) * spread,
-    lng: baseLng + Math.cos(angle) * spread,
-  };
+  const matched = VIETNAM_COORDS_LOOKUP.find((entry) => entry.keys.some((k) => normalized.includes(k)));
+  return matched ? { lat: matched.lat, lng: matched.lng } : { lat: 10.7769, lng: 106.7009 };
 }
 
-function lookupCoords(text, index) {
-  return resolveVietnamCoords(text, undefined, undefined, index);
+function lookupCoords(text) {
+  return resolveVietnamCoords(text);
 }
 
-/** Chiếu tọa độ (lat, lng) sang độ lệch pixel (dx, dy) theo phép chiếu Web Mercator quanh một tâm bất kỳ. */
-function projectToMapPx(lat, lng, center = VIETNAM_CENTER, zoom = VIETNAM_ZOOM) {
-  const scale = 256 * Math.pow(2, zoom);
-  const mercatorY = (deg) => {
-    const rad = (deg * Math.PI) / 180;
-    return Math.log(Math.tan(Math.PI / 4 + rad / 2));
-  };
-  const dx = ((lng - center.lng) * scale) / 360;
-  const dy = ((mercatorY(center.lat) - mercatorY(lat)) * scale) / (2 * Math.PI);
-  return { dx, dy };
-}
-
-/** Chuyển bán kính (mét) quanh vĩ độ TP.HCM sang pixel ở mức zoom hiện tại để vẽ vòng khu vực hoạt động trọng điểm. */
-function metersToPx(meters, lat, zoom) {
-  const metersPerPx = (156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom);
-  return Math.max(40, Math.round(meters / metersPerPx));
-}
-
-function formatCurrency(amount) {
-  return `${Number(amount || 0).toLocaleString('vi-VN')}đ`;
-}
-
-function buildOverviewGoogleMapsUrl(center, zoom) {
-  return `https://maps.google.com/maps?ll=${center.lat},${center.lng}&z=${zoom}&t=m&hl=vi&output=embed`;
-}
-
-function buildGoogleMapsEmbedUrl(place) {
-  const query =
-    typeof place === 'string'
-      ? place
-      : place?.mapQuery ||
-        (Number.isFinite(Number(place?.lat)) && Number.isFinite(Number(place?.lng))
-          ? `${place.lat},${place.lng}`
-          : 'Trường Phổ thông Năng khiếu ĐHQG-HCM');
-  const cleanQuery = encodeURIComponent(String(query).trim());
-  return `https://maps.google.com/maps?q=${cleanQuery}&t=m&z=15&ie=UTF8&iwloc=&hl=vi&output=embed`;
-}
 
 function readPlaceSlugFromUrl() {
   if (typeof window === 'undefined') return '';
@@ -319,7 +276,11 @@ export default function CharityMapSection({
   const editLocked = editMode === 'locked';
 
   const [groupFilter, setGroupFilter] = useState('ALL');
+  const [genFilter, setGenFilter] = useState('ALL');
   const [mapMode, setMapMode] = useState('hcmc');
+  const [camSeq, setCamSeq] = useState(0);
+  const [reveal, setReveal] = useState(null);
+  const revealCounter = useRef(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [customPlaceInput, setCustomPlaceInput] = useState('');
   const [customPlaceQuery, setCustomPlaceQuery] = useState('');
@@ -328,6 +289,14 @@ export default function CharityMapSection({
   const [hubForm, setHubForm] = useState(EMPTY_HUB_FORM);
   const [savingHub, setSavingHub] = useState(false);
   const [hubError, setHubError] = useState('');
+
+  // Đổi góc nhìn bằng nút: tăng camSeq để bản đồ chạy lại dù góc nhìn đang trùng với lần trước.
+  const chooseMode = (mode) => {
+    setCustomPlaceQuery('');
+    setReveal(null);
+    setMapMode(mode);
+    setCamSeq((n) => n + 1);
+  };
 
   const groupMetaById = useMemo(() => {
     const m = {};
@@ -361,7 +330,7 @@ export default function CharityMapSection({
         badge,
         badgeClass: st.badgeClass,
         note:
-          pl.note ||
+          (pl.noteEn ? tr(pl.note, pl.noteEn, pl.noteZh) : pl.note) ||
           pl.hubObj?.description ||
           (first
             ? tr(
@@ -390,6 +359,7 @@ export default function CharityMapSection({
     const pq = plain(searchQuery);
     return mapLocations.filter((item) => {
       if (groupFilter !== 'ALL' && item.group !== groupFilter) return false;
+      if (genFilter !== 'ALL' && !(Array.isArray(item.gens) && item.gens.includes(genFilter))) return false;
       if (!q) return true;
       const hay = plain(
         `${item.title} ${item.locationName} ${item.note} ${item.description} ${item.slug} ${item.campaigns
@@ -398,7 +368,7 @@ export default function CharityMapSection({
       );
       return hay.includes(pq) || item.title.toLowerCase().includes(q);
     });
-  }, [mapLocations, groupFilter, searchQuery]);
+  }, [mapLocations, groupFilter, genFilter, searchQuery]);
 
   const [selectedId, setSelectedId] = useState('');
 
@@ -420,8 +390,9 @@ export default function CharityMapSection({
       setGroupFilter('ALL');
       setSearchQuery('');
       setCustomPlaceQuery('');
+      setGenFilter('ALL');
       setSelectedId(matched.id);
-      setMapMode('street');
+      chooseMode('street');
     };
     applyFromUrl();
     window.addEventListener('popstate', applyFromUrl);
@@ -436,14 +407,17 @@ export default function CharityMapSection({
       setGroupFilter('ALL');
       setSearchQuery('');
       setCustomPlaceQuery('');
+      setGenFilter('ALL');
       setSelectedId(place.id);
-      setMapMode('street');
+      chooseMode('street');
       if (!featuredHome && place.slug && typeof window !== 'undefined' && window.location.pathname.startsWith('/ban-do-thien-nguyen')) {
         window.history.replaceState(null, '', `/ban-do-thien-nguyen?place=${encodeURIComponent(place.slug)}`);
       }
     } else if (focus.address) {
+      setReveal(null);
       setCustomPlaceQuery(String(focus.address));
       setMapMode('street');
+      setCamSeq((n) => n + 1);
     }
     if (typeof document !== 'undefined') {
       window.requestAnimationFrame(() =>
@@ -456,17 +430,22 @@ export default function CharityMapSection({
 
   const activeLocation = useMemo(() => {
     if (customPlaceQuery) {
+      const pos = lookupCoords(customPlaceQuery);
       return {
         id: 'custom-search',
+        lat: pos.lat,
+        lng: pos.lng,
+        approx: true,
+        gens: [],
         slug: '',
         type: 'custom',
         group: 'workshop',
-        badge: tr('Tra cứu Google Maps', 'Google Maps Lookup', 'Google 地图查询'),
+        badge: tr('Địa chỉ tra cứu', 'Looked-up address', '查询的地址'),
         badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
         title: customPlaceQuery,
         locationName: customPlaceQuery,
         mapQuery: customPlaceQuery,
-        note: tr('Vị trí tra cứu trực tiếp trên bản đồ Google Maps.', 'Direct address lookup on Google Maps.', '在 Google 地图上直接查询的位置。'),
+        note: tr('Vị trí lấy theo khu vực trong địa chỉ. Muốn đúng số nhà, bạn mở Google Maps.', 'Position taken from the area in the address. Open Google Maps for the exact number.', '位置取自地址所在区域，如需精确门牌请打开 Google 地图。'),
         description: '',
         image: '',
         goal: 0,
@@ -483,12 +462,15 @@ export default function CharityMapSection({
         id: 'place-ptnk-an-dong',
         slug: 'ptnk-an-dong',
         group: 'school',
+        lat: 10.7574,
+        lng: 106.6626,
+        gens: ['gen4'],
         badge: tr('Cơ sở Trường PTNK', 'PTNK Campuses', 'PTNK 校区'),
         badgeClass: GROUP_STYLES.school.badgeClass,
         title: 'Trường Phổ thông Năng khiếu – Cơ sở An Đông (Q.5)',
         locationName: '153 Nguyễn Chí Thanh, Phường 9, Quận 5, TP. Hồ Chí Minh',
         mapQuery: 'Trường Phổ thông Năng khiếu ĐHQG-HCM, 153 Nguyễn Chí Thanh, Quận 5, TP.HCM',
-        note: 'Cơ sở chính của Trường PTNK — điểm tiếp nhận quyên góp và tổ chức nhiều sự kiện của CLB.',
+        note: 'Cơ sở Quận 5 của Trường PTNK, nơi CLB nhận quyên góp và tổ chức nhiều sự kiện.',
         description: '',
         goal: 0,
         raised: 0,
@@ -516,14 +498,19 @@ export default function CharityMapSection({
     setCustomPlaceQuery('');
     setSelectedId(item.id);
     syncPlaceQueryUrl(item);
+    // Ở góc nhìn rộng: kéo bản đồ tới ghim nếu ghim đang nằm ngoài khung. Ở "Phóng to địa điểm": bản đồ tự đi theo.
+    if (mapMode !== 'street') {
+      revealCounter.current += 1;
+      setReveal({ id: `reveal-${revealCounter.current}`, lat: item.lat, lng: item.lng, minZoom: 12 });
+    }
   };
 
   const handleCustomMapSearch = (e) => {
     e.preventDefault();
     const q = customPlaceInput.trim();
     if (!q) return;
-    setCustomPlaceQuery(q);
-    setMapMode('street');
+    // Địa chỉ ngoài danh sách: mở Google Maps ở tab mới (bản đồ này không nhúng khung của bên thứ ba).
+    window.open(googleMapsDirectionsUrl({ mapQuery: q }), '_blank', 'noopener,noreferrer');
   };
 
   const openAddHubModal = () => {
@@ -608,26 +595,56 @@ export default function CharityMapSection({
     [mapLocations]
   );
 
-  const activeOverviewConfig = mapMode === 'hcmc'
-    ? { center: HCMC_ACTIVITY_CENTER, zoom: HCMC_ACTIVITY_CENTER.zoom }
-    : { center: VIETNAM_CENTER, zoom: VIETNAM_ZOOM };
+  const genCounts = useMemo(() => {
+    const out = { ALL: mapLocations.length };
+    CAMPAIGN_GENS.forEach((g) => {
+      out[g.id] = mapLocations.filter((i) => Array.isArray(i.gens) && i.gens.includes(g.id)).length;
+    });
+    return out;
+  }, [mapLocations]);
 
-  const hcmcRadiusPx = useMemo(
-    () => metersToPx(HCMC_ACTIVITY_CENTER.radiusMeters, HCMC_ACTIVITY_CENTER.lat, HCMC_ACTIVITY_CENTER.zoom),
-    []
+  const hcmcClusterCount = useMemo(
+    () =>
+      filteredLocations.filter(
+        (item) =>
+          distanceMeters(HCMC_ACTIVITY_CENTER.lat, HCMC_ACTIVITY_CENTER.lng, item.lat, item.lng) <=
+          HCMC_ACTIVITY_CENTER.radiusMeters
+      ).length,
+    [filteredLocations]
+  );
+  const outsideHcmcCount = Math.max(0, filteredLocations.length - hcmcClusterCount);
+
+  const mapMarkers = useMemo(() => {
+    const list = filteredLocations.map((i) => ({ id: i.id, lat: i.lat, lng: i.lng, group: i.group, label: i.title }));
+    if (customPlaceQuery && Number.isFinite(activeLocation.lat)) {
+      list.push({ id: 'custom-search', lat: activeLocation.lat, lng: activeLocation.lng, group: 'workshop', label: customPlaceQuery });
+    }
+    return list;
+  }, [filteredLocations, customPlaceQuery, activeLocation.lat, activeLocation.lng]);
+
+  const camera = useMemo(() => {
+    if (customPlaceQuery || mapMode === 'street') {
+      return {
+        id: `street:${camSeq}:${activeLocation.id}`,
+        mode: 'focus',
+        lat: activeLocation.lat,
+        lng: activeLocation.lng,
+        zoom: activeLocation.approx ? 14 : 16,
+      };
+    }
+    if (reveal) return { ...reveal, mode: 'reveal' };
+    if (mapMode === 'vietnam') return { id: `vn:${camSeq}`, mode: 'fit', points: VIETNAM_BOUNDS, pad: 28, maxZoom: 7 };
+    return { id: `hcmc:${camSeq}`, mode: 'fit', points: HCMC_BOUNDS, pad: 28, maxZoom: 14 };
+  }, [customPlaceQuery, mapMode, camSeq, reveal, activeLocation.id, activeLocation.lat, activeLocation.lng, activeLocation.approx]);
+
+  const islandLabels = useMemo(
+    () => [
+      { id: 'hoang-sa', lat: 16.5, lng: 112.0, maxZoom: 8.6, text: tr('QĐ. Hoàng Sa (Việt Nam)', 'Hoang Sa Islands (Vietnam)', '黄沙群岛（越南）') },
+      { id: 'truong-sa', lat: 10.0, lng: 114.0, maxZoom: 8.6, text: tr('QĐ. Trường Sa (Việt Nam)', 'Truong Sa Islands (Vietnam)', '长沙群岛（越南）') },
+    ],
+    [tr]
   );
 
-  const hoangSaPos = useMemo(() => projectToMapPx(16.5, 112.0, VIETNAM_CENTER, VIETNAM_ZOOM), []);
-  const truongSaPos = useMemo(() => projectToMapPx(10.0, 114.0, VIETNAM_CENTER, VIETNAM_ZOOM), []);
-
-  const hcmcClusterCount = useMemo(() => {
-    return filteredLocations.filter((item) => {
-      const { dx, dy } = projectToMapPx(item.lat, item.lng, HCMC_ACTIVITY_CENTER, HCMC_ACTIVITY_CENTER.zoom);
-      return Math.abs(dx) <= 420 && Math.abs(dy) <= 320;
-    }).length;
-  }, [filteredLocations]);
-
-  const outsideHcmcCount = Math.max(0, filteredLocations.length - hcmcClusterCount);
   const activeStyle = groupStyleOf(activeLocation.group);
 
   return (
@@ -648,16 +665,16 @@ export default function CharityMapSection({
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75" />
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand" />
                 </span>
-                <span>{tr('Bản đồ Dấu chân Thiện nguyện · 12+ điểm ghim', 'Charity Footprint Map · 12+ pins', '公益足迹地图 · 12+ 坐标点')}</span>
+                <span>{tr(`Bản đồ thiện nguyện · ${mapLocations.length} địa điểm`, `Charity map · ${mapLocations.length} places`, `公益地图 · ${mapLocations.length} 个地点`)}</span>
               </div>
               <h2 className="mt-2.5 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
                 {tr('Những nơi IGNISIA PTNK đã đi qua', 'Places IGNISIA PTNK has reached', 'IGNISIA PTNK 走过的地方')}
               </h2>
               <p className="mt-1 max-w-2xl text-xs text-slate-600 sm:text-sm">
                 {tr(
-                  'Phân màu trực quan 3 nhóm địa điểm: Cơ sở Trường PTNK (xanh dương), Workshop & Bếp từ thiện (cam lửa), Mái ấm & Trung tâm bảo trợ (xanh ngọc). Bấm vào từng ghim để xem ghi chú, chiến dịch và chỉ đường Google Maps.',
-                  'Color-coded across 3 groups: PTNK Campuses (blue), Workshops & Charity Kitchens (orange), Shelters & Care Centers (emerald). Click any pin for notes, campaigns, and Google Maps directions.',
-                  '按三大色系清晰区分：PTNK 校区（蓝）、工作坊与爱心厨房（橙）、收容所与公益中心（绿）。点击坐标查看地点说明、关联项目及 Google 地图导航。'
+                  'Mỗi hình là một nhóm địa điểm: ô vuông cam đậm là Trường PTNK, hình tròn xanh dương là nơi tổ chức workshop và bếp từ thiện, hình ngôi nhà xanh lá là mái ấm và trung tâm. Bấm vào một ghim để xem ghi chú, chiến dịch liên quan và đường đi.',
+                  'Each shape is a group of places: the deep-orange square is PTNK, the blue circle is a workshop or charity-kitchen venue, the green house is a shelter or care center. Click a pin for notes, related campaigns and directions.',
+                  '每种形状代表一类地点：深橙色方块是 PTNK 校区，蓝色圆形是工作坊与爱心厨房场地，绿色房屋是收容所与公益中心。点击坐标可查看说明、相关项目和路线。'
                 )}
               </p>
             </div>
@@ -713,10 +730,7 @@ export default function CharityMapSection({
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <span
-                      className={`h-2.5 w-2.5 rounded-full ${active ? 'bg-white' : st.dot}`}
-                      aria-hidden="true"
-                    />
+                    <ShapeGlyph shape={st.shape} fill={active ? '#ffffff' : st.fill} stroke={active ? '#ffffff' : '#ffffff'} size={16} />
                     <span>{tr(g.label.vi, g.label.en, g.label.zh)}</span>
                     <span className={`text-[10px] ${active ? 'text-white/90' : 'text-slate-500'}`}>
                       ({groupCounts[g.id] || 0})
@@ -768,24 +782,51 @@ export default function CharityMapSection({
                   type="text"
                   value={customPlaceInput}
                   onChange={(e) => setCustomPlaceInput(e.target.value)}
-                  aria-label={tr('Tra địa chỉ trên Google Maps', 'Look up an address on Google Maps', '在 Google 地图查询地址')}
-                  placeholder={tr('Tra địa chỉ Google Maps…', 'Look up Google Maps…', '搜索 Google 地图地址…')}
+                  aria-label={tr('Mở một địa chỉ khác trong Google Maps', 'Open another address in Google Maps', '在 Google 地图打开其他地址')}
+                  placeholder={tr('Địa chỉ khác (mở Google Maps)', 'Another address (opens Google Maps)', '其他地址（在 Google 地图打开）')}
                   className="w-full rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs outline-none focus:border-brand focus:bg-white sm:w-44"
                 />
                 <button
                   type="submit"
                   className="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-brand hover:text-brand"
                 >
-                  {tr('Tìm', 'Go', '查')}
+                  {tr('Mở', 'Open', '打开')}
                 </button>
               </form>
             </div>
+          </div>
+          <div
+            className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3"
+            role="tablist"
+            aria-label={tr('Lọc theo nhiệm kỳ', 'Filter by term', '按届别筛选')}
+            data-testid="map-gen-filter"
+          >
+            <span className="text-xs font-bold text-slate-700">{tr('Nhiệm kỳ:', 'Term:', '届别：')}</span>
+            {[{ id: 'ALL', label: tr('Tất cả', 'All', '全部'), period: '' }, ...CAMPAIGN_GENS].map((g) => {
+              const active = genFilter === g.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  title={g.period || undefined}
+                  data-testid={`map-gen-${g.id}`}
+                  onClick={() => setGenFilter(g.id)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                    active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {g.label} <span className={active ? 'text-white/80' : 'text-slate-500'}>({genCounts[g.id] ?? 0})</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* BỐ CỤC CHÍNH: Bản đồ khổ lớn bên trái — Danh sách 12+ điểm ghim bên phải */}
         <div className="mt-5 grid gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-8">
+          <div className="min-w-0 lg:col-span-8">
             <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-md">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/90 px-4 py-3 sm:px-6">
                 <div className="flex items-center gap-2">
@@ -796,9 +837,9 @@ export default function CharityMapSection({
                     <p className="text-xs font-extrabold text-slate-900 sm:text-sm">
                       {mapMode === 'hcmc' && !customPlaceQuery
                         ? tr(
-                            `Cụm hoạt động trọng điểm TP.HCM (${hcmcClusterCount}/${filteredLocations.length} điểm trong khung)`,
-                            `Ho Chi Minh City Activity Cluster (${hcmcClusterCount}/${filteredLocations.length} pins in view)`,
-                            `胡志明市核心活动圈（视野内 ${hcmcClusterCount}/${filteredLocations.length} 个点）`
+                            `Cụm hoạt động trọng điểm TP.HCM (${hcmcClusterCount}/${filteredLocations.length} điểm trong vùng)`,
+                            `Ho Chi Minh City Activity Cluster (${hcmcClusterCount}/${filteredLocations.length} places in the area)`,
+                            `胡志明市核心活动圈（区域内 ${hcmcClusterCount}/${filteredLocations.length} 个地点）`
                           )
                         : mapMode === 'vietnam' && !customPlaceQuery
                           ? tr(
@@ -811,9 +852,9 @@ export default function CharityMapSection({
                     <p className="text-[11px] text-slate-500">
                       {mapMode === 'hcmc' && outsideHcmcCount > 0 && !customPlaceQuery
                         ? tr(
-                            `Còn ${outsideHcmcCount} điểm ngoại tỉnh (Long An, BR-VT…) — bấm “Toàn Việt Nam” để xem hết`,
-                            `${outsideHcmcCount} regional sites (Long An, BR-VT…) — switch to “All Vietnam” to view all`,
-                            `另有 ${outsideHcmcCount} 个外省地点（隆安、巴地头顿等）— 点击“越南全景”查看全部`
+                            `Còn ${outsideHcmcCount} điểm ở tỉnh khác (Long An, Vũng Tàu…). Bấm “Toàn Việt Nam” để xem đủ.`,
+                            `${outsideHcmcCount} more places are in other provinces (Long An, Vung Tau…). Press “All Vietnam” to see them.`,
+                            `另有 ${outsideHcmcCount} 个地点在外省（隆安、头顿等）。点击“越南全景”查看全部。`
                           )
                         : tr(
                             'Bấm vào ghim bất kỳ để xem ghi chú địa điểm, chiến dịch liên kết và chỉ đường',
@@ -825,14 +866,11 @@ export default function CharityMapSection({
                 </div>
 
                 {/* 3 nút chuyển góc nhìn: Cụm TP.HCM (bán kính nhiều hoạt động nhất) / Toàn Việt Nam / Phóng to địa điểm */}
-                <div className="flex flex-wrap items-center gap-1 rounded-full border border-slate-200 bg-white p-1">
+                <div className="flex w-full flex-wrap items-center gap-1 rounded-2xl border border-slate-200 bg-white p-1 sm:w-auto sm:rounded-full">
                   <button
                     type="button"
-                    onClick={() => {
-                      setCustomPlaceQuery('');
-                      setMapMode('hcmc');
-                    }}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition ${
+                    onClick={() => chooseMode('hcmc')}
+                    className={`inline-flex flex-1 items-center justify-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition sm:flex-none sm:py-1 ${
                       mapMode === 'hcmc' && !customPlaceQuery
                         ? 'bg-brand text-white shadow-2xs'
                         : 'text-slate-600 hover:text-brand'
@@ -845,11 +883,8 @@ export default function CharityMapSection({
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setCustomPlaceQuery('');
-                      setMapMode('vietnam');
-                    }}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition ${
+                    onClick={() => chooseMode('vietnam')}
+                    className={`inline-flex flex-1 items-center justify-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition sm:flex-none sm:py-1 ${
                       mapMode === 'vietnam' && !customPlaceQuery
                         ? 'bg-slate-900 text-white shadow-2xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -861,11 +896,11 @@ export default function CharityMapSection({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMapMode('street')}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition ${
+                    onClick={() => chooseMode('street')}
+                    className={`inline-flex flex-1 items-center justify-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition sm:flex-none sm:py-1 ${
                       mapMode === 'street' || customPlaceQuery
-                        ? 'bg-blue-600 text-white shadow-2xs'
-                        : 'text-slate-600 hover:text-blue-600'
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                     data-testid="map-mode-street"
                   >
@@ -875,267 +910,136 @@ export default function CharityMapSection({
                 </div>
               </div>
 
-              <div className="relative h-[620px] w-full overflow-hidden bg-[#aad3df] sm:h-[680px]">
-                {(mapMode === 'vietnam' || mapMode === 'hcmc') && !customPlaceQuery ? (
-                  <>
-                    <iframe
-                      key={mapMode}
-                      src={buildOverviewGoogleMapsUrl(activeOverviewConfig.center, activeOverviewConfig.zoom)}
-                      title={tr('Bản đồ Google Maps các điểm thiện nguyện của IGNISIA PTNK', 'Google Maps of IGNISIA PTNK charity sites', 'IGNISIA PTNK 公益地点 Google 地图')}
-                      className="pointer-events-none h-full w-full border-0"
-                      loading="eager"
-                      referrerPolicy="no-referrer-when-downgrade"
-                    />
-
-                    <div className="absolute inset-0 z-10">
-                      {/* Vòng bán kính tập trung nhiều hoạt động nhất ở chế độ Cụm TP.HCM */}
-                      {mapMode === 'hcmc' && (
-                        <div
-                          style={{
-                            width: `${hcmcRadiusPx * 2}px`,
-                            height: `${hcmcRadiusPx * 2}px`,
-                          }}
-                          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-orange-500/60 bg-orange-400/10"
-                          aria-hidden="true"
-                        >
-                          <span className="absolute top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-orange-200 bg-white/90 px-2.5 py-0.5 text-[10px] font-extrabold text-brand shadow-2xs">
-                            {tr('Vùng tập trung hoạt động (~7,5 km quanh Q.1–Q.5–Q.10)', 'Core activity radius (~7.5 km around D1–D5–D10)', '核心活动半径（第 1–5–10 郡周边约 7.5 公里）')}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Nhãn chủ quyền quần đảo ở góc nhìn Toàn Việt Nam */}
-                      {mapMode === 'vietnam' && (
-                        <>
-                          <div
-                            style={{
-                              left: `calc(50% + ${hoangSaPos.dx}px)`,
-                              top: `calc(50% + ${hoangSaPos.dy}px)`,
-                            }}
-                            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-red-200/80 bg-white/85 px-2 py-0.5 text-[9px] font-bold text-slate-700 shadow-2xs backdrop-blur-xs"
-                          >
-                            QĐ. Hoàng Sa (Việt Nam)
-                          </div>
-                          <div
-                            style={{
-                              left: `calc(50% + ${truongSaPos.dx}px)`,
-                              top: `calc(50% + ${truongSaPos.dy}px)`,
-                            }}
-                            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-red-200/80 bg-white/85 px-2 py-0.5 text-[9px] font-bold text-slate-700 shadow-2xs backdrop-blur-xs"
-                          >
-                            QĐ. Trường Sa (Việt Nam)
-                          </div>
-                        </>
-                      )}
-
-                      {filteredLocations.map((item) => {
-                        const { dx, dy } = projectToMapPx(
-                          item.lat,
-                          item.lng,
-                          activeOverviewConfig.center,
-                          activeOverviewConfig.zoom
-                        );
-                        // Ẩn các điểm nằm quá xa khung nhìn khi đang zoom vào Cụm TP.HCM
-                        if (mapMode === 'hcmc' && (Math.abs(dx) > 450 || Math.abs(dy) > 350)) {
-                          return null;
+                            <div className="relative w-full" data-testid="map-frame">
+                <SlippyMap
+                  className="h-[440px] w-full sm:h-[540px] lg:h-[600px]"
+                  markers={mapMarkers}
+                  selectedId={activeLocation.id}
+                  onSelect={(id) => {
+                    const item = filteredLocations.find((i) => i.id === id);
+                    if (item) handlePinClick(item);
+                  }}
+                  shapes={MAP_SHAPES}
+                  camera={camera}
+                  radius={
+                    mapMode === 'hcmc' && !customPlaceQuery
+                      ? {
+                          lat: HCMC_ACTIVITY_CENTER.lat,
+                          lng: HCMC_ACTIVITY_CENTER.lng,
+                          meters: HCMC_ACTIVITY_CENTER.radiusMeters,
+                          label: tr('Vùng hoạt động chính, bán kính khoảng 7,5 km', 'Main activity area, about 7.5 km radius', '主要活动区域，半径约 7.5 公里'),
                         }
-                        const isSelected = activeLocation?.id === item.id;
-                        const st = groupStyleOf(item.group);
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => handlePinClick(item)}
-                            style={{
-                              left: `calc(50% + ${dx}px)`,
-                              top: `calc(50% + ${dy}px)`,
-                            }}
-                            title={`${item.title} — ${item.locationName}`}
-                            className={`group absolute -translate-x-1/2 -translate-y-full transition-transform duration-200 focus:outline-none ${
-                              isSelected ? 'z-30 scale-120' : 'z-20 hover:z-30 hover:scale-120'
-                            }`}
-                          >
-                            {isSelected && (
-                              <span className={`absolute bottom-0 left-1/2 h-6 w-6 -translate-x-1/2 translate-y-1/2 animate-ping rounded-full ${st.ping}`} />
+                      : null
+                  }
+                  labels={islandLabels}
+                  ariaLabel={tr('Bản đồ các điểm thiện nguyện của IGNISIA PTNK', 'Map of IGNISIA PTNK charity sites', 'IGNISIA PTNK 公益地点地图')}
+                />
+              </div>
+
+              {/* Thẻ thông tin địa điểm đang chọn: nằm dưới bản đồ để không che ghim */}
+              {activeLocation && (
+                <div className="border-t border-slate-200 bg-white p-4 sm:p-5" data-testid="map-summary">
+                  <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                    <div className="flex min-w-0 gap-3">
+                      {activeLocation.image && (
+                        <img
+                          src={optimizeCloudinaryUrl(activeLocation.image, 'f_auto,q_auto,w_240')}
+                          alt=""
+                          width="64"
+                          height="64"
+                          loading="lazy"
+                          decoding="async"
+                          className="h-16 w-16 shrink-0 rounded-xl object-cover"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${activeLocation.badgeClass}`}>
+                          <GroupIcon group={activeLocation.group} className="h-3 w-3" />
+                          <span>{activeLocation.badge}</span>
+                        </span>
+                        <h3 className="mt-1 text-base font-bold text-slate-900">{activeLocation.title}</h3>
+                        <p className="mt-0.5 text-xs font-semibold text-slate-600">{activeLocation.locationName}</p>
+                        {activeLocation.approx && (
+                          <p className="mt-1 text-xs text-slate-600" data-testid="map-approx">
+                            {tr(
+                              'Vị trí ước lượng theo khu vực, chưa phải số nhà chính xác.',
+                              'Approximate position for the area, not the exact street number.',
+                              '位置为所在区域的大致位置，并非精确门牌。'
                             )}
-
-                            <div className="relative flex flex-col items-center">
-                              <svg
-                                viewBox="0 0 36 48"
-                                className="h-9 w-7 drop-shadow-[0_4px_6px_rgba(0,0,0,0.4)] sm:h-10 sm:w-8"
-                              >
-                                <path
-                                  d="M18 1C8.6 1 1 8.6 1 18c0 12.2 17 29 17 29s17-16.8 17-29C35 8.6 27.4 1 18 1z"
-                                  fill={isSelected ? st.fillSelected : st.fill}
-                                  stroke="#FFFFFF"
-                                  strokeWidth="2.2"
-                                />
-                                <circle cx="18" cy="18" r="6" fill={st.inner} />
-                              </svg>
-
-                              <span
-                                className={`mt-0.5 truncate rounded-full border px-2 py-0.5 text-[10px] font-extrabold shadow-md transition ${
-                                  isSelected
-                                    ? `max-w-[200px] ${st.pillSelected}`
-                                    : `max-w-[120px] border-slate-200 bg-white/95 text-slate-900 opacity-95 group-hover:max-w-[205px] ${st.pillHover}`
-                                }`}
-                              >
-                                {item.title}
-                              </span>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Thẻ tóm tắt + ghi chú địa điểm đang chọn */}
-                    {activeLocation && (
-                      <div className="absolute right-3 bottom-3 left-3 z-30 rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 shadow-xl backdrop-blur-md sm:top-4 sm:right-auto sm:bottom-auto sm:left-4 sm:w-[370px] sm:p-4">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${activeLocation.badgeClass}`}
-                            >
-                              <GroupIcon group={activeLocation.group} className="h-3 w-3" />
-                              <span>{activeLocation.badge}</span>
-                            </span>
-                            <h3 className="mt-1 line-clamp-2 text-sm font-extrabold text-slate-900">
-                              {activeLocation.title}
-                            </h3>
-                            <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold text-slate-600">
-                              {activeLocation.locationName}
-                            </p>
-                          </div>
-                          {activeLocation.image && (
-                            <img
-                              src={optimizeCloudinaryUrl(activeLocation.image, 'f_auto,q_auto,w_200')}
-                              alt={activeLocation.title}
-                              width="48"
-                              height="48"
-                              loading="lazy"
-                              decoding="async"
-                              className="h-12 w-12 shrink-0 rounded-xl object-cover"
-                            />
-                          )}
-                        </div>
-
-                        {activeLocation.note && (
-                          <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-600">
-                            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
-                            <span className="line-clamp-3">{activeLocation.note}</span>
                           </p>
                         )}
-
-                        {activeLocation.type === 'campaign' && activeLocation.goal > 0 && (
-                          <div className="mt-2">
-                            <div className="flex justify-between text-[11px] font-bold">
-                              <span className="text-brand">
-                                {tr('Đã đạt', 'Raised', '已筹')} {formatCurrency(activeLocation.raised)}
-                              </span>
-                              <span className="text-slate-500">
-                                {Math.min(100, Math.round((activeLocation.raised / activeLocation.goal) * 100))}%
-                              </span>
-                            </div>
-                            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                              <div
-                                className="h-full rounded-full bg-brand"
-                                style={{
-                                  width: `${Math.min(100, Math.round((activeLocation.raised / activeLocation.goal) * 100))}%`,
-                                }}
-                              />
-                            </div>
-                          </div>
+                        {activeLocation.note && (
+                          <p className="mt-2 max-w-prose text-sm leading-relaxed text-slate-700">{activeLocation.note}</p>
                         )}
+                      </div>
+                    </div>
 
-                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                          {activeLocation.campaignObj && onSelectCampaign && (
-                            <button
-                              type="button"
-                              onClick={() => onSelectCampaign(activeLocation.campaignObj)}
-                              className="inline-flex items-center gap-1 rounded-full bg-brand px-3 py-1.5 text-[11px] font-extrabold text-white shadow-xs transition hover:bg-brand-hover"
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                              <span>{tr('Xem chiến dịch', 'View campaign', '查看项目')}</span>
-                            </button>
-                          )}
-                          {activeLocation.campaignObj && onOpenDonate && (
-                            <button
-                              type="button"
-                              onClick={() => onOpenDonate(activeLocation.campaignObj)}
-                              className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-3 py-1.5 text-[11px] font-extrabold text-brand transition hover:bg-orange-200"
-                            >
-                              <Heart className="h-3 w-3 fill-brand" />
-                              <span>{tr('Ủng hộ', 'Donate', '捐助')}</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setMapMode('street')}
-                            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 transition hover:border-brand hover:text-brand"
-                          >
-                            <Navigation className="h-3 w-3 text-brand" />
-                            <span>{tr('Phóng to', 'Zoom in', '放大')}</span>
-                          </button>
-                          <a
-                            href={activeLocation.googleMapsUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 transition hover:border-blue-400 hover:text-blue-700"
-                          >
-                            <span>{tr('Chỉ đường', 'Directions', '导航')}</span>
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="relative h-full w-full">
-                    <iframe
-                      key={`${activeLocation.id}-${activeLocation.mapQuery}`}
-                      src={buildGoogleMapsEmbedUrl(activeLocation)}
-                      title={`Google Maps chi tiết - ${activeLocation.title}`}
-                      className="h-full w-full border-0"
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
-                    />
-                    {activeLocation.note && (
-                      <div className="pointer-events-auto absolute right-3 bottom-3 left-3 z-20 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-lg backdrop-blur-md sm:max-w-md">
-                        <p className="text-xs font-extrabold text-slate-900">{activeLocation.title}</p>
-                        <p className="mt-1 text-[11px] leading-relaxed text-slate-600">{activeLocation.note}</p>
-                      </div>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2 md:max-w-xs md:justify-end">
+                      {activeLocation.campaignObj && onSelectCampaign && (
+                        <button
+                          type="button"
+                          onClick={() => onSelectCampaign(activeLocation.campaignObj)}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand-hover"
+                        >
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{tr('Xem chiến dịch', 'View campaign', '查看项目')}</span>
+                        </button>
+                      )}
+                      {activeLocation.campaignObj && onOpenDonate && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenDonate(activeLocation.campaignObj)}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-orange-100 px-3.5 py-2 text-xs font-bold text-orange-900 transition hover:bg-orange-200"
+                        >
+                          <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{tr('Ủng hộ', 'Donate', '捐助')}</span>
+                        </button>
+                      )}
+                      <button
+                          type="button"
+                          onClick={() => chooseMode('street')}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 transition hover:border-brand hover:text-brand"
+                        >
+                          <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{tr('Phóng to', 'Zoom in', '放大')}</span>
+                        </button>
+                      <a
+                        href={activeLocation.googleMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 transition hover:border-brand hover:text-brand"
+                      >
+                        <span>{tr('Chỉ đường (Google Maps)', 'Directions (Google Maps)', '导航（Google 地图）')}</span>
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    </div>
                   </div>
-                )}
-              </div>
 
-              {/* Thanh chú thích màu ghim + Nút Mở chỉ đường Google Maps */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:px-6">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className={`inline-block h-2.5 w-2.5 rounded-full ${activeStyle.dot}`} />
-                    <span>
-                      {tr('Đang chọn:', 'Selected:', '当前选中：')}{' '}
-                      <strong className="text-slate-900">{activeLocation.title}</strong>
-                    </span>
-                  </span>
+                  {activeLocation.type === 'campaign' && activeLocation.goal > 0 && (
+                    <div className="mt-3 max-w-md">
+                      <div className="flex justify-between text-xs font-bold">
+                        <span className="text-brand">
+                          {tr('Đã đạt', 'Raised', '已筹')} {formatVnd(activeLocation.raised, tr.lang)}
+                        </span>
+                        <span className="text-slate-600">
+                          {Math.min(100, Math.round((activeLocation.raised / activeLocation.goal) * 100))}%
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className="h-full rounded-full bg-brand"
+                          style={{ width: `${Math.min(100, Math.round((activeLocation.raised / activeLocation.goal) * 100))}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <a
-                  href={activeLocation.googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-extrabold text-slate-800 transition hover:border-brand hover:bg-orange-50 hover:text-brand"
-                >
-                  <Navigation className="h-3.5 w-3.5 text-brand" />
-                  <span>{tr('Mở chỉ đường Google Maps', 'Open Google Maps Directions', '打开 Google 地图导航')}</span>
-                  <ExternalLink className="h-3 w-3 text-slate-500" />
-                </a>
-              </div>
+              )}
             </div>
           </div>
 
           {/* Danh sách 12+ điểm ghim bên phải */}
-          <div className="space-y-3 lg:col-span-4 lg:max-h-[790px] lg:overflow-y-auto lg:pr-1">
+          <div className="min-w-0 space-y-3 lg:col-span-4 lg:max-h-[790px] lg:overflow-y-auto lg:pr-1">
             {filteredLocations.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
                 <MapPin className="mx-auto h-9 w-9 text-slate-300" />
@@ -1144,9 +1048,9 @@ export default function CharityMapSection({
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
                   {tr(
-                    'Thử chọn lại Tất cả hoặc nhập địa chỉ vào ô tra cứu Google Maps phía trên.',
-                    'Try switching back to All or look up an address on Google Maps above.',
-                    '请尝试切回全部或在上方 Google 地图搜索框输入地址。'
+                    'Thử chọn lại Tất cả, hoặc nhập một địa chỉ khác vào ô phía trên để mở Google Maps.',
+                    'Try switching back to All, or type another address in the box above to open Google Maps.',
+                    '请尝试切回全部，或在上方输入其他地址以打开 Google 地图。'
                   )}
                 </p>
               </div>
@@ -1242,9 +1146,9 @@ export default function CharityMapSection({
                     {item.type === 'campaign' && item.goal > 0 && (
                       <div className="mt-2.5 rounded-2xl bg-slate-50 p-2.5">
                         <div className="flex items-center justify-between text-[11px] font-bold">
-                          <span className="text-brand">{formatCurrency(item.raised)}</span>
+                          <span className="text-brand">{formatVnd(item.raised, tr.lang)}</span>
                           <span className="text-slate-500">
-                            {formatCurrency(item.goal)} ({progressPct}%)
+                            {formatVnd(item.goal, tr.lang)} ({progressPct}%)
                           </span>
                         </div>
                         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200">
@@ -1288,7 +1192,7 @@ export default function CharityMapSection({
                         onClick={(e) => {
                           e.stopPropagation();
                           handleSelectItemFromList(item);
-                          setMapMode('street');
+                          chooseMode('street');
                         }}
                         className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:border-blue-400 hover:text-blue-700"
                       >

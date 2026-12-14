@@ -13,7 +13,7 @@ export function csvCell(value) {
 export function buildCsv(headers, rows) {
   const lines = [headers.map(csvCell).join(','), ...rows.map((r) => r.map(csvCell).join(','))];
   // BOM để Excel đọc đúng tiếng Việt
-  return `﻿${lines.join('\n')}`;
+  return `\uFEFF${lines.join('\n')}`;
 }
 
 export function downloadCsv(filename, headers, rows) {

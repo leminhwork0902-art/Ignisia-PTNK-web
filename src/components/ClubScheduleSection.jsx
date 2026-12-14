@@ -25,6 +25,7 @@ import { useTr } from '../lib/tr';
 import { scheduleAddress } from '../lib/mapPlaces';
 import { SITE_ORIGIN } from '../lib/site';
 import AddToCalendar from './AddToCalendar';
+import CalendarFeedLink from './CalendarFeedLink';
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
@@ -844,6 +845,7 @@ export default function ClubScheduleSection({
           </div>
         </div>
       )}
+      <CalendarFeedLink className="mt-4" />
     </section>
   );
 }

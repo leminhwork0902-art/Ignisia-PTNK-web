@@ -70,7 +70,7 @@ export default function DonorBoard({ transactions = [], campaign = null, limit =
                   {r.last ? ` · ${r.last}` : ''}
                 </span>
               </span>
-              <span className="shrink-0 text-sm font-extrabold tabular-nums text-brand">{formatVnd(r.total)}</span>
+              <span className="shrink-0 text-sm font-extrabold tabular-nums text-brand">{formatVnd(r.total, tr.lang)}</span>
             </li>
           ))}
         </ol>
