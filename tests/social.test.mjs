@@ -560,7 +560,7 @@ test('buildFormFromCampaign: dữ liệu null / sai kiểu từ cơ sở dữ li
   assert.equal(f.supporters, '12');
   assert.deepEqual(f.contentBlocks, []);
   assert.deepEqual(f.activities, [{ date: '', title: '5', desc: '' }]);
-  assert.deepEqual(f.expenseBreakdown, [{ label: '', amount: '250.000' }]);
+  assert.deepEqual(f.expenseBreakdown, [{ label: '', amount: '250.000', note: '' }]);
   assert.deepEqual(f.postReport.impactStats.map((s) => [s.value, s.label]), [['120', '']]);
   assert.equal(f.postReport.gallery.length, 1);
   assert.equal(f.postReport.gallery[0].url, 'https://x.example/y.jpg');
@@ -644,7 +644,7 @@ test('buildCampaignPayload: số tiền, mã chuyển khoản, ngày, báo cáo 
   assert.equal(p.eventDate, '', 'dự án không có ngày diễn ra');
   assert.equal(buildCampaignPayload({ ...EMPTY_FORM, title: 'x', code: '' }, { id: 'a' }).code, 'IGNISIA', 'bỏ trống mã thì tự tạo');
   assert.equal(buildCampaignPayload({ ...EMPTY_FORM, title: 'x', goal: '' }, { id: 'a' }).goal, 0);
-  assert.equal(buildCampaignPayload({ ...EMPTY_FORM, title: 'x', eventTime: 'abc' }, { id: 'a' }).eventTime, '');
+  assert.equal(buildCampaignPayload({ ...EMPTY_FORM, title: 'x', eventTime: '  08:00 - 11:30  ' }, { id: 'a' }).eventTime, '08:00 - 11:30');
   assert.equal(buildCampaignPayload({ ...EMPTY_FORM, title: 'x', image: '   ' }, { id: 'a' }).image, EMPTY_FORM.image);
 });
 

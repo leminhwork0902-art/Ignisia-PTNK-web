@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Allow: /api/sitemap
 Disallow: /api/
 Disallow: /noi-bo
 Disallow: /quan-ly
@@ -8,4 +9,9 @@ Disallow: /cai-dat-tai-khoan
 Disallow: /ung-ho-cua-toi
 Disallow: /bang-xep-hang
 
+# Hai tên miền cùng trỏ về một bản triển khai; mỗi tệp sơ đồ trang liệt kê đúng địa chỉ của tên miền đó.
+Sitemap: https://ignisia-ptnk.org/sitemap-org.xml
 Sitemap: https://ignisia-ptnk-web.vercel.app/sitemap.xml
+# Sơ đồ động (thêm cả các chiến dịch mới); theo đúng tên miền đang truy cập.
+Sitemap: https://ignisia-ptnk.org/api/sitemap
+Sitemap: https://ignisia-ptnk-web.vercel.app/api/sitemap

@@ -1,8 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
 
 const SITE_ORIGIN = 'https://ignisia-ptnk-web.vercel.app';
-const DEFAULT_IMAGE = `${SITE_ORIGIN}/images/banner-ignisia.jpg`;
-const XMAS_IMAGE = `${SITE_ORIGIN}/images/xmas/og-xmas.jpg`;
+// Hai tên miền cùng trỏ về một bản triển khai: link chia sẻ và canonical dùng đúng tên miền người xem đang mở.
+const KNOWN_HOSTS = new Set(['ignisia-ptnk.org', 'www.ignisia-ptnk.org', 'ignisia-ptnk-web.vercel.app']);
+
+function originOf(req) {
+  const raw = String(req?.headers?.['x-forwarded-host'] || req?.headers?.host || '');
+  const host = raw.split(',')[0].trim().toLowerCase();
+  return KNOWN_HOSTS.has(host) ? `https://${host}` : SITE_ORIGIN;
+}
 
 // Ngày mùa lễ theo giờ Việt Nam. Bảng này phải GIỐNG HỆT bảng trong src/data/seasons.js và public/theme-boot.js
 // (hướng dẫn đổi ngày ở đầu src/data/seasons.js; `npm test` báo nếu ba nơi bị lệch nhau).
@@ -14,7 +20,7 @@ const SEASONS = [
 // SEASONS-TABLE-END
 
 // Ảnh xem trước khi chia sẻ link theo mùa. Mùa nào không có dòng ở đây dùng ảnh banner thường.
-const SEASON_IMAGES = { xmas: XMAS_IMAGE };
+const SEASON_IMAGE_PATHS = { xmas: '/images/xmas/og-xmas.jpg' };
 
 function inSeason(s, y, m, d) {
   const f = s.from;
@@ -59,7 +65,7 @@ const STATIC_ROUTE_META = {
   '/ban-do-thien-nguyen': {
     title: 'Bản đồ thiện nguyện | IGNISIA PTNK',
     description:
-      'Bản đồ Google Maps các điểm tiếp nhận quyên góp và nơi triển khai chiến dịch của IGNISIA PTNK.',
+      'Bản đồ các điểm tiếp nhận quyên góp và nơi triển khai chiến dịch của IGNISIA PTNK.',
   },
   '/sao-ke': {
     title: 'Sao kê thu chi | IGNISIA PTNK',
@@ -140,8 +146,9 @@ export default async function handler(req, res) {
   const lowerPath = cleanPath.toLowerCase();
 
   let meta = STATIC_ROUTE_META[lowerPath] || STATIC_ROUTE_META['/'];
-  let imageUrl = SEASON_IMAGES[seasonIdVn()] || DEFAULT_IMAGE;
-  const canonicalUrl = `${SITE_ORIGIN}${cleanPath}`;
+  const origin = originOf(req);
+  let imageUrl = `${origin}${SEASON_IMAGE_PATHS[seasonIdVn()] || '/images/banner-ignisia.jpg'}`;
+  const canonicalUrl = `${origin}${cleanPath}`;
 
   if (lowerPath.startsWith('/chien-dich/')) {
     const slug = decodeURIComponent(lowerPath.slice('/chien-dich/'.length)).trim();

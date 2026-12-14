@@ -1019,9 +1019,9 @@ const AUTO_PHRASES = {
   },
   'Hỏi Bé Lửa AI': { en: 'Ask Little Flame AI', zh: '咨询小火苗 AI 助手' },
   'Bé Lửa IGNISIA': { en: 'Little Flame IGNISIA', zh: 'IGNISIA 小火苗助手' },
-  'Chào bạn! Mình là Bé Lửa của IGNISIA PTNK 🔥 Bạn cần hỗ trợ thông tin về cách quyên góp VietQR, sao kê 24/7 hay hoạt động của CLB nè?': {
-    en: 'Hi there! I am Little Flame from IGNISIA PTNK 🔥 Need help with VietQR donations, 24/7 statements, or club activities?',
-    zh: '你好！我是 IGNISIA PTNK 的小火苗 🔥 需要了解 VietQR 捐赠方式、24/7 账目公示或社团活动吗？',
+  'Chào bạn! Mình là Bé Lửa của IGNISIA PTNK. Bạn cần hỗ trợ thông tin về cách quyên góp VietQR, sao kê 24/7 hay hoạt động của CLB nè?': {
+    en: 'Hi there! I am Little Flame from IGNISIA PTNK. Need help with VietQR donations, 24/7 statements, or club activities?',
+    zh: '你好！我是 IGNISIA PTNK 的小火苗。需要了解 VietQR 捐赠方式、24/7 账目公示或社团活动吗？',
   },
   'Cách quyên góp VietQR?': {
     en: 'How to donate via VietQR?',
@@ -1684,9 +1684,9 @@ const AUTO_PHRASES = {
     en: 'Photos, fanpage posts and videos from IGNISIA PTNK charity trips',
     zh: 'IGNISIA PTNK 公益行程的照片、粉丝页帖子和视频',
   },
-  'Vị trí các chiến dịch, mái ấm và điểm tiếp nhận quyên góp của IGNISIA PTNK trên Google Maps': {
-    en: 'Locations of IGNISIA PTNK campaigns, shelters and donation points on Google Maps',
-    zh: 'IGNISIA PTNK 的项目、收容所和捐赠接收点在 Google 地图上的位置',
+  'Vị trí các chiến dịch, mái ấm và điểm tiếp nhận quyên góp của IGNISIA PTNK trên bản đồ': {
+    en: 'Locations of IGNISIA PTNK campaigns, shelters and donation points on the map',
+    zh: 'IGNISIA PTNK 的项目、收容所和捐赠接收点在地图上的位置',
   },
   'IGNISIA PTNK | Thiện nguyện và sao kê thu chi công khai': {
     en: 'IGNISIA PTNK | Charity work with a public income and expense statement',
@@ -2464,9 +2464,9 @@ const AUTO_PHRASES = {
     en: 'IGNISIA AI assistant',
     zh: 'IGNISIA AI 助手',
   },
-  'Bé Lửa đang gõ... 🔥': {
-    en: 'Little Flame is typing... 🔥',
-    zh: '小火苗正在输入… 🔥',
+  'Bé Lửa đang gõ...': {
+    en: 'Little Flame is typing...',
+    zh: '小火苗正在输入…',
   },
   'Ban Điều Hành / Head': {
     en: 'Executive Board / Head',
@@ -2660,9 +2660,9 @@ const AUTO_PHRASES = {
     en: 'left)',
     zh: '篇）',
   },
-  'Chào bạn! Mình là Bé Lửa của IGNISIA PTNK 🔥 Bạn muốn hỏi về cách quyên góp qua VietQR, sao kê thu chi hay hoạt động của câu lạc bộ?': {
-    en: 'Hi there! I’m Little Flame from IGNISIA PTNK 🔥 Want to ask about donating through VietQR, the income and expense statement, or what the club is up to?',
-    zh: '你好！我是 IGNISIA PTNK 的小火苗 🔥 想了解如何通过 VietQR 捐款、收支明细，还是社团的活动呢？',
+  'Chào bạn! Mình là Bé Lửa của IGNISIA PTNK. Bạn muốn hỏi về cách quyên góp qua VietQR, sao kê thu chi hay hoạt động của câu lạc bộ?': {
+    en: 'Hi there! I’m Little Flame from IGNISIA PTNK. Want to ask about donating through VietQR, the income and expense statement, or what the club is up to?',
+    zh: '你好！我是 IGNISIA PTNK 的小火苗。想了解如何通过 VietQR 捐款、收支明细，还是社团的活动呢？',
   },
   'Cách quyên góp qua VietQR?': {
     en: 'How do I donate via VietQR?',

@@ -12,6 +12,8 @@ import { RECRUIT, DEPARTMENT_FAQ } from './faq/recruit.js';
 import { MEMBERS } from './faq/members.js';
 import { CONTACT } from './faq/contact.js';
 import { BOT } from './faq/bot.js';
+import { DOT12_FAQ } from './faq/dot12.js';
+import { FAQ_ALIASES } from './faq/aliases.js';
 
 export const FAQ_CATEGORIES = [
   { id: 'about', label: { vi: 'Về câu lạc bộ', en: 'About the club', zh: '关于社团' } },
@@ -27,7 +29,7 @@ export const FAQ_CATEGORIES = [
   { id: 'bot', label: { vi: 'Về Bé Lửa', en: 'About Bé Lửa', zh: '关于小火苗' } },
 ];
 
-export const FAQ_SEED = [
+const FAQ_BASE = [
   ...ABOUT,
   ...HISTORY,
   ...DONATE,
@@ -39,4 +41,8 @@ export const FAQ_SEED = [
   ...MEMBERS,
   ...CONTACT,
   ...BOT,
+  ...DOT12_FAQ,
 ];
+
+/** Gắn cách hỏi tự nhiên (FAQ_ALIASES) vào từ khóa phụ của từng mục. */
+export const FAQ_SEED = FAQ_BASE.map((e) => (FAQ_ALIASES[e.id] ? { ...e, kw: [e.kw, FAQ_ALIASES[e.id]].filter(Boolean).join(' | ') } : e));

@@ -19,6 +19,8 @@ Không commit `.env.local`. File `.gitignore` đã chặn sẵn.
 ```bash
 npm test        # chạy toàn bộ bộ kiểm thử trong thư mục tests/ (khoảng vài giây, không cần mạng)
 npm run build   # build thử như Vercel
+npm run lint    # ESLint (cài một lần, xem e2e/README.md)
+npm run e2e     # Playwright trên Chromium (cài một lần, xem e2e/README.md)
 ```
 
 `npm test` không cần cài thêm thư viện, không đọc `.env`, không gọi Supabase. Các nhóm kiểm thử chính:
@@ -36,7 +38,7 @@ npm run build   # build thử như Vercel
 - `tests/seed.test.mjs`: `supabase/dot-10-seed.sql` khớp với dữ liệu gốc trong `src/data/`.
 - `tests/writeDenied.test.mjs`, `tests/turnstile.test.mjs`: giải thích vì sao ghi bị từ chối, cổng chống robot.
 
-Kiểm thử SQL và giao diện (cần PostgreSQL và trình duyệt, không nằm trong `npm test`) được mô tả ở `docs/QA_UAT_DOT_10.md`, mục "Kiểm thử tự động đã chạy".
+Kiểm thử SQL và giao diện (cần PostgreSQL và trình duyệt, không nằm trong `npm test`) được mô tả ở `docs/QA_UAT_DOT_10.md`, mục "Kiểm thử tự động đã chạy". Bản kiểm thử thủ công cho Đợt 12 nằm ở `docs/QA_UAT_DOT_12.md`.
 
 Mỗi lần đẩy code lên `main` hoặc mở Pull Request, GitHub tự chạy `npm ci`, `npm test`, `npm run build` (file `.github/workflows/ci.yml`). Dấu tích xanh nghĩa là qua hết. Quy trình này không dùng khóa bí mật nào.
 
@@ -49,11 +51,11 @@ Biến có tiền tố `VITE_` được đóng gói vào JavaScript gửi tới 
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | trình duyệt, `api/chat.js`, `api/og.js`, `api/translate.js`, `api/push-send.js`, `api/extract-social.js` | Khóa anon công khai. Bảo vệ thật nằm ở RLS, xem `supabase/security.sql` |
 | `VITE_APPS_SCRIPT_URL` | trình duyệt | Nguồn sao kê dự phòng khi Supabase chưa có dữ liệu |
 | `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET` | trình duyệt | Preset phải ở chế độ unsigned |
-| `VITE_ADMIN_EMAILS` | trình duyệt | Chỉ để trống hoặc một email dự phòng |
 | `VITE_TURNSTILE_SITE_KEY` | trình duyệt | Để trống thì cổng chống robot tự tắt |
 | `VITE_LOGIN_OTP` | trình duyệt | `off` để tắt tạm OTP email khi SMTP gặp sự cố |
 | `VITE_VAPID_PUBLIC_KEY` | trình duyệt | Khóa công khai Web Push, cặp với `VAPID_PRIVATE_KEY`. Để trống thì không bật thông báo đẩy |
 | `VITE_RELEASE` | trình duyệt | Nhãn phiên bản ghi kèm nhật ký lỗi (tùy chọn) |
+| `VITE_MAP_TILE_URL` | trình duyệt | Tùy chọn: địa chỉ ô bản đồ riêng (dạng `https://.../{z}/{x}/{y}.png`) khi lượt xem lớn, để không phụ thuộc máy chủ OpenStreetMap công cộng |
 | `VITE_ADMIN_PASSWORD` | chỉ `npm run dev` | Không có tác dụng trong bản build; không đặt trên Vercel |
 | `GROQ_API_KEY` | `api/chat.js`, `api/translate.js` | Bí mật. Bé Lửa và nút "gợi ý dịch" của Ban Điều hành |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | `api/chat.js` và các hàm khác | Tùy chọn: để trống thì dùng `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`. Máy chủ đọc dữ liệu công khai cho Bé Lửa bằng khóa anon (không dùng service role) |
@@ -61,7 +63,7 @@ Biến có tiền tố `VITE_` được đóng gói vào JavaScript gửi tới 
 | `CLUB_PUBLIC_EMAIL` | `api/chat.js` | Email công khai của CLB; không bị che khi lọc thông tin cá nhân. Để trống thì mọi email đều bị che |
 | `APPS_SCRIPT_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` | `api/sync-statement.js` | Bí mật. Khóa service role bỏ qua RLS nên là khóa nguy hiểm nhất |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | `api/push-send.js` | Bí mật (khóa riêng). Tạo bằng `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` dạng `mailto:email-clb@...`. Chỉ gửi khi Ban Điều hành bấm gửi, không tự gửi |
-| `FB_PAGE_ID`, `FB_PAGE_TOKEN` | `api/sync-social.js` | Bí mật. Tùy chọn: tự kéo bài Facebook về bảng tin, xem `HUONG_DAN_BANG_TIN.md` mục 5 |
+| `FB_PAGE_ID`, `FB_PAGE_TOKEN` | `api/sync-social.js` | Bí mật. Tùy chọn: tự kéo bài Facebook về bảng tin, xem `docs/HUONG_DAN_BANG_TIN.md` mục 5 |
 | `TIKTOK_RSS_URL`, `FACEBOOK_RSS_URL`, `TIKTOK_HANDLE` | `api/sync-social.js` | Tùy chọn: nguồn cấp RSS cho TikTok (hoặc Facebook). Đường dẫn RSS coi như bí mật |
 | `ALLOWED_ORIGINS`, `ALLOW_QUERY_SECRET` | tùy chọn | Danh sách tên miền được gọi `api/*`; xem chú thích trong `.env.example` |
 
@@ -71,20 +73,21 @@ Mẫu đầy đủ (chỉ có chỗ giữ chỗ) nằm ở `.env.example`. Giá 
 
 1. Nhập cùng các biến ở trên vào Project, Settings, Environment Variables.
 2. Deploy. `vercel.json` đã có tiêu đề bảo mật (CSP, HSTS...), quy tắc chuyển hướng đường dẫn (trình thu thập của mạng xã hội được đưa tới `api/og.js`) và lịch chạy `api/sync-statement.js` mỗi 15 phút.
-3. Làm theo `ADMIN_TODO.md` trước khi mở cho người dùng thật. Hướng dẫn vận hành Đợt 10 (SQL, tài khoản, trang `/quan-ly`, tên miền riêng) nằm ở `docs/HUONG_DAN_VAN_HANH_DOT_10.md`.
-4. Khi cập nhật tính năng lớn, tăng số phiên bản cache trong `public/sw.js` (hiện là `ignisia-ptnk-static-v19`) để điện thoại tải bản mới.
+3. Đọc `docs/SO_TAY_BAN_GIAO.md` trước khi mở cho người dùng thật (khóa nào để ở đâu, việc đều đặn, sự cố thường gặp). Hướng dẫn vận hành Đợt 10 (tài khoản, trang `/quan-ly`, tên miền riêng) nằm ở `docs/HUONG_DAN_VAN_HANH_DOT_10.md`.
+4. Khi cập nhật tính năng lớn, tăng số phiên bản cache trong `public/sw.js` (hiện là `ignisia-ptnk-static-v23`) để điện thoại tải bản mới.
+5. Gói Vercel Hobby không chạy được lịch 15 phút. Nếu sao kê không tự cập nhật, bật workflow dự phòng `.github/workflows/sync-statement.yml` (biến kho `ENABLE_GH_SYNC=true`, bí mật `SITE_URL` và `CRON_SECRET`).
 
 ## Cơ sở dữ liệu Supabase
 
-Chạy các file trong `supabase/` bằng SQL Editor, đúng thứ tự: `security.sql`, `social-v2.sql`, `dot-1.sql`, `dot-3.sql`, `dot-3-don-email-giu-cho.sql`, `dot-5.sql`, `dot-6.sql`, `dot-7.sql`, `dot-8.sql`, `dot-9.sql`, rồi các file của Đợt 10:
+Thứ tự chạy các file trong `supabase/`, câu kiểm tra file nào đã chạy, và cách hoàn tác nằm đầy đủ ở `docs/THU_TU_CHAY_SQL.md`. Tóm tắt:
 
-1. `dot-2-aal2.sql` (chỉ khi mọi quản trị viên đã bật TOTP; xem `dot-2-aal2-check.sql`)
-2. `dot-10.sql`: nội dung sửa được (có bản nháp và lịch sử), hỏi đáp, ghi chú và hạn mức Bé Lửa, tổ chức tin tưởng, hành trình, thông báo, Web Push, nhật ký lỗi, thống kê ẩn danh, nhật ký thay đổi, thùng rác 30 ngày, bảng người ủng hộ, gán giao dịch vào chiến dịch, hàm `my_edit_scope`
-3. `dot-10-seed.sql`: nạp 246 câu hỏi, các ghi chú cho Bé Lửa, mốc hành trình và tổ chức tin tưởng ban đầu (chạy lại được, không ghi đè phần đã sửa; do `node scripts/gen-faq-sql.mjs` sinh ra từ `src/data/`, đừng sửa tay)
-4. `dot-10b.sql`: theo dõi, thông báo riêng tư, hỏi đáp chiến dịch, cập nhật chiến dịch
-5. `dot-10c.sql`: đăng ký nhận bản tin bằng email (chỉ Ban Điều hành đọc được danh sách)
+1. Nền tảng: `security.sql`, `social-v2.sql`, `dot-1.sql`, `dot-3.sql` (kèm "BƯỚC 2" cuối file), `dot-3-don-email-giu-cho.sql`, `dot-5.sql`, `dot-6.sql`, `dot-7.sql`, `dot-8.sql`, `dot-9.sql`.
+2. Đợt 10 và 11: `dot-10.sql`, `dot-10-seed.sql` (do `node scripts/gen-faq-sql.mjs` sinh ra từ `src/data/`, đừng sửa tay), `dot-10b.sql`, `dot-10c.sql`, `dot-11.sql`, `dot-11-proposals-content.sql`, `dot-11-bot-knowledge.sql`.
+3. Đợt 12: `dot-12a-schema-sync.sql`, `dot-12.sql`, `dot-12a-bot-knowledge.sql`, `dot-12b-sponsor.sql`, `dot-12c-bot-questions.sql`, `dot-12d-fund-lock.sql`, `dot-12e-rate-limit.sql`.
+4. Xác thực hai yếu tố cho quản trị viên (`dot-2-aal2-check.sql`, rồi `dot-2-aal2.sql`) là bước riêng, chỉ làm khi mọi quản trị viên đã bật TOTP.
+5. `giam-sat-7-ngay.sql` không phải bước cài đặt: chỉ gồm câu đọc để theo dõi bảy ngày đầu.
 
-Mọi file chạy lại nhiều lần vẫn an toàn và có file `-rollback`. Hoàn tác theo thứ tự ngược lại (10c, rồi 10b, rồi 10).
+Mọi file cài đặt chạy lại nhiều lần vẫn an toàn. Hầu hết có file `-rollback`, hoàn tác theo thứ tự ngược lại. Trước khi chạy, sao lưu bằng `docs/SAO_LUU_HANG_TUAN.md`, vì gói Free không khôi phục được theo thời điểm.
 
 ## Cấu trúc
 
@@ -97,11 +100,15 @@ api/                      hàm máy chủ của Vercel
   translate.js            gợi ý dịch vi/en/zh cho Ban Điều hành (cần đăng nhập, chỉ quản trị)
   push-send.js            gửi Web Push khi Ban Điều hành bấm gửi thông báo (cần khóa VAPID)
   extract-social.js       lấy chữ và ảnh từ link bài mạng xã hội
+  sitemap.js              sơ đồ trang động (kèm các trang chiến dịch)
+  calendar.js             lịch công khai của CLB dạng .ics
 google-apps-script/       mã Apps Script xuất bảng sao kê thành JSON
 supabase/                 SQL từng đợt (security.sql, social-v2.sql, dot-*.sql) và file hoàn tác
-docs/                     hướng dẫn vận hành Đợt 10 và bản kiểm thử thủ công QA/UAT
+docs/                     hướng dẫn vận hành, thứ tự chạy SQL, sổ tay bàn giao, bản kiểm thử thủ công QA/UAT (docs/legacy/: tài liệu của các đợt cũ)
+e2e/                      kịch bản Playwright (chạy bằng npm run e2e)
 public/                   ảnh, manifest, sitemap, service worker, theme-boot.js (đặt mùa lễ trước khi vẽ trang)
-scripts/run-tests.mjs     trình chạy `npm test`
+scripts/                  run-tests.mjs (trình chạy `npm test`), backup-csv.mjs (sao lưu CSV), enable-embed.mjs (bật thẻ nhúng),
+                          fetch-fonts.mjs, fetch-logos.mjs, sync-fb-cloudinary.mjs, gen-faq-sql.mjs
 tests/                    các bài kiểm thử (*.test.mjs)
 .github/workflows/        CI trên GitHub
 src/
@@ -138,9 +145,14 @@ Muốn có logo và ảnh chia sẻ riêng cho Tết: đặt ảnh trong `public
 
 ## Tài liệu kèm theo
 
-- `docs/HUONG_DAN_VAN_HANH_DOT_10.md`: hướng dẫn vận hành cho Ban Điều hành và Ban Dev (thứ tự SQL, cấp quyền, trang `/quan-ly`, bản tin, thông báo đẩy, tên miền riêng, sao lưu, xử lý sự cố).
-- `docs/QA_UAT_DOT_10.md` và `docs/QA_UAT_DOT_10.pdf`: bản kiểm thử thủ công chi tiết theo trang, tính năng, vai trò và thiết bị.
+- `docs/SO_TAY_BAN_GIAO.md`: sổ tay cho người nhận việc quản lý web (khóa để ở đâu, việc đều đặn, sự cố thường gặp). Nên đọc đầu tiên.
+- `docs/THU_TU_CHAY_SQL.md`: thứ tự chạy SQL, câu kiểm tra schema, hoàn tác và lưu ý an toàn của Đợt 12.
+- `docs/SAO_LUU_HANG_TUAN.md`: sao lưu dữ liệu ra CSV và đặt lịch chạy.
+- `docs/QA_UAT_DOT_12.md`: kịch bản kiểm tra nghiệm thu Đợt 12.
+- `docs/TINH_NANG_NANG_CAO.md`, `docs/THE_NHUNG.md`, `docs/BAN_TIN_HANG_THANG.md`: hướng dẫn dùng áp phích, báo cáo, giấy xác nhận, trình chiếu, nhà tài trợ, thẻ nhúng và bản tin.
+- `docs/DOI_TEN_MIEN.md`, `docs/DOI_TAC_VA_LOGO.md`, `docs/DOI_CHIEU_SO_LIEU_CHIEN_DICH.md`, `docs/BAO_CAO_TOC_DO.md`: đổi tên miền, rà soát đối tác và logo, đối chiếu số liệu chiến dịch, báo cáo tốc độ.
+- `docs/HUONG_DAN_VAN_HANH_DOT_10.md`, `docs/QA_UAT_DOT_10.md` và `docs/QA_UAT_DOT_10.pdf`: vận hành và kiểm thử thủ công của Đợt 10.
+- `docs/HUONG_DAN_BANG_TIN.md`: cách đăng bài bảng tin CLB, lấy đủ chữ và ảnh từ Facebook (bookmarklet), nhập chiến dịch và workshop ấn phẩm.
+- `docs/HUONG_DAN_BE_LUA.md`: cách Bé Lửa lấy thông tin và cách chỉnh.
 - `CLAUDE.md`: quy ước làm việc với code của dự án (màu sắc, ba ngôn ngữ, phân quyền, ảnh, cache PWA, mùa lễ, kiểm thử).
-- `HUONG_DAN_BANG_TIN.md`: cách đăng bài bảng tin CLB, lấy đủ chữ và ảnh từ Facebook (bookmarklet), nhập chiến dịch và workshop ấn phẩm.
-- `ADMIN_TODO.md`: việc chủ dự án phải tự làm (đổi khóa, chạy SQL, kiểm tra).
-- `AUDIT.md`: những gì đã sửa, đã kiểm tra bằng cách nào và chưa kiểm tra được gì.
+- `docs/legacy/`: tài liệu và script của các đợt cũ, đã áp dụng xong (`ADMIN_TODO.md`, `AUDIT.md`, `HUONG_DAN.md`, `DOC_TRUOC_KHI_CHEP.txt`, `apply-v2.mjs`). Giữ để tra cứu, đừng chạy lại.

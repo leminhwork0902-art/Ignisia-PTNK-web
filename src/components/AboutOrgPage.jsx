@@ -488,6 +488,11 @@ export default function AboutOrgPage({
                           )}
                         </h3>
                         <p className="text-[11px] font-bold text-brand">{member.department}</p>
+                        {member.isMasked ? (
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {tr('Bạn này chưa công khai tên', 'This member keeps their name private', '该成员暂未公开姓名')}
+                          </p>
+                        ) : null}
                       </div>
                     </div>
 

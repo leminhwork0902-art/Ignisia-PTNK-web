@@ -12,8 +12,11 @@ import {
   Clock,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileCheck2,
   FileSpreadsheet,
+  Handshake,
   HeartHandshake,
   Image as ImageIcon,
   Layers,
@@ -32,9 +35,17 @@ import {
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { csvLabels, downloadCsv } from '../lib/csv';
+import { classifyDocUrl, docKindLabel } from '../lib/docEmbed';
 import { useLanguage } from '../lib/i18n';
+import { pickLang, useTr } from '../lib/tr';
+import { formatDateIso, formatVnd as formatVND } from '../lib/format';
+import { campaignFigures, transactionsOfCampaign } from '../lib/campaignFacts';
+import { inferCampaignType } from '../lib/campaignFilter';
 import { safeUrl } from '../lib/safeUrl';
 import CampaignEngagement from './CampaignEngagement';
+import CampaignFaqPanel from './CampaignFaqPanel';
+import MyTransactionLookup from './MyTransactionLookup';
+import SafeImg from './SafeImg';
 import {
   CampaignPhotoSubmit,
   CampaignSharePanel,
@@ -42,12 +53,18 @@ import {
   campaignShareLink,
 } from './CampaignExtras';
 import { copyToClipboard } from '../lib/socialShare';
+import CampaignPrintTools from './CampaignPrintTools';
+import { getWorkshopMerchStatus } from '../lib/workshopStatus';
+import { findOrgForSponsor } from '../lib/crossLinks';
+import { sponsorSlug } from '../lib/sponsorPages';
+import { buildCampaignJsonLd } from '../lib/jsonLd';
+import { toCampaignSlug } from '../lib/site';
+import { ALL_STATIC_TRUSTED_ORGS } from '../data/trustedOrgsSeed';
+import { isMerchOrWorkshopItem } from '../lib/campaignState';
 
 /** Chữ đã cắt khoảng trắng; số, null hay giá trị lạ đều không gây lỗi. */
 const tx = (v) => String(v ?? '').trim();
 
-const formatVND = (num) =>
-  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
 
 const DONUT_COLORS = ['rgb(var(--brand))', '#10B981', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899'];
 
@@ -74,6 +91,7 @@ export default function CampaignDetailModal({
   campaign,
   clubConfig = CLUB_CONFIG,
   transactions = [],
+  campaigns = [],
   currentUser = null,
   tier = 'guest',
   onClose,
@@ -83,9 +101,12 @@ export default function CampaignDetailModal({
   onSubmitPhoto,
 }) {
   const { lang } = useLanguage();
-  const [activeTab, setActiveTab] = useState('story'); // 'story' | 'activities' | 'donors' | 'report'
+  const tr = useTr();
+  const [activeTab, setActiveTab] = useState('story'); // 'story' | 'updates' | 'statement' | 'faq'
   const [visibleDonors, setVisibleDonors] = useState(20);
+  const [visibleExpenses, setVisibleExpenses] = useState(20);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [showBookletPreview, setShowBookletPreview] = useState(false);
   const [lightboxState, setLightboxState] = useState({
     open: false,
     photos: [],
@@ -95,8 +116,38 @@ export default function CampaignDetailModal({
   useEffect(() => {
     setActiveTab('story');
     setVisibleDonors(20);
+    setVisibleExpenses(20);
+    setShowBookletPreview(false);
     setLightboxState({ open: false, photos: [], index: 0 });
   }, [campaign?.id]);
+
+  // Dữ liệu có cấu trúc cho Google (Event nếu có ngày sự kiện, ngược lại WebPage). Gỡ khi đóng trang.
+  useEffect(() => {
+    if (!campaign || typeof document === 'undefined') return undefined;
+    const data = buildCampaignJsonLd(
+      {
+        origin: window.location.origin,
+        slug: toCampaignSlug(campaign),
+        title: campaign.title,
+        summary: campaign.summary,
+        image: campaign.image,
+        location: campaign.location,
+        eventDate: campaign.eventDate,
+        eventTime: campaign.eventTime,
+        eventAddress: campaign.eventAddress,
+        soldOut: campaign.soldOut === true || campaign.ticketPhase === 'sold_out',
+        registrationUrl: campaign.registrationUrl,
+      },
+      { name: clubConfig?.name || 'IGNISIA PTNK', url: window.location.origin }
+    );
+    if (!data) return undefined;
+    const el = document.createElement('script');
+    el.type = 'application/ld+json';
+    el.setAttribute('data-campaign-jsonld', '1');
+    el.text = JSON.stringify(data).replace(/</g, '\\u003c');
+    document.head.appendChild(el);
+    return () => el.remove();
+  }, [campaign, clubConfig?.name]);
 
   useEffect(() => {
     if (!lightboxState.open) return;
@@ -119,21 +170,7 @@ export default function CampaignDetailModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [lightboxState.open, lightboxState.photos.length]);
 
-  const campaignTransactions = useMemo(() => {
-    if (!campaign) return [];
-    const campId = String(campaign.id || '').trim().toLowerCase();
-    const code = String(campaign.code || '').trim().toLowerCase();
-    const title = String(campaign.title || '').trim().toLowerCase();
-    return transactions.filter((item) => {
-      const txCampId = String(item.campaignId || item.campaign_id || '').trim().toLowerCase();
-      const txCamp = String(item.campaign || '').toLowerCase();
-      const txNote = String(item.note || '').toLowerCase();
-      if (campId && txCampId && txCampId === campId) return true;
-      if (code && (txCamp.includes(code) || txNote.includes(code))) return true;
-      if (title && txCamp.includes(title)) return true;
-      return false;
-    });
-  }, [campaign, transactions]);
+  const campaignTransactions = useMemo(() => transactionsOfCampaign(campaign, transactions), [campaign, transactions]);
 
   const donorTransactions = useMemo(
     () => campaignTransactions.filter((t) => t.type === 'IN'),
@@ -150,9 +187,16 @@ export default function CampaignDetailModal({
   const isEnded = (Number(campaign.daysLeft) || 0) <= 0;
   const goalAmount = Number(campaign.goal) || 0;
   const raisedAmount = Number(campaign.raised) || 0;
-  const isCompanionOnly = goalAmount <= 0 && raisedAmount <= 0;
-  const pct = goalAmount > 0 ? Math.min(100, Math.round((raisedAmount / goalAmount) * 100)) : 0;
+  // "Đồng hành truyền thông" chỉ dành cho hoạt động truyền thông. Chiến dịch chưa có số liệu có nguồn vẫn là chiến dịch thường.
+  const isCompanionOnly = inferCampaignType(campaign) === 'media_support';
+  const figures = campaignFigures(campaign);
+  const pct = figures.pct;
+  const fig = (vi, en, zh) => pickLang(lang, vi, en, zh);
+  const supportersCount = donorTransactions.length || figures.supporters;
   const generationBadge = resolveGenerationBadge(campaign);
+  // Workshop / ấn phẩm có nhãn trạng thái riêng (Early Bird, Regular, Hết vé); chiến dịch gây quỹ thường thì không.
+  const ws = isMerchOrWorkshopItem(campaign) ? getWorkshopMerchStatus(campaign) : null;
+  const wsChip = ws && ws.code !== 'closed' ? ws : null;
 
   const recipientOrg = campaign.recipientOrg || `Quỹ Thiện nguyện ${clubConfig.name}`;
   const contentBlocks = Array.isArray(campaign.contentBlocks) ? campaign.contentBlocks : [];
@@ -171,13 +215,13 @@ export default function CampaignDetailModal({
     .map((item, idx) => {
       if (typeof item === 'string') {
         return tx(item)
-          ? { url: tx(item), caption: `${campaign.title} • Ảnh #${idx + 1}` }
+          ? { url: tx(item), caption: `${campaign.title} – ảnh ${idx + 1}/${rawGallery.length}` }
           : null;
       }
       if (item && tx(item.url)) {
         return {
           url: tx(item.url),
-          caption: tx(item.caption) || `${campaign.title} • Ảnh #${idx + 1}`,
+          caption: tx(item.caption) || `${campaign.title} – ảnh ${idx + 1}/${rawGallery.length}`,
         };
       }
       return null;
@@ -274,6 +318,23 @@ export default function CampaignDetailModal({
     setTimeout(() => setCopiedShare(false), 2500);
   };
 
+  // Chuyển sang tab Cập nhật và cuộn tới hồ sơ nghiệm thu (hai chỗ trước đây là hai tab riêng).
+  const goReport = () => {
+    setActiveTab('updates');
+    setTimeout(() => {
+      const el = document.getElementById('hoso-nghiem-thu');
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 30);
+  };
+
+  const goStatement = () => {
+    setActiveTab('statement');
+    setTimeout(() => {
+      const el = document.getElementById('campaign-tabs');
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 30);
+  };
+
   const handleExportCampaignCSV = () => {
     const rowsToExport = campaignTransactions;
     if (!rowsToExport || rowsToExport.length === 0) return;
@@ -297,6 +358,10 @@ export default function CampaignDetailModal({
 
   const bookletHref = tx(campaign.bookletUrl || campaign.catalogUrl);
   const socialPostHref = tx(campaign.socialUrl || campaign.postUrl);
+  const bookletDoc = classifyDocUrl(bookletHref);
+  const campaignSponsors = Array.isArray(campaign.sponsors)
+    ? campaign.sponsors.filter((s) => s && (typeof s === 'string' ? tx(s) : tx(s.name)))
+    : [];
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-50">
@@ -331,14 +396,24 @@ export default function CampaignDetailModal({
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:px-6 lg:pb-20">
         <div className="text-center">
           <h1 className="mx-auto max-w-3xl text-2xl font-extrabold leading-snug text-slate-900 sm:text-4xl">
             {campaign.title}
           </h1>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5 text-xs">
+            {wsChip && wsChip.code === 'sold_out' && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-extrabold shadow-2xs ${wsChip.badgeClass}`}
+                data-testid="ws-status-detail"
+                data-status={wsChip.code}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${wsChip.dotClass}`} aria-hidden="true" />
+                {tr(wsChip.label.vi, wsChip.label.en, wsChip.label.zh)}
+              </span>
+            )}
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-extrabold shadow-2xs ${
+              className={`${wsChip && wsChip.code === 'sold_out' ? 'hidden ' : ''}inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-extrabold shadow-2xs ${
                 isEnded ? 'bg-slate-900 text-white' : 'bg-emerald-500 text-white'
               }`}
             >
@@ -354,6 +429,16 @@ export default function CampaignDetailModal({
                 </>
               )}
             </span>
+            {wsChip && wsChip.code !== 'sold_out' && wsChip.code !== 'open' && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-extrabold shadow-2xs ${wsChip.badgeClass}`}
+                data-testid="ws-status-detail"
+                data-status={wsChip.code}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${wsChip.dotClass}`} aria-hidden="true" />
+                {tr(wsChip.label.vi, wsChip.label.en, wsChip.label.zh)}
+              </span>
+            )}
             {generationBadge && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 font-extrabold text-brand shadow-2xs">
                 <Layers className="h-3.5 w-3.5" />
@@ -363,7 +448,7 @@ export default function CampaignDetailModal({
             {hasAcceptanceReport && (
               <button
                 type="button"
-                onClick={() => setActiveTab('report')}
+                onClick={goReport}
                 className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 font-extrabold text-emerald-700 shadow-2xs transition hover:bg-emerald-100"
                 title="Xem Hồ sơ nghiệm thu & Thư cảm ơn"
               >
@@ -402,9 +487,9 @@ export default function CampaignDetailModal({
 
         <div className="mt-8 grid gap-7 lg:grid-cols-12">
           {/* CỘT TRÁI */}
-          <div className="space-y-6 lg:col-span-7">
+          <div className="min-w-0 space-y-6 lg:col-span-7">
             <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
-              <img
+              <SafeImg
                 src={optimizeCloudinaryUrl(campaign.image, 'f_auto,q_auto,w_1200')}
                 alt={campaign.imageDescription || campaign.title}
                 decoding="async"
@@ -435,7 +520,7 @@ export default function CampaignDetailModal({
                         alt={photo.caption}
                         loading="lazy"
                         decoding="async"
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02] motion-reduce:transform-none"
                       />
                       <span className="absolute right-1.5 bottom-1.5 rounded-full bg-slate-900/75 p-1 text-white opacity-0 transition group-hover:opacity-100">
                         <ZoomIn className="h-3 w-3" />
@@ -447,7 +532,7 @@ export default function CampaignDetailModal({
             )}
 
             {/* Banner mời xem Hồ sơ nghiệm thu nếu đã có */}
-            {hasAcceptanceReport && activeTab !== 'report' && (
+            {hasAcceptanceReport && activeTab !== 'updates' && (
               <div className="flex flex-col justify-between gap-3 rounded-3xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-white p-4 shadow-2xs sm:flex-row sm:items-center sm:p-5">
                 <div className="flex items-start gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
@@ -465,7 +550,7 @@ export default function CampaignDetailModal({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('report')}
+                  onClick={goReport}
                   className="shrink-0 rounded-2xl bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-700"
                 >
                   Xem hồ sơ nghiệm thu
@@ -473,65 +558,42 @@ export default function CampaignDetailModal({
               </div>
             )}
 
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-7">
-              <div className="flex flex-wrap gap-5 border-b border-slate-200/80 text-sm font-bold">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('story')}
-                  className={`border-b-2 pb-3 transition ${
-                    activeTab === 'story'
-                      ? 'border-brand text-brand'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  Câu chuyện
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('activities')}
-                  className={`border-b-2 pb-3 transition ${
-                    activeTab === 'activities'
-                      ? 'border-brand text-brand'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  Hoạt động ({activities.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('donors')}
-                  className={`border-b-2 pb-3 transition ${
-                    activeTab === 'donors'
-                      ? 'border-brand text-brand'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  Danh sách ủng hộ ({donorTransactions.length || campaign.supporters || 0})
-                </button>
-                {(hasAcceptanceReport || isEnded) && (
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-7">
+              <div id="campaign-tabs" role="tablist" aria-label={tr('Nội dung chiến dịch', 'Campaign content', '项目内容')} className="-mx-1 flex gap-1 overflow-x-auto border-b border-slate-200/80 px-1 text-sm font-bold sm:gap-3">
+                {[
+                  { id: 'story', label: tr('Câu chuyện', 'Story', '故事'), badge: '' },
+                  { id: 'updates', label: tr('Cập nhật', 'Updates', '动态'), badge: activities.length > 0 ? String(activities.length) : hasAcceptanceReport ? tr('Mới', 'New', '新') : '' },
+                  { id: 'statement', label: tr('Sao kê', 'Statement', '流水'), badge: supportersCount > 0 ? String(supportersCount) : '' },
+                  { id: 'faq', label: tr('Hỏi đáp', 'Q&A', '问答'), badge: '' },
+                ].map((tab) => (
                   <button
+                    key={tab.id}
                     type="button"
-                    onClick={() => setActiveTab('report')}
-                    className={`inline-flex items-center gap-1.5 border-b-2 pb-3 transition ${
-                      activeTab === 'report'
-                        ? 'border-emerald-600 text-emerald-700'
-                        : 'border-transparent text-slate-500 hover:text-emerald-700'
+                    role="tab"
+                    id={`tab-${tab.id}`}
+                    aria-selected={activeTab === tab.id}
+                    aria-controls={`panel-${tab.id}`}
+                    data-testid={`tab-${tab.id}`}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap border-b-2 px-2 pb-3 pt-1 text-[13px] transition sm:gap-1.5 sm:px-2.5 sm:text-sm ${
+                      activeTab === tab.id
+                        ? 'border-brand text-brand'
+                        : 'border-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
-                    <Award className="h-4 w-4" />
-                    <span>Hồ sơ nghiệm thu</span>
-                    {hasAcceptanceReport && (
-                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                        Mới
+                    <span>{tab.label}</span>
+                    {tab.badge && (
+                      <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${activeTab === tab.id ? 'bg-orange-100 text-brand' : 'bg-slate-100 text-slate-600'}`}>
+                        {tab.badge}
                       </span>
                     )}
                   </button>
-                )}
+                ))}
               </div>
 
               {/* TAB 1: CÂU CHUYỆN */}
               {activeTab === 'story' && (
-                <div className="mt-5 space-y-5">
+                <div className="mt-5 space-y-5" role="tabpanel" id="panel-story" aria-labelledby="tab-story">
                   <h2 className="text-lg font-extrabold text-slate-900">
                     {campaign.storyTitle || `Câu chuyện về ${campaign.title}`}
                   </h2>
@@ -553,30 +615,110 @@ export default function CampaignDetailModal({
                   )}
 
                   {(bookletHref || socialPostHref) && (
-                    <div className="flex flex-wrap gap-2.5 pt-1">
-                      {bookletHref && (
-                        <a
-                          href={safeUrl(bookletHref)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-extrabold text-brand transition hover:bg-orange-100"
-                        >
-                          <BookOpen className="h-4 w-4" />
-                          <span>Xem Booklet &amp; Danh mục ấn phẩm</span>
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
+                    <div className="space-y-3 pt-1">
+                      <div className="flex flex-wrap gap-2.5">
+                        {bookletHref && bookletDoc.canEmbed && (
+                          <button
+                            type="button"
+                            onClick={() => setShowBookletPreview((v) => !v)}
+                            className="inline-flex items-center gap-1.5 rounded-2xl bg-brand px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95"
+                          >
+                            {showBookletPreview ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            <span>
+                              {showBookletPreview
+                                ? 'Thu gọn khung xem Booklet'
+                                : `Xem trực tiếp Booklet (${docKindLabel(bookletDoc.kind, (vi) => vi)})`}
+                            </span>
+                          </button>
+                        )}
+                        {bookletHref && (
+                          <a
+                            href={safeUrl(bookletHref)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-extrabold text-brand transition hover:bg-orange-100"
+                          >
+                            <BookOpen className="h-4 w-4" />
+                            <span>Mở Booklet ở tab mới</span>
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+                        {socialPostHref && (
+                          <a
+                            href={safeUrl(socialPostHref)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-extrabold text-slate-700 transition hover:border-brand hover:text-brand"
+                          >
+                            <span>Bài đăng chính thức của CLB</span>
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+                      </div>
+                      {bookletHref && bookletDoc.canEmbed && showBookletPreview && (
+                        <div className="overflow-hidden rounded-2xl border border-orange-200/80 bg-slate-50 shadow-xs">
+                          <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2 text-xs">
+                            <span className="inline-flex items-center gap-1.5 font-bold text-slate-800">
+                              <BookOpen className="h-3.5 w-3.5 text-brand" />
+                              <span>Booklet sự kiện — {campaign.title}</span>
+                            </span>
+                            <a
+                              href={safeUrl(bookletHref)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-bold text-brand hover:underline"
+                            >
+                              <span>Toàn màn hình</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                          <iframe
+                            src={bookletDoc.embedUrl}
+                            title={`Booklet ${campaign.title}`}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            sandbox="allow-scripts allow-same-origin allow-popups"
+                            className="h-[520px] w-full bg-white"
+                          />
+                        </div>
                       )}
-                      {socialPostHref && (
-                        <a
-                          href={safeUrl(socialPostHref)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-extrabold text-slate-700 transition hover:border-brand hover:text-brand"
-                        >
-                          <span>Bài đăng chính thức của CLB</span>
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
-                      )}
+                    </div>
+                  )}
+
+                  {campaignSponsors.length > 0 && (
+                    <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-4">
+                      <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-800">
+                        <Handshake className="h-4 w-4 text-emerald-700" />
+                        <span>Nhà tài trợ &amp; Đơn vị đồng hành</span>
+                      </h3>
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        {campaignSponsors.map((sp, idx) => {
+                          const label = typeof sp === 'string' ? sp : sp.name;
+                          const role = typeof sp === 'object' && sp.role ? sp.role : '';
+                          const matchedOrg = findOrgForSponsor(label, ALL_STATIC_TRUSTED_ORGS);
+                          const profileSlug = sponsorSlug(label);
+                          const Chip = matchedOrg || profileSlug ? 'a' : 'span';
+                          const chipProps = matchedOrg
+                            ? { href: '/to-chuc-tin-tuong', 'data-testid': 'sponsor-org-link', title: tr('Xem tổ chức này', 'View this organisation', '查看该组织') }
+                            : profileSlug
+                              ? { href: `/nha-tai-tro/${profileSlug}`, 'data-testid': 'sponsor-profile-link', title: tr('Xem các hoạt động đơn vị này đã đồng hành', 'See the activities this partner supported', '查看该合作方参与的活动') }
+                              : {};
+                          return (
+                            <Chip
+                              {...chipProps}
+                              key={`${label}-${idx}`}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-bold text-slate-800 shadow-2xs"
+                            >
+                              <span>{label}</span>
+                              {role && (
+                                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                                  {role}
+                                </span>
+                              )}
+                            </Chip>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
 
@@ -718,9 +860,9 @@ export default function CampaignDetailModal({
                 </div>
               )}
 
-              {/* TAB 2: HOẠT ĐỘNG */}
-              {activeTab === 'activities' && (
-                <div className="mt-5">
+              {/* TAB 2: CẬP NHẬT (mốc hoạt động + hồ sơ nghiệm thu) */}
+              {activeTab === 'updates' && (
+                <div className="mt-5" role="tabpanel" id="panel-updates" aria-labelledby="tab-updates">
                   {activities.length === 0 ? (
                     <div className="rounded-2xl bg-slate-50 p-8 text-center text-xs text-slate-500">
                       Các mốc hoạt động thực địa và cập nhật triển khai sẽ được Ban Điều Hành cập
@@ -754,9 +896,12 @@ export default function CampaignDetailModal({
                 </div>
               )}
 
-              {/* TAB 3: DANH SÁCH ỦNG HỘ */}
-              {activeTab === 'donors' && (
-                <div className="mt-5">
+              {/* TAB 3: SAO KÊ (tra cứu giao dịch, danh sách ủng hộ, khoản chi) */}
+              {activeTab === 'statement' && (
+                <div className="mt-5 space-y-5" role="tabpanel" id="panel-statement" aria-labelledby="tab-statement">
+                  {!isCompanionOnly && (
+                    <MyTransactionLookup transactions={transactions} campaigns={campaigns} campaign={campaign} />
+                  )}
                   {donorTransactions.length === 0 ? (
                     <div className="rounded-2xl bg-slate-50 p-8 text-center">
                       <p className="text-xs text-slate-500">
@@ -791,7 +936,7 @@ export default function CampaignDetailModal({
                               <p className="text-[10px] text-slate-500">{item.date}</p>
                             </div>
                             <span className="shrink-0 font-extrabold text-emerald-700">
-                              +{formatVND(item.amount)}
+                              +{formatVND(item.amount, lang)}
                             </span>
                           </div>
                         ))}
@@ -809,12 +954,58 @@ export default function CampaignDetailModal({
                       )}
                     </>
                   )}
+
+                  {!isCompanionOnly && expenseTransactions.length > 0 && (
+                    <div data-testid="expense-list">
+                      <h3 className="text-sm font-extrabold text-slate-900">
+                        {tr('Các khoản chi', 'Expenses', '支出明细')} ({expenseTransactions.length})
+                      </h3>
+                      <div className="mt-2 divide-y divide-slate-100">
+                        {expenseTransactions.slice(0, visibleExpenses).map((item) => {
+                          const receipt = tx(item.receiptUrl || item.receipt || item.proof);
+                          return (
+                            <div key={item.id} className="flex items-start justify-between gap-3 py-3 text-xs">
+                              <div className="min-w-0">
+                                <p className="font-bold text-slate-900">{item.note || item.sender || tr('Khoản chi', 'Expense', '支出')}</p>
+                                <p className="text-[10px] text-slate-500">{item.date}</p>
+                                {receipt ? (
+                                  <a
+                                    href={safeUrl(receipt)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-brand hover:underline"
+                                  >
+                                    <FileCheck2 className="h-3 w-3" aria-hidden="true" />
+                                    {tr('Xem chứng từ', 'View receipt', '查看凭证')}
+                                  </a>
+                                ) : (
+                                  <span className="mt-1 inline-block text-[11px] text-slate-500">{tr('Chưa có chứng từ', 'No receipt yet', '暂无凭证')}</span>
+                                )}
+                              </div>
+                              <span className="shrink-0 font-extrabold text-slate-700">-{formatVND(item.amount, lang)}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {expenseTransactions.length > visibleExpenses && (
+                        <div className="mt-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => setVisibleExpenses((v) => v + 20)}
+                            className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 hover:border-orange-200 hover:text-brand"
+                          >
+                            {tr(`Xem thêm (${expenseTransactions.length - visibleExpenses} khoản nữa)`, `Show more (${expenseTransactions.length - visibleExpenses} more)`, `查看更多（还有 ${expenseTransactions.length - visibleExpenses} 笔）`)}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* TAB 4: HỒ SƠ NGHIỆM THU & THƯ CẢM ƠN (CHẶNG 3) */}
-              {activeTab === 'report' && (
-                <div className="mt-5 space-y-6">
+              {/* Hồ sơ nghiệm thu & thư cảm ơn nằm cuối tab Cập nhật */}
+              {activeTab === 'updates' && (isEnded || hasAcceptanceReport) && (
+                <div id="hoso-nghiem-thu" className="mt-8 space-y-6 border-t border-slate-100 pt-6" data-testid="report-section">
                   {!hasAcceptanceReport ? (
                     <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                       <Award className="mx-auto h-9 w-9 text-slate-300" />
@@ -855,7 +1046,9 @@ export default function CampaignDetailModal({
                           <strong className="text-slate-900">{recipientOrg}</strong>
                           <span>•</span>
                           <span>Tổng quỹ tiếp nhận:</span>
-                          <strong className="text-brand">{formatVND(raisedAmount)}</strong>
+                          <strong className="text-brand">
+                            {raisedAmount > 0 ? formatVND(raisedAmount, lang) : fig('Đang cập nhật', 'Updating', '更新中')}
+                          </strong>
                         </div>
                       </div>
 
@@ -976,7 +1169,7 @@ export default function CampaignDetailModal({
                                     alt={photo.caption || `Ảnh nghiệm thu #${idx + 1}`}
                                     loading="lazy"
                                     decoding="async"
-                                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02] motion-reduce:transform-none"
                                   />
                                   <span className="absolute right-2.5 top-2.5 rounded-full bg-slate-900/70 p-1.5 text-white opacity-0 transition group-hover:opacity-100">
                                     <ZoomIn className="h-3.5 w-3.5" />
@@ -1019,12 +1212,25 @@ export default function CampaignDetailModal({
                   )}
                 </div>
               )}
+
+              {activeTab === 'faq' && (
+                <div role="tabpanel" id="panel-faq" aria-labelledby="tab-faq">
+                  <CampaignFaqPanel
+                    campaign={campaign}
+                    clubConfig={clubConfig}
+                    isEnded={isEnded}
+                    isCompanion={isCompanionOnly}
+                    hasReport={hasAcceptanceReport}
+                    hasExpenseBreakdown={expenseBreakdown.length > 0}
+                  />
+                </div>
+              )}
             </div>
             <CampaignEngagement campaign={campaign} />
           </div>
 
           {/* CỘT PHẢI */}
-          <div className="space-y-5 lg:col-span-5">
+          <div className="min-w-0 space-y-5 lg:col-span-5">
             <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-3">
@@ -1078,7 +1284,11 @@ export default function CampaignDetailModal({
                       {isCompanionOnly ? 'Hình thức' : 'Mục tiêu'}
                     </p>
                     <p className="text-sm font-extrabold text-slate-900">
-                      {isCompanionOnly ? 'Đồng hành truyền thông' : formatVND(goalAmount)}
+                      {isCompanionOnly
+                        ? 'Đồng hành truyền thông'
+                        : goalAmount > 0
+                          ? formatVND(goalAmount, lang)
+                          : fig('Đang cập nhật', 'Updating', '更新中')}
                     </p>
                   </div>
                 </div>
@@ -1109,34 +1319,52 @@ export default function CampaignDetailModal({
                 </div>
               ) : (
                 <div className="mt-5">
-                  <div className="flex items-baseline justify-between text-xs">
-                    <span className="text-slate-500">
-                      Đã đạt được{' '}
-                      <strong className="text-base font-extrabold text-brand">
-                        {formatVND(raisedAmount)}
-                      </strong>
-                    </span>
-                    <span className="font-extrabold text-slate-800">{pct}%</span>
-                  </div>
-                  <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        isEnded
-                          ? 'bg-emerald-500'
-                          : 'bg-gradient-to-r from-glow-400 via-brand to-rose-500'
-                      }`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
-                    <Users className="h-3.5 w-3.5 text-brand" />
-                    <span>
-                      Lượt ủng hộ:{' '}
-                      <strong className="font-bold text-slate-800">
-                        {donorTransactions.length || campaign.supporters || 0}
-                      </strong>
-                    </span>
-                  </p>
+                  {figures.mode === 'pending' ? (
+                    <p className="rounded-2xl bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600" data-testid="figure-pending">
+                      {fig(
+                        'Số liệu gây quỹ của hoạt động này đang được cập nhật từ sao kê ngân hàng.',
+                        'The fundraising figures for this activity are being updated from the bank statement.',
+                        '本活动的筹款数据正在根据银行流水更新。'
+                      )}
+                    </p>
+                  ) : (
+                    <>
+                      <div className="flex items-baseline justify-between text-xs">
+                        <span className="text-slate-500">
+                          {fig('Đã đạt được', 'Raised', '已筹')}{' '}
+                          <strong className="text-base font-extrabold text-brand">
+                            {formatVND(figures.raised, lang)}
+                          </strong>
+                        </span>
+                        {figures.mode === 'progress' ? (
+                          <span className="font-extrabold text-slate-800">{pct}%</span>
+                        ) : null}
+                      </div>
+                      {figures.mode === 'progress' ? (
+                        <div
+                          className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
+                          role="progressbar"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={pct}
+                        >
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${isEnded ? 'bg-emerald-500' : 'bg-brand'}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      ) : null}
+                    </>
+                  )}
+                  {supportersCount > 0 ? (
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+                      <Users className="h-3.5 w-3.5 text-brand" />
+                      <span>
+                        {fig('Lượt ủng hộ', 'Supporters', '支持人数')}:{' '}
+                        <strong className="font-bold text-slate-800">{supportersCount}</strong>
+                      </span>
+                    </p>
+                  ) : null}
                 </div>
               )}
 
@@ -1150,6 +1378,8 @@ export default function CampaignDetailModal({
                   <span>Xuất sao kê hoạt động</span>
                 </button>
               )}
+
+              <CampaignPrintTools campaign={campaign} transactions={transactions} clubConfig={clubConfig} tier={tier} ended={isEnded} hasReport={hasAcceptanceReport} />
 
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <button
@@ -1184,7 +1414,16 @@ export default function CampaignDetailModal({
                 )}
               </div>
 
-              {!isEnded && campaign.registrationUrl && (
+              {wsChip && wsChip.code === 'sold_out' && (
+                <p className="mt-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold leading-relaxed text-rose-700" data-testid="ws-soldout-note">
+                  {tr(
+                    'Đã hết vé nên đăng ký đang đóng. Bạn theo dõi Fanpage để biết thông báo mới.',
+                    'Sold out, so registration is closed. Follow the Fanpage for any news.',
+                    '已售罄，报名已关闭。请关注粉丝专页获取最新消息。'
+                  )}
+                </p>
+              )}
+              {!isEnded && campaign.registrationUrl && !(wsChip && wsChip.code === 'sold_out') && (
                 <a
                   href={safeUrl(campaign.registrationUrl)}
                   target="_blank"
@@ -1264,13 +1503,13 @@ export default function CampaignDetailModal({
                         <Cell key={idx} fill={entry.color} />
                       ))}
                     </Pie>
-                    {totalOutFromSheet > 0 && <Tooltip formatter={(val) => formatVND(val)} />}
+                    {totalOutFromSheet > 0 && <Tooltip formatter={(val) => formatVND(val, lang)} />}
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
                   <span className="text-[10px] font-semibold text-slate-500">Tổng số tiền chi</span>
                   <span className="mt-0.5 text-xs font-extrabold text-slate-900">
-                    {formatVND(totalOutFromSheet)}
+                    {formatVND(totalOutFromSheet, lang)}
                   </span>
                 </div>
               </div>
@@ -1280,7 +1519,7 @@ export default function CampaignDetailModal({
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                     Số tiền đã kê khai có chứng từ ({withReceiptPct}%)
                   </span>
-                  <span className="font-bold text-slate-800">{formatVND(withReceiptAmount)}</span>
+                  <span className="font-bold text-slate-800">{formatVND(withReceiptAmount, lang)}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2 text-slate-600">
@@ -1288,7 +1527,7 @@ export default function CampaignDetailModal({
                     Số tiền đã kê khai chưa chứng từ ({withoutReceiptPct}%)
                   </span>
                   <span className="font-bold text-slate-800">
-                    {formatVND(withoutReceiptAmount)}
+                    {formatVND(withoutReceiptAmount, lang)}
                   </span>
                 </div>
               </div>
@@ -1299,7 +1538,7 @@ export default function CampaignDetailModal({
                 <h3 className="text-sm font-extrabold text-slate-900">Cơ cấu khoản chi dự kiến</h3>
                 {totalBreakdownAmount > 0 && (
                   <span className="text-[11px] font-bold text-brand">
-                    {formatVND(totalBreakdownAmount)}
+                    {formatVND(totalBreakdownAmount, lang)}
                   </span>
                 )}
               </div>
@@ -1332,7 +1571,7 @@ export default function CampaignDetailModal({
                             {item.label}
                           </span>
                           <span className="font-bold text-slate-900">
-                            {formatVND(itemAmt)} ({itemPct}%)
+                            {formatVND(itemAmt, lang)} ({itemPct}%)
                           </span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -1341,6 +1580,17 @@ export default function CampaignDetailModal({
                             style={{ width: `${itemPct}%`, backgroundColor: color }}
                           />
                         </div>
+                        {(item.date || item.receiptUrl) && (
+                          <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 pl-4 text-[11px] text-slate-500" data-testid="expense-log-meta">
+                            {item.date ? <span>{formatDateIso(item.date, lang)}</span> : null}
+                            {/^https:\/\//i.test(String(item.receiptUrl || '')) ? (
+                              <a href={item.receiptUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-brand hover:underline" data-testid="expense-log-receipt">
+                                <FileCheck2 className="h-3 w-3" aria-hidden="true" />
+                                {tr('Xem hóa đơn (đã che thông tin cá nhân)', 'View receipt (personal details covered)', '查看凭证（已遮盖个人信息）')}
+                              </a>
+                            ) : null}
+                          </p>
+                        )}
                       </div>
                     );
                   })}
@@ -1348,6 +1598,50 @@ export default function CampaignDetailModal({
               )}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* THANH HÀNH ĐỘNG DÍNH ĐÁY (chỉ trên điện thoại / máy tính bảng dọc) */}
+      <div
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+        data-testid="sticky-donate-bar"
+      >
+        <div className="mx-auto flex max-w-xl items-center gap-3">
+          <div className="min-w-0 flex-1">
+            {isCompanionOnly ? (
+              <p className="truncate text-xs font-bold text-slate-700">{tr('Hoạt động đồng hành truyền thông', 'Communications partnership', '宣传协助活动')}</p>
+            ) : figures.mode === 'pending' ? (
+              <p className="truncate text-xs font-bold text-slate-700">{isEnded ? tr('Đã tổng kết', 'Wrapped up', '已总结') : tr('Số liệu đang cập nhật', 'Figures updating', '数据更新中')}</p>
+            ) : (
+              <>
+                <p className="truncate text-xs text-slate-500">
+                  {tr('Đã đạt được', 'Raised', '已筹')} <strong className="text-sm font-extrabold text-brand">{formatVND(figures.raised, lang)}</strong>
+                  {figures.mode === 'progress' ? <span className="ml-1.5 font-bold text-slate-700">{pct}%</span> : null}
+                </p>
+                {figures.mode === 'progress' && (
+                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className={`h-full rounded-full ${isEnded ? 'bg-emerald-500' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          {isCompanionOnly ? (
+            <button type="button" onClick={handleShareCampaign} className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white">
+              {copiedShare ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+              <span>{copiedShare ? tr('Đã chép link', 'Link copied', '已复制链接') : tr('Chia sẻ', 'Share', '分享')}</span>
+            </button>
+          ) : isEnded ? (
+            <button type="button" onClick={goStatement} className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white" data-testid="sticky-statement">
+              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              <span>{tr('Xem sao kê', 'View statement', '查看流水')}</span>
+            </button>
+          ) : (
+            <button type="button" onClick={() => onOpenDonate(campaign)} className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-brand px-5 py-2.5 text-xs font-extrabold text-white hover:bg-brand-hover" data-testid="sticky-donate">
+              <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+              <span>{tr('Ủng hộ', 'Give', '支持')}</span>
+            </button>
+          )}
         </div>
       </div>
 

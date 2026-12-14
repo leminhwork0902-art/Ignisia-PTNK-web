@@ -128,11 +128,23 @@ export const SPONSOR_PAGE_DEFAULT = {
     'The ledger is synced from the fund account and shown publicly on the web. Every campaign ends with an income and expense report anyone can check.',
     '账目从基金账户同步并在网站上公开。每个项目结束后都有收支报告供大家查阅。'
   ),
+  tiersNote: T(
+    'Tụi mình chưa niêm yết mức tài trợ cố định. Hình thức và quyền lợi được thống nhất riêng theo từng chiến dịch hoặc workshop.',
+    'We do not publish fixed sponsorship prices. The format and benefits are agreed separately for each campaign or workshop.',
+    '我们没有公布固定的赞助价格。合作形式与权益将按每个项目或工作坊单独商定。'
+  ),
+  impactTitle: T('Những gì tụi mình đã làm được', 'What we have done so far', '我们已经做成的事'),
+  impactNote: T(
+    'Chỉ gồm các con số có trong ấn phẩm và bài tổng kết trên Fanpage của câu lạc bộ. Chưa có số liệu thì tụi mình để trống, không ước chừng.',
+    'Only figures that appear in the club’s publications and Fanpage wrap-up posts. Where a figure is missing we leave it out rather than guess.',
+    '仅包含社团出版物和粉丝专页总结帖中出现过的数字。没有数据的地方我们宁可留空，也不估算。'
+  ),
+  mediaKitUrl: '',
   contactTitle: T('Liên hệ', 'Contact', '联系我们'),
   contactNote: T(
-    'Hãy nhắn Fanpage IGNISIA PTNK hoặc gửi lời nhắn bên dưới, Ban Điều hành sẽ phản hồi.',
-    'Message the IGNISIA PTNK Fanpage or send a note below and the Executive Board will reply.',
-    '请给 IGNISIA PTNK 粉丝专页留言或在下方发送信息，执行委员会会回复。'
+    'Điền biểu mẫu bên dưới hoặc nhắn Fanpage IGNISIA PTNK. Ban Điều hành sẽ liên hệ lại qua email hoặc số điện thoại bạn để lại.',
+    'Fill in the form below or message the IGNISIA PTNK Fanpage. The Executive Board will get back to you by the email or phone number you leave.',
+    '请填写下方表单或给 IGNISIA PTNK 粉丝专页留言。执行委员会会通过您留下的邮箱或电话联系您。'
   ),
 };
 

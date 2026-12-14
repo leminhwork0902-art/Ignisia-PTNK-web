@@ -1,0 +1,111 @@
+# Thứ tự chạy SQL trên Supabase
+
+Tất cả tệp nằm trong `supabase/`. Chạy bằng **Supabase, SQL Editor, New query**, dán nguyên nội dung tệp rồi bấm Run. Mọi tệp cài đặt đều chạy lại nhiều lần vẫn an toàn. Hầu hết có tệp hoàn tác đi kèm, riêng vài tệp thì không (cột "Hoàn tác" ghi rõ).
+
+## Trước khi chạy bất cứ thứ gì
+
+1. Vào **Database, Backups** và tạo bản sao lưu, hoặc chạy `node --env-file=.env.local scripts/backup-csv.mjs` (xem `docs/SAO_LUU_HANG_TUAN.md`). Gói Free không khôi phục được theo thời điểm, nên bản sao lưu này là lối thoát duy nhất.
+2. Nếu có thể, thử trên **một dự án Supabase riêng** trước. Riêng `security.sql` ghi rõ trong đầu tệp rằng nó là bản mẫu, chưa được chạy thử trên cơ sở dữ liệu thật của CLB.
+3. Không dán email thật vào tệp SQL rồi commit. Email quản trị và email người được phép đổi quỹ chỉ nhập trực tiếp trong SQL Editor.
+
+## Bạn đang ở đâu?
+
+| Tình trạng cơ sở dữ liệu | Việc cần làm |
+| --- | --- |
+| Đã chạy đến Đợt 11, chưa chạy Đợt 12 | Làm **Phần B** từ bước 1. Đây là trường hợp thường gặp nhất. |
+| Dự án Supabase mới, chưa có gì | Làm **Phần A** rồi **Phần B**. |
+| Không chắc đã chạy đến đâu | Chạy các câu kiểm tra ở cuối tài liệu, rồi làm tiếp từ tệp đầu tiên chưa có kết quả. |
+
+## Phần A. Nền tảng (chỉ khi dựng mới)
+
+| Thứ tự | Tệp | Làm gì | Hoàn tác |
+| --- | --- | --- | --- |
+| 1 | `security.sql` | Phân quyền cấp hàng (RLS) cho các bảng gốc. Tạo sẵn một dòng quản trị mang email giả `ADMIN_EMAIL_1@example.com`, bạn đổi thành email thật ngay trong SQL Editor. | Không có |
+| 2 | `social-v2.sql` | Bình luận, thả tim, bài mạng xã hội, hồ sơ cá nhân, theo dõi | Không có |
+| 3 | `dot-1.sql` | Bình luận lấy tên và ảnh từ hồ sơ, lưu riêng ảnh đại diện | Không có |
+| 4 | `dot-3.sql`, rồi câu lệnh "BƯỚC 2" ở cuối tệp (chạy trong query mới) | Điểm đóng góp, lịch hoạt động, bảng xếp hạng | Không có |
+| 5 | `dot-3-don-email-giu-cho.sql` | Xóa email quản trị giữ chỗ khỏi cơ sở dữ liệu | Không có |
+| 6 | `dot-5.sql` | Quản trị viên đăng bài thẳng trên web (mục "Tin từ CLB") | Không có |
+| 7 | `dot-6.sql` | Phân quyền 5 cấp, đề xuất chờ duyệt, Nội bộ có bảng riêng, đăng ký hỗ trợ chiến dịch | `dot-6-rollback.sql` |
+| 8 | `dot-7.sql` | Nhật ký làm việc của task | `dot-7-rollback.sql` |
+| 9 | `dot-8.sql` | Bình luận Facebook lưu cùng bài | `dot-8-rollback.sql` |
+| 10 | `dot-9.sql` | Mô tả ảnh cho bài bảng tin | `dot-9-rollback.sql` |
+| 11 | `dot-10.sql` | Web động, quyền theo ban, Bé Lửa hai tầng, thông báo, hành trình, tổ chức tin tưởng | `dot-10-rollback.sql` |
+| 12 | `dot-10-seed.sql` | Nạp câu hỏi thường gặp và ghi chú Bé Lửa. Tệp này do `scripts/gen-faq-sql.mjs` sinh ra, đừng sửa tay. **Bắt buộc** trước `dot-11.sql`. | Nằm trong `dot-10-rollback.sql` |
+| 13 | `dot-10b.sql` | Theo dõi chiến dịch, thông báo riêng, hỏi đáp công khai, nhật ký hành trình | `dot-10b-rollback.sql` |
+| 14 | `dot-10c.sql` | Đăng ký nhận bản tin | `dot-10c-rollback.sql` |
+| 15 | `dot-11.sql` | Đồng bộ bốn thế hệ chiến dịch, workshop và ấn phẩm | `dot-11-rollback.sql` (xóa các chiến dịch do Đợt 11 thêm, đọc kỹ trước khi chạy) |
+| 16 | `dot-11-proposals-content.sql` | Mở loại đề xuất nội dung trang, thông báo chuông cho Ban Điều hành | Không có |
+| 17 | `dot-11-bot-knowledge.sql` | Ba ghi chú Bé Lửa của Đợt 11 | Nằm trong `dot-11-rollback.sql` |
+
+**Xác thực hai yếu tố cho quản trị viên** (`dot-2-aal2-check.sql`, `dot-2-aal2.sql`) là bước riêng, chỉ làm khi mọi quản trị viên đã bật mã TOTP và đăng nhập thử thành công. Chạy `dot-2-aal2-check.sql` trước, và chỉ khi cột `has_totp` của **tất cả** các dòng là `true` mới chạy `dot-2-aal2.sql`. Cần gỡ khẩn cấp thì chạy `dot-2-aal2-rollback.sql`. Nếu bạn chạy `dot-2-aal2.sql` sau khi đã có `dot-10.sql`, chạy lại `dot-10.sql` một lần.
+
+## Phần B. Đợt 12 (chạy đúng thứ tự này)
+
+| Thứ tự | Tệp | Làm gì | Hoàn tác |
+| --- | --- | --- | --- |
+| 1 | `dot-12a-schema-sync.sql` | Thêm cột `sponsors` cho bảng chiến dịch, cột `tier_badge` và `campaigns` cho bảng tổ chức tin tưởng | Không có (chỉ thêm cột, để nguyên không ảnh hưởng gì) |
+| 2 | `dot-12.sql` | Sáu mục: số liệu gây quỹ không nguồn, giờ vào cửa Springlebell, che tên thành viên chưa công khai, ban thứ hai, số tiền Hành trình, ảnh bìa chiến dịch | `dot-12-rollback.sql` |
+| 3 | `dot-12a-bot-knowledge.sql` | Ba ghi chú mới cho Bé Lửa (nhà tài trợ, Springlebell, Thời Niên Khiếu) | `dot-12a-rollback.sql` |
+| 4 | `dot-12b-sponsor.sql` | Biểu mẫu "Đồng hành cùng chúng mình" của trang Nhà tài trợ | `dot-12b-sponsor-rollback.sql` (**xóa bảng lời nhắn**) |
+| 5 | `dot-12c-bot-questions.sql` | Bé Lửa gửi câu hỏi về cho CLB, xem hạn mức hỏi AI | `dot-12c-bot-questions-rollback.sql` (**xóa bảng câu hỏi**) |
+| 6 | `dot-12d-fund-lock.sql` | Khóa tài khoản quỹ và ảnh mã QR ở tầng cơ sở dữ liệu, bắt buộc OTP mới | `dot-12d-fund-lock-rollback.sql` |
+| 7 | `dot-12e-rate-limit.sql` | Giới hạn tốc độ dùng chung cho `api/chat.js` và `api/translate.js` | `dot-12e-rate-limit-rollback.sql` |
+
+Tệp `supabase/dot-12a-bot-knowledge` (không có đuôi `.sql`) là bản cũ còn sót, khác nội dung với bản đúng. Hãy xóa nó, đừng dán vào SQL Editor.
+
+Tệp `supabase/dot-11-fb-social-sync.sql` (nếu có trên máy bạn) do `node scripts/sync-fb-cloudinary.mjs` sinh ra để nhập bài Facebook vào bảng tin. Nó không phải bước cài đặt, chứa nội dung bài và bình luận nên không được đưa lên Git (đã nằm trong `.gitignore`). Kiểm tra bằng `git ls-files supabase/dot-11-fb-social-sync.sql`: nếu lệnh in ra tên tệp nghĩa là tệp từng bị commit, hãy chạy `git rm --cached supabase/dot-11-fb-social-sync.sql`.
+
+Tệp `supabase/giam-sat-7-ngay.sql` **không phải bước cài đặt**. Nó chỉ gồm các câu đọc để theo dõi bảy ngày đầu (lỗi, Bé Lửa, link mời). Xem `docs/SO_TAY_BAN_GIAO.md`.
+
+### Riêng `dot-12.sql`
+
+Tệp chỉ cập nhật dòng còn **nguyên số seed cũ** (bảng chiến dịch, hành trình, giờ Springlebell) và chỉ điền ô đang trống (ban thứ hai). Dòng bạn đã sửa tay thì giữ nguyên. Hai mục nên đọc lại trước khi chạy: mục 4 (đúng hai bạn giữ hai chức chưa?) và mục 6 (ảnh bìa đúng chiến dịch chưa?).
+
+### Riêng `dot-12d-fund-lock.sql` (khóa nơi nhận tiền)
+
+- Sau khi chạy, chỉ **năm người** đổi được tài khoản quỹ và ảnh mã QR: Chủ nhiệm, hai Phó Chủ nhiệm, Trưởng ban và Phó ban của ban Web Developer. Hệ thống xét theo thẻ nhân sự (`org_members`) khớp email đang đăng nhập, nên **kiểm tra thẻ của năm người này đã đúng email chưa** trước khi chạy.
+- Cần thêm người tạm thời thì chèn email vào bảng `fund_editor_emails` ngay trong SQL Editor, không ghi vào tệp.
+- Mọi lần đổi phải đi qua hàm `set_fund_config()` kèm mã OTP gửi về email còn mới (mặc định 10 phút). Bước này đọc mục `amr` trong JWT của Supabase. **Thử trên bản Preview trước**: đăng nhập, vào cài đặt quỹ, đổi thử một ký tự rồi đổi lại. Nếu không qua được bước OTP, tạm tắt riêng bước này bằng `update public.fund_lock_config set require_fresh_otp = false;` (quy tắc năm người vẫn giữ), rồi báo lại cho mình.
+- Chưa chạy tệp này thì web quay về cách lưu cũ, không hỏng.
+- SQL Editor và khóa service role không bị chặn, dùng cho bảo trì.
+
+### Riêng `dot-12e-rate-limit.sql`
+
+Máy chủ gọi bằng khóa anon, không dùng khóa service role. Hoàn tác chỉ xóa bảng đếm tốc độ (không có dữ liệu cần giữ), web tự quay về bộ đếm trong bộ nhớ.
+
+## Câu kiểm tra: tệp nào đã chạy?
+
+Dán từng câu vào SQL Editor. Cột kết quả có giá trị (không phải `null`, `0` hay không có dòng) nghĩa là tệp tương ứng đã chạy.
+
+```sql
+-- dot-12a-schema-sync.sql: có dòng "sponsors" là đã chạy
+select column_name from information_schema.columns
+where table_schema = 'public' and table_name = 'campaigns' and column_name = 'sponsors';
+
+-- dot-12.sql: có dòng org_members_masked là đã chạy
+select proname from pg_proc where proname = 'org_members_masked';
+
+-- dot-12a-bot-knowledge.sql: so_ghi_chu = 1 là đã chạy
+select count(*) as so_ghi_chu from public.bot_notes
+where id = md5('dot12a-sponsors-partners-verified')::uuid;
+
+-- dot-12b-sponsor.sql, dot-12c-bot-questions.sql: cột nào null là chưa chạy
+select to_regclass('public.sponsor_inquiries') as lien_he_nha_tai_tro,
+       to_regclass('public.club_questions')    as cau_hoi_gui_clb,
+       to_regproc('public.chat_quota_peek')    as xem_han_muc;
+
+-- dot-12d-fund-lock.sql
+select to_regproc('public.set_fund_config')      as khoa_quy,
+       to_regclass('public.fund_editor_emails')  as nguoi_duoc_doi;
+
+-- dot-12e-rate-limit.sql
+select to_regproc('public.rate_limit_hit') as gioi_han;
+```
+
+## Nếu có sự cố
+
+1. Dừng ở tệp vừa chạy, đừng chạy tiếp.
+2. Chạy tệp hoàn tác của chính tệp đó (cột "Hoàn tác"). Nếu phải hoàn tác nhiều tệp Đợt 12, đi theo thứ tự ngược: 12e, 12d, 12c, 12b, 12a-rollback, 12.
+3. **Trước khi hoàn tác `dot-12b` hoặc `dot-12c`, xuất dữ liệu ra CSV**, vì hai tệp hoàn tác này xóa luôn bảng lời nhắn và bảng câu hỏi: `node --env-file=.env.local scripts/backup-csv.mjs --with-private --tables sponsor_inquiries,club_questions`.
+4. Báo lại nguyên văn thông báo lỗi của SQL Editor. Thông báo thường nói rõ dòng nào sai.

@@ -637,7 +637,7 @@ export default function SocialFeedV2({
   }, [load]);
 
   // Tự cập nhật bài mới: cứ 5 phút (khi tab đang mở) và mỗi khi quay lại tab sau hơn 1 phút,
-  // nhờ máy chủ kéo bài mới từ Facebook / TikTok về (nếu đã cấu hình, xem HUONG_DAN_BANG_TIN.md) rồi đọc lại danh sách.
+  // nhờ máy chủ kéo bài mới từ Facebook / TikTok về (nếu đã cấu hình, xem docs/HUONG_DAN_BANG_TIN.md) rồi đọc lại danh sách.
   useEffect(() => {
     if (!isSupabaseConfigured || typeof document === 'undefined') return undefined;
     let cancelled = false;

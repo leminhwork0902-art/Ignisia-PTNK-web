@@ -17,8 +17,19 @@ import { safeContentUrl } from '../lib/contentCore';
 import { confirmDialog, noticeDialog } from '../lib/dialog';
 import { useEscapeKey } from '../lib/useEscapeKey';
 import { useTr } from '../lib/tr';
+import { diffWords, sidePartsOf, windowParts } from '../lib/wordDiff';
 
 const LONG_TEXT_LIMIT = 220;
+const WORD_DIFF_MAX_CHARS = 6000;
+
+/** Thêm phần so từng từ cho dòng "Chỉnh sửa" có chữ ở cả hai phía. */
+function withWordDiff(row) {
+  if (row.change !== 'changed' || row.isImage) return row;
+  if (typeof row.before !== 'string' || typeof row.after !== 'string') return row;
+  if (!row.before || !row.after || row.before.length > WORD_DIFF_MAX_CHARS || row.after.length > WORD_DIFF_MAX_CHARS) return row;
+  const d = diffWords(row.before, row.after);
+  return d.changed ? { ...row, segments: d.segments } : row;
+}
 
 function pickTripleLabel(val, tr) {
   if (!val) return '';
@@ -26,7 +37,7 @@ function pickTripleLabel(val, tr) {
   return tr(val.vi || '', val.en || val.vi || '', val.zh || val.vi || '');
 }
 
-function DiffCell({ value, emptyLabel, isImage, tone, tr }) {
+function DiffCell({ value, emptyLabel, isImage, tone, tr, parts = null, side = 'before' }) {
   const [expanded, setExpanded] = useState(false);
   if (!value) {
     return <span className="italic text-slate-400">{emptyLabel}</span>;
@@ -34,6 +45,23 @@ function DiffCell({ value, emptyLabel, isImage, tone, tr }) {
   const safeImg = isImage ? safeContentUrl(value) : '';
   const isLong = value.length > LONG_TEXT_LIMIT;
   const shown = isLong && !expanded ? `${value.slice(0, LONG_TEXT_LIMIT)}…` : value;
+
+  // Có so từng từ: hiện cả câu, từ bỏ gạch ngang nền đỏ, từ thêm gạch chân nền xanh (không chỉ dựa vào màu).
+  let content = shown;
+  if (parts) {
+    const w = expanded ? { parts, cutStart: false, cutEnd: false } : windowParts(parts, LONG_TEXT_LIMIT);
+    const Mark = side === 'before' ? 'del' : 'ins';
+    const markClass = side === 'before'
+      ? 'rounded-sm bg-rose-200/80 px-0.5 text-rose-950 line-through decoration-rose-600 decoration-2'
+      : 'rounded-sm bg-emerald-200/80 px-0.5 text-emerald-950 underline decoration-emerald-700 decoration-2';
+    content = (
+      <>
+        {w.cutStart ? '… ' : ''}
+        {w.parts.map((p, i) => (p.mark ? <Mark key={i} className={markClass}>{p.text}</Mark> : <span key={i}>{p.text}</span>))}
+        {w.cutEnd ? ' …' : ''}
+      </>
+    );
+  }
 
   return (
     <div className="space-y-1.5">
@@ -45,7 +73,7 @@ function DiffCell({ value, emptyLabel, isImage, tone, tr }) {
         />
       )}
       <div className={`whitespace-pre-wrap break-words leading-relaxed ${tone}`}>
-        {shown}
+        {content}
       </div>
       {isLong && (
         <button
@@ -93,7 +121,7 @@ function SiteContentDiff({ proposal, tr }) {
       pickTripleLabel(sec?.label, tr) ||
       key;
     return {
-      rows: diff.rows,
+      rows: diff.rows.map(withWordDiff),
       truncated: diff.truncated,
       drifted: hasDrift,
       sectionTitle: label,
@@ -175,6 +203,15 @@ function SiteContentDiff({ proposal, tr }) {
               )}
             </p>
           ) : (
+            <>
+            {rows.some((r) => r.segments) && (
+              <p className="text-[11px] text-slate-600" data-testid="word-diff-legend">
+                {tr('So từng từ: ', 'Word by word: ', '逐词对比：')}
+                <del className="rounded-sm bg-rose-200/80 px-1 text-rose-950 line-through decoration-rose-600">{tr('đỏ gạch ngang là bỏ', 'red struck-through is removed', '红色删除线为删去')}</del>
+                {' · '}
+                <ins className="rounded-sm bg-emerald-200/80 px-1 text-emerald-950 underline decoration-emerald-700">{tr('xanh gạch chân là thêm', 'green underlined is added', '绿色下划线为新增')}</ins>
+              </p>
+            )}
             <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
               <table className="w-full min-w-[520px] table-fixed border-collapse text-xs">
                 <thead>
@@ -206,6 +243,8 @@ function SiteContentDiff({ proposal, tr }) {
                           isImage={r.isImage}
                           tone={r.change === 'removed' ? 'text-rose-900 line-through decoration-rose-400' : 'text-rose-950'}
                           tr={tr}
+                          parts={r.segments ? sidePartsOf(r.segments, 'before') : null}
+                          side="before"
                         />
                       </td>
                       <td className={`px-3 py-2.5 ${r.after ? 'bg-emerald-50/50' : ''}`}>
@@ -213,8 +252,10 @@ function SiteContentDiff({ proposal, tr }) {
                           value={r.after}
                           emptyLabel={tr('— (đã xóa)', '— (removed)', '—（已删除）')}
                           isImage={r.isImage}
-                          tone="text-emerald-950 font-medium"
+                          tone="text-emerald-950"
                           tr={tr}
+                          parts={r.segments ? sidePartsOf(r.segments, 'after') : null}
+                          side="after"
                         />
                       </td>
                     </tr>
@@ -222,6 +263,7 @@ function SiteContentDiff({ proposal, tr }) {
                 </tbody>
               </table>
             </div>
+            </>
           )}
 
           {truncated && (

@@ -1,0 +1,45 @@
+# Dự phòng cho lịch tự đồng bộ sao kê.
+# vercel.json đặt cron "*/15 * * * *" cho /api/sync-statement, nhưng gói Vercel Hobby chỉ cho cron chạy tối đa 1 lần mỗi ngày
+# (khai báo dày hơn có thể làm lần deploy báo lỗi). Nếu CLB dùng gói Hobby, bật tệp này để GitHub gọi thay.
+# Chỉ chạy khi đã đặt biến kho (Variables) ENABLE_GH_SYNC = true, nên mặc định không làm gì và không chạy trùng với cron của Vercel.
+# Cần 2 bí mật trong Settings > Secrets and variables > Actions:
+#   SITE_URL     địa chỉ gốc của web, có https:// và không có dấu / ở cuối
+#   CRON_SECRET  đúng giá trị CRON_SECRET đang đặt trên Vercel
+# Không ghi bí mật vào tệp này. GitHub có thể trễ vài phút so với giờ hẹn, và tự tắt lịch nếu kho không có hoạt động trong 60 ngày.
+name: Đồng bộ sao kê (dự phòng cho Vercel Hobby)
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-statement
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: ${{ vars.ENABLE_GH_SYNC == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Gọi /api/sync-statement
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -eu
+          if [ -z "${SITE_URL}" ] || [ -z "${CRON_SECRET}" ]; then
+            echo "Thiếu SITE_URL hoặc CRON_SECRET trong Secrets của kho." >&2
+            exit 1
+          fi
+          case "${SITE_URL}" in
+            https://*) ;;
+            *) echo "SITE_URL phải bắt đầu bằng https://" >&2; exit 1 ;;
+          esac
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${SITE_URL%/}/api/sync-statement"
+          echo

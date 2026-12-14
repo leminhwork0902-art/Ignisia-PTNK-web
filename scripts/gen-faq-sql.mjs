@@ -8,7 +8,7 @@
  * Mọi câu lệnh đều "on conflict do nothing" / "where not exists": chạy lại nhiều lần không ghi đè nội dung quản trị viên đã sửa.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FAQ_SEED } from '../src/data/faqSeed.js';
 import { BOT_NOTES_SEED } from '../src/data/botNotesSeed.js';
@@ -72,12 +72,12 @@ export function build() {
   return `${out.join('\n')}\n`;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && basename(process.argv[1]) === 'gen-faq-sql.mjs' && fileURLToPath(import.meta.url) === process.argv[1]) {
   const sql = build();
   if (process.argv.includes('--check')) {
     let cur = '';
     try {
-      cur = readFileSync(OUT, 'utf8');
+      cur = readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n');
     } catch {
       /* chưa có file */
     }

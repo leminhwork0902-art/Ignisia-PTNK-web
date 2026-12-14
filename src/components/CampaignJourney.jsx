@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, CalendarDays, Loader2, Plus, Route, Sparkles } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, CalendarDays, Loader2, MapPin, Plus, Route, Sparkles } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import { useCampaignRows } from '../lib/campaignRows';
 import { useEditAccess } from '../lib/editAccess';
@@ -10,6 +10,7 @@ import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { useJourney } from '../lib/orgsApp';
 import { pickText } from '../lib/contentCore';
 import { CAMPAIGN_GENS, getGenMeta, inferCampaignGen } from '../lib/campaignFilter';
+import { campaignAddresses, hasMapPlace, matchCanonicalPlace } from '../lib/mapPlaces';
 import { formatVnd, useTr } from '../lib/tr';
 
 const fmtNum = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0));
@@ -18,6 +19,39 @@ function formatTimelineDate(iso, approx, tr) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
   const text = m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || '');
   return approx ? `${text} · ${tr('ước lượng', 'estimated', '估算')}` : text;
+}
+
+function resolveMilestonePlace(entry, matchedCampaign) {
+  if (!entry) return null;
+  const fromCampaign = matchedCampaign
+    ? matchCanonicalPlace(
+        `${matchedCampaign.title || ''} ${matchedCampaign.eventAddress || ''} ${matchedCampaign.recipientAddress || ''} ${matchedCampaign.location || ''}`,
+        matchedCampaign.placeSlug || ''
+      )
+    : null;
+  if (fromCampaign) return { placeSlug: fromCampaign.slug, label: fromCampaign.title };
+
+  const text = `${pickText(entry.title, 'vi') || ''} ${pickText(entry.note, 'vi') || ''}`;
+  const fromText = matchCanonicalPlace(text, entry.placeSlug || '');
+  if (fromText) return { placeSlug: fromText.slug, label: fromText.title };
+
+  if (matchedCampaign && hasMapPlace(matchedCampaign)) {
+    const firstAddr = campaignAddresses(matchedCampaign)[0]?.address || '';
+    return { campaignId: matchedCampaign.id, address: firstAddr, label: firstAddr };
+  }
+  return null;
+}
+
+function navigateToMapTarget(target, onOpenMap) {
+  if (!target) return;
+  if (onOpenMap) {
+    onOpenMap(target);
+    return;
+  }
+  if (typeof window === 'undefined') return;
+  const qs = target.placeSlug ? `?place=${encodeURIComponent(target.placeSlug)}` : '';
+  window.history.pushState(null, '', `/ban-do${qs}`);
+  window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
 function AddUpdate({ campaignId, onDone, tr }) {
@@ -120,11 +154,12 @@ function AddUpdate({ campaignId, onDone, tr }) {
 
 /**
  * Cây hành trình CLB 1 trục xuyên suốt từ Gen 1.0 (08/2023) đến Gen 4.0 (12/2026).
- * Phân màu từng Gen, gắn nhãn (ước lượng) với mốc chưa đủ ngày, và bấm vào từng mốc mở thẳng chi tiết chiến dịch.
+ * Phân màu từng Gen, gắn nhãn (ước lượng) với mốc chưa đủ ngày, liên kết 2 chiều sang Chiến dịch và Bản đồ.
  */
 export function ClubJourneyTimeline({
   campaigns = [],
   onSelectCampaign,
+  onOpenMap,
   highlightMilestoneId = '',
   className = '',
 }) {
@@ -139,6 +174,17 @@ export function ClubJourneyTimeline({
     });
     return map;
   }, [campaigns]);
+
+  // Khi nhảy từ modal chiến dịch về đúng mốc trên Cây hành trình, đảm bảo mốc đang hiện và tự cuộn tới.
+  useEffect(() => {
+    if (!highlightMilestoneId) return;
+    setGenFilter('all');
+    const timer = setTimeout(() => {
+      const el = document.getElementById(`milestone-${highlightMilestoneId}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [highlightMilestoneId]);
 
   const sorted = useMemo(() => {
     const list = [...entries].sort((a, b) => b.happenedOn.localeCompare(a.happenedOn));
@@ -214,12 +260,14 @@ export function ClubJourneyTimeline({
         {sorted.map((it) => {
           const gen = getGenMeta(inferCampaignGen(it));
           const isHighlighted = Boolean(highlightMilestoneId && highlightMilestoneId === it.id);
+          const matchedCamp = it.campaignId ? campaignById.get(String(it.campaignId)) : null;
           const hasLink = Boolean(it.campaignId);
+          const mapTarget = resolveMilestonePlace(it, matchedCamp);
           return (
             <li
               key={it.id}
               id={`milestone-${it.id}`}
-              className={`relative rounded-2xl border p-4 transition ${
+              className={`relative scroll-mt-28 rounded-2xl border p-4 transition ${
                 isHighlighted
                   ? 'border-brand bg-orange-50/70 ring-2 ring-brand/30'
                   : 'border-slate-200/80 bg-slate-50/50 hover:border-orange-200 hover:bg-white'
@@ -251,23 +299,36 @@ export function ClubJourneyTimeline({
                   {it.note ? <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">{pickText(it.note, tr.lang)}</p> : null}
                   {it.amount > 0 || it.meals > 0 ? (
                     <p className="mt-1.5 text-xs font-bold text-brand">
-                      {it.amount > 0 ? `${it.approx ? `${tr('khoảng', 'about', '约')} ` : ''}${formatVnd(it.amount)}` : ''}
+                      {it.amount > 0 ? `${it.approx ? `${tr('khoảng', 'about', '约')} ` : ''}${formatVnd(it.amount, tr.lang)}` : ''}
                       {it.amount > 0 && it.meals > 0 ? ' · ' : ''}
                       {it.meals > 0 ? `${it.approx ? `${tr('khoảng', 'about', '约')} ` : ''}${fmtNum(it.meals)} ${tr('suất ăn', 'meals', '份餐')}` : ''}
                     </p>
                   ) : null}
                 </div>
 
-                {hasLink ? (
-                  <button
-                    type="button"
-                    onClick={() => openLinkedCampaign(it)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-50 px-3 py-1.5 text-xs font-extrabold text-brand transition hover:bg-orange-100"
-                  >
-                    {tr('Xem chi tiết', 'View details', '查看详情')}
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                ) : null}
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  {mapTarget ? (
+                    <button
+                      type="button"
+                      onClick={() => navigateToMapTarget(mapTarget, onOpenMap)}
+                      title={mapTarget.label}
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:border-brand hover:text-brand"
+                    >
+                      <MapPin className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                      {tr('Bản đồ', 'Map', '地图')}
+                    </button>
+                  ) : null}
+                  {hasLink ? (
+                    <button
+                      type="button"
+                      onClick={() => openLinkedCampaign(it)}
+                      className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1.5 text-xs font-extrabold text-brand transition hover:bg-orange-100"
+                    >
+                      {tr('Xem chi tiết', 'View details', '查看详情')}
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
               </div>
             </li>
           );
@@ -279,10 +340,10 @@ export function ClubJourneyTimeline({
 
 /**
  * Nhật ký hành trình của chiến dịch bên trong CampaignDetailModal:
- * - Hiển thị vị trí chiến dịch trên Cây hành trình 4 Gen + nút "← Xem vị trí trên Cây hành trình".
+ * - Hiển thị vị trí chiến dịch trên Cây hành trình 4 Gen + nút "← Xem vị trí trên Cây hành trình" + nút "Xem trên Bản đồ".
  * - Hiển thị các mốc cập nhật tiến độ theo thời gian (bảng campaign_updates).
  */
-export default function CampaignJourney({ campaign, onJumpToTimeline }) {
+export default function CampaignJourney({ campaign, onJumpToTimeline, onOpenMap }) {
   const tr = useTr();
   const { tier } = useEditAccess();
   const isAdmin = tier === TIER.ADMIN;
@@ -299,6 +360,19 @@ export default function CampaignJourney({ campaign, onJumpToTimeline }) {
     [journeyEntries, campaign.id]
   );
 
+  const mapTarget = useMemo(() => {
+    const matched = matchCanonicalPlace(
+      `${campaign.title || ''} ${campaign.eventAddress || ''} ${campaign.recipientAddress || ''} ${campaign.location || ''}`,
+      campaign.placeSlug || ''
+    );
+    if (matched) return { placeSlug: matched.slug, campaignId: campaign.id, label: matched.title };
+    if (hasMapPlace(campaign)) {
+      const firstAddr = campaignAddresses(campaign)[0]?.address || '';
+      return { campaignId: campaign.id, address: firstAddr, label: firstAddr };
+    }
+    return null;
+  }, [campaign]);
+
   const gen = getGenMeta(campaign);
 
   const jumpToClubTree = () => {
@@ -307,7 +381,7 @@ export default function CampaignJourney({ campaign, onJumpToTimeline }) {
       return;
     }
     if (typeof window === 'undefined') return;
-    const hash = linkedMilestone ? `#milestone-${linkedMilestone.id}` : '#hanh-trinh';
+    const hash = linkedMilestone ? `#milestone-${linkedMilestone.id}` : '#cay-hanh-trinh';
     const el = document.querySelector(hash) || document.getElementById('cay-hanh-trinh') || document.getElementById('hanh-trinh');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -318,7 +392,7 @@ export default function CampaignJourney({ campaign, onJumpToTimeline }) {
   };
 
   const showJournal = isSupabaseConfigured && status !== 'offline' && (items.length > 0 || isAdmin);
-  if (!showJournal && !linkedMilestone) return null;
+  if (!showJournal && !linkedMilestone && !mapTarget) return null;
 
   return (
     <section
@@ -338,15 +412,28 @@ export default function CampaignJourney({ campaign, onJumpToTimeline }) {
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={jumpToClubTree}
-          className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50/70 px-3 py-1.5 text-xs font-extrabold text-brand transition hover:bg-orange-100"
-          data-testid="jump-to-club-journey"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          {tr('Xem vị trí trên Cây hành trình', 'View on Club Timeline', '查看社团历程树位置')}
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {mapTarget ? (
+            <button
+              type="button"
+              onClick={() => navigateToMapTarget(mapTarget, onOpenMap)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-brand hover:text-brand"
+              data-testid="jump-to-campaign-map"
+            >
+              <MapPin className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+              {tr('Xem trên bản đồ', 'View on map', '在地图上查看')}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={jumpToClubTree}
+            className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50/70 px-3 py-1.5 text-xs font-extrabold text-brand transition hover:bg-orange-100"
+            data-testid="jump-to-club-journey"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            {tr('Xem vị trí trên Cây hành trình', 'View on Club Timeline', '查看社团历程树位置')}
+          </button>
+        </div>
       </div>
 
       {linkedMilestone ? (

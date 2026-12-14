@@ -7,9 +7,14 @@ import { contentStore, useContentVersion } from '../../lib/contentApp';
 import { openContentEditor } from '../../lib/contentBus';
 import { confirmDialog, noticeDialog } from '../../lib/dialog';
 import { answerQuestion, ANSWER_MAX } from '../../lib/campaignQna';
-import { cleanNoticeRow, formatAudit, listRows, removeRow, restoreTrash, sendPush, summarizeStats, tableName, trashDaysLeft, trashLabel } from '../../lib/manageCore';
+import { groupFeedback, noteDraftFromFeedback, questionsToCsvRows, QUESTION_STATUS_FLOW } from '../../lib/monitorCore';
+import { cleanNoticeRow, formatAudit, listRows, removeRow, restoreTrash, saveRow, sendPush, summarizeStats, tableName, trashDaysLeft, trashLabel } from '../../lib/manageCore';
 import { supabase } from '../../lib/supabaseClient';
+import { buildCsv } from '../../lib/csv';
 import { subscribersToCsv, summarizeSubscribers } from '../../lib/newsletter';
+import { printOrigin } from '../../lib/printSheet';
+import { safeUrl } from '../../lib/safeUrl';
+import { SPONSOR_BUDGETS, SPONSOR_KINDS, inquiriesToCsvRows } from '../../lib/sponsorInquiry';
 import { downloadBlob } from '../../lib/thankYou';
 import { timeAgo, useTr } from '../../lib/tr';
 
@@ -431,6 +436,133 @@ export function ErrorsTab() {
   );
 }
 
+/* ---------------------------------------------------------------- Nhà tài trợ */
+const INQUIRY_STATUS = [
+  { id: 'new', label: ['Mới', 'New', '新'], tone: 'orange' },
+  { id: 'contacted', label: ['Đã liên hệ', 'Contacted', '已联系'], tone: 'amber' },
+  { id: 'done', label: ['Xong', 'Done', '已完成'], tone: 'green' },
+  { id: 'spam', label: ['Rác', 'Spam', '垃圾'], tone: 'slate' },
+];
+
+export function SponsorInquiriesTab() {
+  const tr = useTr();
+  const [state, setState] = useState({ rows: [], status: 'loading', error: '' });
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState('open');
+  const reload = useCallback(async () => {
+    const r = await listRows(supabase, 'sponsor_inquiries', { order: 'created_at', ascending: false, limit: 2000 });
+    setState({ rows: r.rows, status: r.ok ? 'ready' : 'error', error: r.error || '' });
+  }, []);
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  const counts = useMemo(() => {
+    const c = { open: 0, new: 0, contacted: 0, done: 0, spam: 0, all: state.rows.length };
+    state.rows.forEach((r) => {
+      if (c[r.status] !== undefined) c[r.status] += 1;
+      if (r.status === 'new' || r.status === 'contacted') c.open += 1;
+    });
+    return c;
+  }, [state.rows]);
+  const shown = useMemo(() => {
+    const n = q.trim().toLowerCase();
+    return state.rows
+      .filter((r) => (filter === 'all' ? true : filter === 'open' ? r.status === 'new' || r.status === 'contacted' : r.status === filter))
+      .filter((r) => !n || [r.org, r.contact_name, r.email, r.phone].some((v) => String(v || '').toLowerCase().includes(n)))
+      .slice(0, 300);
+  }, [state.rows, q, filter]);
+
+  const setStatus = async (r, status) => {
+    const x = await saveRow(supabase, 'sponsor_inquiries', { id: r.id, status }, { isNew: false });
+    if (!x.ok) noticeDialog({ message: errorText(x.error, tr), tone: 'warning' });
+    else reload();
+  };
+  const del = async (r) => {
+    if (!(await confirmDialog({ message: tr(`Xóa hẳn lời nhắn của "${r.org}"? Việc này không hoàn tác được.`, `Delete the message from "${r.org}" for good? This cannot be undone.`, `永久删除“${r.org}”的留言？此操作无法撤销。`) }))) return;
+    const x = await removeRow(supabase, 'sponsor_inquiries', r.id);
+    if (!x.ok) noticeDialog({ message: errorText(x.error, tr), tone: 'warning' });
+    else reload();
+  };
+  const exportCsv = () => {
+    const { headers, rows } = inquiriesToCsvRows(state.rows);
+    downloadBlob(new Blob([buildCsv(headers, rows)], { type: 'text/csv;charset=utf-8' }), `nha-tai-tro-ignisia-${new Date().toISOString().slice(0, 10)}.csv`);
+  };
+  const kindName = (id) => tr(...(SPONSOR_KINDS.find((k) => k.id === id) || { label: [id, id, id] }).label);
+  const budgetName = (id) => tr(...(SPONSOR_BUDGETS.find((b) => b.id === id) || { label: [id, id, id] }).label);
+  const statusLabel = (id) => tr(...(INQUIRY_STATUS.find((s) => s.id === id) || { label: [id, id, id] }).label);
+  const chips = [
+    { id: 'open', label: tr('Cần xử lý', 'To handle', '待处理') },
+    ...INQUIRY_STATUS.map((s) => ({ id: s.id, label: statusLabel(s.id) })),
+    { id: 'all', label: tr('Tất cả', 'All', '全部') },
+  ];
+
+  return (
+    <div className="space-y-4" data-testid="manage-sponsors">
+      <Notice tone="info">
+        {tr(
+          'Web chỉ LƯU lời nhắn từ trang Nhà tài trợ, KHÔNG tự gửi thư. Hãy trả lời bằng email hoặc điện thoại người gửi để lại, rồi đổi trạng thái để cả Ban không trả lời trùng. Thông tin chỉ Ban Điều hành và Ban Dev xem được.',
+          'The site only STORES messages from the Sponsors page and does NOT email anyone. Reply by the email or phone the sender left, then change the status so nobody answers twice. Only the Executive Board and Dev department can see this.',
+          '网站只保存“赞助商”页面的留言，不会自动发信。请通过对方留下的邮箱或电话回复，然后更改状态，避免重复回复。仅执行委员会和技术组可查看。'
+        )}
+      </Notice>
+      <div className="flex flex-wrap items-center gap-2">
+        {chips.map((c) => (
+          <button key={c.id} type="button" onClick={() => setFilter(c.id)} data-testid={`sponsor-filter-${c.id}`} aria-pressed={filter === c.id} className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold ${filter === c.id ? 'bg-brand text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-brand hover:text-brand'}`}>
+            {c.label} <span className="tabular-nums opacity-80">{counts[c.id]}</span>
+          </button>
+        ))}
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Tìm đơn vị, tên, email…', 'Search organisation, name, email…', '搜索单位、姓名、邮箱…')} className={`${INPUT} max-w-xs`} />
+        <div className="ml-auto">
+          <Btn icon={Download} onClick={exportCsv} testid="sponsor-export">{tr('Xuất CSV', 'Export CSV', '导出 CSV')}</Btn>
+        </div>
+      </div>
+      {state.status === 'error' ? <Notice tone="warn">{errorText(state.error, tr)}</Notice> : null}
+      {shown.length === 0 && state.status === 'ready' ? <Empty>{tr('Chưa có lời nhắn nào ở mục này.', 'No messages in this view yet.', '此栏目暂无留言。')}</Empty> : (
+        <ul className="space-y-3">
+          {shown.map((r) => {
+            const deckRaw = safeUrl(r.deck_url, '');
+            const deck = /^https:\/\//i.test(deckRaw) ? deckRaw : '';
+            return (
+              <li key={r.id} className="rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-5" data-testid="sponsor-row">
+                <div className="flex flex-wrap items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-sm font-extrabold text-slate-900">{r.org}</p>
+                    <p className="text-xs text-slate-500">{r.contact_name} · {timeAgo(r.created_at, tr)} · {r.lang}</p>
+                  </div>
+                  <Badge tone={(INQUIRY_STATUS.find((s) => s.id === r.status) || {}).tone || 'slate'}>{statusLabel(r.status)}</Badge>
+                </div>
+                <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  {r.email ? <a className="break-all font-bold text-brand hover:underline" href={`mailto:${r.email}`}>{r.email}</a> : null}
+                  {r.phone ? <a className="font-bold text-brand hover:underline" href={`tel:${r.phone}`}>{r.phone}</a> : null}
+                </p>
+                <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-xs text-slate-600 sm:grid-cols-2">
+                  {(r.kinds || []).length ? <div><dt className="inline font-bold text-slate-700">{tr('Hình thức: ', 'Kind: ', '形式：')}</dt><dd className="inline">{r.kinds.map(kindName).join(', ')}</dd></div> : null}
+                  <div><dt className="inline font-bold text-slate-700">{tr('Ngân sách: ', 'Budget: ', '预算：')}</dt><dd className="inline">{budgetName(r.budget)}</dd></div>
+                  {r.interest ? <div><dt className="inline font-bold text-slate-700">{tr('Quan tâm: ', 'Interested in: ', '感兴趣：')}</dt><dd className="inline">{r.interest}</dd></div> : null}
+                  {r.timeframe ? <div><dt className="inline font-bold text-slate-700">{tr('Thời gian: ', 'Timing: ', '时间：')}</dt><dd className="inline">{r.timeframe}</dd></div> : null}
+                  {r.benefits ? <div className="sm:col-span-2"><dt className="inline font-bold text-slate-700">{tr('Quyền lợi mong muốn: ', 'Benefits wanted: ', '期望权益：')}</dt><dd className="inline">{r.benefits}</dd></div> : null}
+                  {deck ? <div className="sm:col-span-2"><dt className="inline font-bold text-slate-700">{tr('Hồ sơ: ', 'Profile: ', '资料：')}</dt><dd className="inline"><a className="break-all text-brand hover:underline" href={deck} target="_blank" rel="noopener noreferrer">{deck}</a></dd></div> : null}
+                </dl>
+                {r.note ? <p className="mt-3 whitespace-pre-wrap break-words rounded-2xl bg-slate-50 px-3 py-2 text-sm leading-relaxed text-slate-700">{r.note}</p> : null}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                    {tr('Trạng thái', 'Status', '状态')}
+                    <select value={r.status} onChange={(e) => setStatus(r, e.target.value)} data-testid="sponsor-status" className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold">
+                      {INQUIRY_STATUS.map((s) => <option key={s.id} value={s.id}>{statusLabel(s.id)}</option>)}
+                    </select>
+                  </label>
+                  <div className="ml-auto"><Btn tone="danger" icon={Trash2} onClick={() => del(r)}>{tr('Xóa', 'Delete', '删除')}</Btn></div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- Bản tin */
 export function NewsletterTab() {
   const tr = useTr();
@@ -450,7 +582,7 @@ export function NewsletterTab() {
   }, [state.rows, q]);
 
   const exportCsv = () => {
-    const csv = subscribersToCsv(state.rows, { baseUrl: window.location.origin });
+    const csv = subscribersToCsv(state.rows, { baseUrl: printOrigin(window.location.origin) });
     downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `ban-tin-ignisia-${new Date().toISOString().slice(0, 10)}.csv`);
   };
   const del = async (r) => {
@@ -496,6 +628,173 @@ export function NewsletterTab() {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Giám sát (câu hỏi gửi CLB + phản hồi 👎 của Bé Lửa) */
+const Q_STATUS_LABEL = {
+  new: ['Mới', 'New', '新'],
+  answered: ['Đã trả lời', 'Answered', '已回复'],
+  added_to_faq: ['Đã thêm vào Hỏi đáp', 'Added to FAQ', '已加入问答'],
+  spam: ['Rác', 'Spam', '垃圾'],
+};
+
+export function MonitorTab() {
+  const tr = useTr();
+  const [questions, setQuestions] = useState({ rows: [], status: 'loading', error: '' });
+  const [feedback, setFeedback] = useState({ rows: [], status: 'loading', error: '' });
+  const [filter, setFilter] = useState('new');
+  const [busy, setBusy] = useState('');
+  const [added, setAdded] = useState(() => new Set());
+
+  const reload = useCallback(async () => {
+    const [q, f] = await Promise.all([
+      listRows(supabase, 'club_questions', { order: 'created_at', ascending: false, limit: 200 }),
+      listRows(supabase, 'chat_feedback', { order: 'at', ascending: false, limit: 500 }),
+    ]);
+    setQuestions({ rows: q.rows, status: q.ok ? 'ready' : 'error', error: q.error || '' });
+    setFeedback({ rows: f.rows, status: f.ok ? 'ready' : 'error', error: f.error || '' });
+  }, []);
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  const shownQuestions = useMemo(() => questions.rows.filter((r) => filter === 'all' || r.status === filter), [questions.rows, filter]);
+  const groups = useMemo(() => groupFeedback(feedback.rows).slice(0, 30), [feedback.rows]);
+  const newCount = questions.rows.filter((r) => r.status === 'new').length;
+
+  const setStatus = async (row, status) => {
+    setBusy(`q:${row.id}`);
+    const r = await saveRow(supabase, 'club_questions', { id: row.id, status }, { isNew: false });
+    setBusy('');
+    if (!r.ok) {
+      noticeDialog({ message: errorText(r.error, tr), tone: 'warning' });
+      return;
+    }
+    setQuestions((s) => ({ ...s, rows: s.rows.map((x) => (x.id === row.id ? { ...x, status } : x)) }));
+  };
+
+  const addNote = async (g) => {
+    setBusy(`f:${g.key}`);
+    const r = await saveRow(supabase, 'bot_notes', noteDraftFromFeedback(g), { isNew: true });
+    setBusy('');
+    if (!r.ok) {
+      noticeDialog({ message: errorText(r.error, tr), tone: 'warning' });
+      return;
+    }
+    setAdded((s) => new Set(s).add(g.key));
+  };
+
+  const exportCsv = () => {
+    const { headers, rows } = questionsToCsvRows(shownQuestions);
+    downloadBlob(new Blob([buildCsv(headers, rows)], { type: 'text/csv;charset=utf-8;' }), 'cau-hoi-gui-clb.csv');
+  };
+
+  const filters = ['new', 'answered', 'added_to_faq', 'spam', 'all'];
+  return (
+    <div className="space-y-8" data-testid="manage-monitor">
+      <section className="space-y-3" aria-labelledby="mon-q">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="mon-q" className="text-base font-extrabold text-slate-900">
+            {tr('Câu hỏi gửi cho CLB', 'Questions sent to the club', '发给社团的问题')}
+            {newCount > 0 ? <span className="ml-2"><Badge tone="orange">{tr(`${newCount} mới`, `${newCount} new`, `${newCount} 条新`)}</Badge></span> : null}
+          </h2>
+          <Btn icon={Download} onClick={exportCsv} disabled={!shownQuestions.length} testid="mon-csv">{tr('Xuất CSV', 'Export CSV', '导出 CSV')}</Btn>
+        </div>
+        <p className="text-xs text-slate-500">
+          {tr(
+            'Khách bấm "Gửi câu hỏi cho CLB" ở khung chat khi Bé Lửa chưa trả lời được. Cách liên hệ (nếu có) chỉ hiện ở đây và không có trong tệp CSV. Câu hỏi tự xóa sau 180 ngày.',
+            'Visitors press "Send a question to the club" in the chat when Bé Lửa cannot answer. Contact details (if given) show only here and are left out of the CSV. Questions are deleted after 180 days.',
+            '当小火苗无法回答时，访客可在聊天窗口点击“向社团提问”。联系方式（如有）仅在此显示，不会出现在 CSV 中。问题 180 天后自动删除。'
+          )}
+        </p>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr('Lọc theo trạng thái', 'Filter by status', '按状态筛选')}>
+          {filters.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+              className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold ${filter === f ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-brand'}`}
+            >
+              {f === 'all' ? tr('Tất cả', 'All', '全部') : tr(...Q_STATUS_LABEL[f])}
+            </button>
+          ))}
+        </div>
+        {questions.status === 'error' ? <Notice tone="warn">{errorText(questions.error, tr)}</Notice> : null}
+        {questions.status === 'ready' && shownQuestions.length === 0 ? <Empty>{tr('Chưa có câu hỏi nào ở mục này.', 'No questions in this view.', '此分类下暂无问题。')}</Empty> : null}
+        {shownQuestions.length > 0 ? (
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white" data-testid="mon-questions">
+            {shownQuestions.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-sm font-bold text-slate-900">{r.question}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    {String(r.created_at || '').slice(0, 10)} · {String(r.lang || 'vi').toUpperCase()} · {timeAgo(r.created_at, tr)}
+                    {r.contact ? <> · <span className="font-semibold text-slate-700">{r.contact}</span></> : null}
+                  </p>
+                </div>
+                <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                  <span className="sr-only">{tr('Trạng thái', 'Status', '状态')}</span>
+                  <select
+                    value={r.status}
+                    disabled={busy === `q:${r.id}`}
+                    onChange={(e) => setStatus(r, e.target.value)}
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+                    data-testid="mon-q-status"
+                  >
+                    {QUESTION_STATUS_FLOW.map((s) => (
+                      <option key={s} value={s}>{tr(...Q_STATUS_LABEL[s])}</option>
+                    ))}
+                  </select>
+                </label>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      <section className="space-y-3" aria-labelledby="mon-f">
+        <h2 id="mon-f" className="text-base font-extrabold text-slate-900">{tr('Câu trả lời bị chê 👎', 'Answers marked 👎', '被点踩的回答')}</h2>
+        <p className="text-xs text-slate-500">
+          {tr(
+            'Gom theo câu hỏi, nhiều lượt chê nhất lên đầu. Bấm "Tạo ghi chú nháp" để đưa câu hỏi sang tab Ghi chú cho Bé Lửa dưới dạng bản nháp (chưa hiện cho khách) rồi viết câu trả lời đúng.',
+            'Grouped by question, most 👎 first. Press "Create draft note" to move the question to the Notes for Bé Lửa tab as a draft (not shown to visitors) and then write the right answer.',
+            '按问题分组，点踩最多的排在前面。点击“创建笔记草稿”可把问题以草稿形式放入“小火苗笔记”（访客看不到），再写出正确答案。'
+          )}
+        </p>
+        {feedback.status === 'error' ? <Notice tone="warn">{errorText(feedback.error, tr)}</Notice> : null}
+        {feedback.status === 'ready' && groups.length === 0 ? <Empty>{tr('Chưa có câu trả lời nào bị chê. Tốt quá!', 'No answers have been marked down. Nice!', '暂无被点踩的回答。')}</Empty> : null}
+        {groups.length > 0 ? (
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white" data-testid="mon-feedback">
+            {groups.map((g) => (
+              <li key={g.key} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-sm font-bold text-slate-900">
+                    <Badge tone="red">{g.down}× 👎</Badge> {g.up > 0 ? <Badge tone="green">{g.up}× 👍</Badge> : null} {g.question}
+                  </p>
+                  {g.answer ? <p className="mt-1 line-clamp-3 break-words text-[11px] text-slate-500">{g.answer}</p> : null}
+                  <p className="mt-0.5 text-[11px] text-slate-400">{String(g.lang).toUpperCase()} · {g.source === 'faq' ? tr('Hỏi đáp', 'FAQ', '问答') : 'AI'} · {timeAgo(g.last, tr)}</p>
+                </div>
+                {added.has(g.key) ? (
+                  <Badge tone="green">{tr('Đã tạo bản nháp', 'Draft created', '已创建草稿')}</Badge>
+                ) : (
+                  <Btn icon={Send} onClick={() => addNote(g)} busy={busy === `f:${g.key}`} testid="mon-add-note">{tr('Tạo ghi chú nháp', 'Create draft note', '创建笔记草稿')}</Btn>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      <Notice>
+        {tr(
+          'Lỗi kỹ thuật trên trình duyệt (đã gom các lỗi giống nhau) nằm ở tab "Lỗi kỹ thuật", chỉ Ban Dev thấy.',
+          'Browser errors (identical ones merged) are in the "Technical errors" tab, visible to the Dev department only.',
+          '浏览器错误（相同错误已合并）在“技术错误”标签中，仅开发部可见。'
+        )}
+      </Notice>
     </div>
   );
 }

@@ -38,8 +38,7 @@ import { TIER } from '../lib/permissions';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 import { safeUrl } from '../lib/safeUrl';
-const formatVND = (num) =>
-  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num || 0);
+import { formatVnd as formatVND } from '../lib/format';
 
 const formatShortVND = (num) => {
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}tr`;
@@ -290,7 +289,7 @@ export default function StatementSection({
                     width={56}
                   />
                   <Tooltip
-                    formatter={(value) => formatVND(value)}
+                    formatter={(value) => formatVND(value, lang)}
                     contentStyle={{
                       borderRadius: '14px',
                       border: '1px solid #E2E8F0',
@@ -436,7 +435,7 @@ export default function StatementSection({
               {t('stmt.summaryIn')} ({filteredStats.inCount})
             </span>
             <span className="text-sm font-extrabold tabular-nums text-emerald-700">
-              +{formatVND(filteredStats.totalIn)}
+              +{formatVND(filteredStats.totalIn, lang)}
             </span>
           </div>
           <div className="flex items-center justify-between rounded-xl bg-white px-3.5 py-2.5 shadow-2xs">
@@ -444,7 +443,7 @@ export default function StatementSection({
               {t('stmt.summaryOut')} ({filteredStats.outCount})
             </span>
             <span className="text-sm font-extrabold tabular-nums text-rose-600">
-              -{formatVND(filteredStats.totalOut)}
+              -{formatVND(filteredStats.totalOut, lang)}
             </span>
           </div>
           <div className="flex items-center justify-between rounded-xl bg-white px-3.5 py-2.5 shadow-2xs">
@@ -452,7 +451,7 @@ export default function StatementSection({
               {t('stmt.summaryDiff')} ({filtered.length})
             </span>
             <span className="text-sm font-extrabold tabular-nums text-brand">
-              {formatVND(filteredStats.balance)}
+              {formatVND(filteredStats.balance, lang)}
             </span>
           </div>
         </div>
@@ -538,7 +537,7 @@ export default function StatementSection({
                               <ArrowUpRight className="h-4 w-4" />
                             )}
                             {isIn ? '+' : '-'}
-                            {formatVND(tx.amount)}
+                            {formatVND(tx.amount, lang)}
                           </span>
                         </td>
                       </tr>
@@ -578,7 +577,7 @@ export default function StatementSection({
                   {t('stmt.receiptModalTitle')} • {previewTx.id}
                 </h4>
                 <p className="text-xs text-slate-500">
-                  {previewTx.sender}: {formatVND(previewTx.amount)}
+                  {previewTx.sender}: {formatVND(previewTx.amount, lang)}
                 </p>
               </div>
               <div className="flex items-center gap-2">

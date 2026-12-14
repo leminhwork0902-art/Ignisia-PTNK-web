@@ -3,14 +3,13 @@ import { ArrowRight, ChevronLeft, ChevronRight, HandHeart, Lock, MapPin, Shoppin
 import HeartButton from './HeartButton';
 import { useHeartCounts } from '../lib/engagement';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
-import { formatVnd, useTr } from '../lib/tr';
-import { isCampaignEnded, isMerchOrWorkshopItem } from './CampaignSection';
+import { useTr } from '../lib/tr';
+import { progressPct } from '../lib/campaignFacts';
+import CampaignFigureBar from './CampaignFigureBar';
+import SafeImg from './SafeImg';
+import { isCampaignEnded, isMerchOrWorkshopItem } from '../lib/campaignState';
 
-const pctOf = (c) => {
-  const goal = Number(c.goal) || 0;
-  if (goal <= 0) return 0;
-  return Math.max(0, Math.min(100, Math.round(((Number(c.raised) || 0) / goal) * 100)));
-};
+const pctOf = progressPct;
 
 /**
  * Chiến dịch nổi bật (kiểu thiennguyen.app) + ấn phẩm / workshop được ủng hộ và quan tâm nhiều nhất.
@@ -137,7 +136,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
               className="group relative block w-full cursor-pointer overflow-hidden rounded-3xl bg-slate-100 text-left shadow-sm"
               aria-label={current.title}
             >
-              <img
+              <SafeImg
                 key={current.id}
                 src={optimizeCloudinaryUrl(current.image, 'f_auto,q_auto,w_1400')}
                 alt={current.title}
@@ -171,24 +170,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
                 </>
               )}
               <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl bg-slate-900/80 px-4 py-3 text-white sm:inset-x-4 sm:bottom-4">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="truncate text-sm font-extrabold tracking-tight sm:text-base">
-                      {formatVnd(current.raised)}
-                    </span>
-                    <span className="shrink-0 font-extrabold">{pctOf(current)}%</span>
-                  </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/30">
-                    <div
-                      className={`h-full rounded-full ${
-                        isCampaignEnded(current)
-                          ? 'bg-emerald-400'
-                          : 'bg-gradient-to-r from-glow-300 via-brand to-rose-500'
-                      }`}
-                      style={{ width: `${pctOf(current)}%` }}
-                    />
-                  </div>
-                </div>
+                <CampaignFigureBar camp={current} ended={isCampaignEnded(current)} />
                 {isCampaignEnded(current) ? (
                   <span
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-slate-200"
@@ -203,7 +185,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
                       e.stopPropagation();
                       onOpenDonate && onOpenDonate(current);
                     }}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-md transition hover:scale-105 active:scale-95"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-md transition hover:scale-[1.02] motion-reduce:transform-none active:scale-95"
                     aria-label={tr('Ủng hộ chiến dịch này', 'Donate to this campaign', '支持这个项目')}
                     title={tr('Ủng hộ chiến dịch này', 'Donate to this campaign', '支持这个项目')}
                   >
@@ -223,13 +205,17 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
               <h3 className="mt-1 text-lg font-extrabold leading-snug text-slate-900 sm:text-xl">{current.title}</h3>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                 <span className="inline-flex flex-wrap items-center gap-x-1.5 font-medium">
-                  <Users className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-                  {tr(
-                    `${current.supporters || 0} lượt ủng hộ`,
-                    `${current.supporters || 0} donations`,
-                    `${current.supporters || 0} 次捐赠`
-                  )}
-                  <span aria-hidden="true">•</span>
+                  {Number(current.supporters) > 0 ? (
+                    <>
+                      <Users className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                      {tr(
+                        `${current.supporters} lượt ủng hộ`,
+                        `${current.supporters} donations`,
+                        `${current.supporters} 次捐赠`
+                      )}
+                      <span aria-hidden="true">•</span>
+                    </>
+                  ) : null}
                   {isCampaignEnded(current)
                     ? tr('Đã kết thúc', 'Ended', '已结束')
                     : tr(`Còn ${current.daysLeft} ngày`, `${current.daysLeft} days left`, `还剩 ${current.daysLeft} 天`)}
@@ -289,7 +275,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
                 onClick={() => onSelectCampaign && onSelectCampaign(c)}
               >
                 <div className="relative overflow-hidden rounded-3xl bg-slate-100">
-                  <img
+                  <SafeImg
                     src={optimizeCloudinaryUrl(c.image, 'f_auto,q_auto,w_700')}
                     alt={c.title}
                     loading="lazy"
@@ -297,16 +283,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
                     className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                   />
                   <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-slate-900/80 px-3.5 py-2.5 text-white">
-                    <div className="flex items-baseline justify-between gap-2 text-xs">
-                      <span className="truncate font-extrabold">{formatVnd(c.raised)}</span>
-                      <span className="font-extrabold">{pctOf(c)}%</span>
-                    </div>
-                    <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/30">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-glow-300 via-brand to-rose-500"
-                        style={{ width: `${pctOf(c)}%` }}
-                      />
-                    </div>
+                    <CampaignFigureBar camp={c} ended={isCampaignEnded(c)} compact />
                   </div>
                 </div>
                 <div className="px-1 pt-3">
@@ -315,12 +292,16 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
                   </h3>
                   <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-slate-500">
                     <span className="inline-flex items-center gap-1 font-medium">
-                      <Users className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-                      {tr(
-                        `${c.supporters || 0} lượt ủng hộ`,
-                        `${c.supporters || 0} donations`,
-                        `${c.supporters || 0} 次捐赠`
-                      )}
+                      {Number(c.supporters) > 0 ? (
+                        <>
+                          <Users className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                          {tr(
+                            `${c.supporters} lượt ủng hộ`,
+                            `${c.supporters} donations`,
+                            `${c.supporters} 次捐赠`
+                          )}
+                        </>
+                      ) : null}
                     </span>
                     <HeartButton type="campaign" id={c.id} variant="chip" className="mr-0" />
                   </div>

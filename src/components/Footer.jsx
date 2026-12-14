@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { ExternalLink, Flame, HeartHandshake, Phone, ShieldCheck } from 'lucide-react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
+import { ExternalLink, Flame, ShieldCheck } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { buildLegalLinks, buildNavGroups } from '../lib/navConfig';
@@ -9,48 +9,10 @@ import BrandWordmark from '../lib/brand';
 
 import { safeUrl } from '../lib/safeUrl';
 import { useEscapeKey } from '../lib/useEscapeKey';
-import PolicyDialog from './PolicyDialog';
+// Hộp thoại pháp lý (75 KB nội dung 3 ngôn ngữ) chỉ tải khi người dùng mở nó.
+const PolicyDialog = lazy(() => import('./PolicyDialog'));
 import NewsletterForm from './NewsletterForm';
 import { FacebookIcon, FooterContactLinks, TikTokIcon } from './SocialIcons';
-
-function normalizePhone(phone) {
-  return String(phone || '').replace(/\D+/g, '');
-}
-
-function mergeExecutiveContacts(remoteList, fallbackList) {
-  const defaults = Array.isArray(fallbackList) ? fallbackList : [];
-  const remote = Array.isArray(remoteList) ? remoteList.filter((p) => p && (p.name || p.phone)) : [];
-  if (remote.length === 0) return defaults;
-
-  // Giữ cấu hình đã chỉnh từ DB, nhưng bổ sung lại liên hệ mặc định (ví dụ Chủ nhiệm) nếu bản DB cũ bị thiếu.
-  const seenIds = new Set(remote.map((p) => p.id).filter(Boolean));
-  const seenPhones = new Set(remote.map((p) => normalizePhone(p.phone)).filter(Boolean));
-  const missingDefaults = defaults.filter((d) => {
-    const p = normalizePhone(d.phone);
-    return (!d.id || !seenIds.has(d.id)) && (!p || !seenPhones.has(p));
-  });
-
-  // Bổ sung roleI18n từ mặc định cho các mục khớp id/SĐT.
-  const enrichedRemote = remote.map((item) => {
-    if (item.roleI18n) return item;
-    const match = defaults.find(
-      (d) => (d.id && d.id === item.id) || (d.phone && normalizePhone(d.phone) === normalizePhone(item.phone))
-    );
-    return match ? { ...match, ...item, roleI18n: match.roleI18n } : item;
-  });
-
-  return [...missingDefaults, ...enrichedRemote];
-}
-
-function executiveRoleLabel(person, tr) {
-  if (person?.roleI18n) {
-    return tr(person.roleI18n.vi || '', person.roleI18n.en || person.roleI18n.vi || '', person.roleI18n.zh || person.roleI18n.vi || '');
-  }
-  const raw = String(person?.role || '');
-  if (/vice\s*president|phó\s*chủ\s*nhiệm/i.test(raw)) return tr('Phó Chủ nhiệm', 'Vice President', '副社长');
-  if (/president|chủ\s*nhiệm/i.test(raw)) return tr('Chủ nhiệm', 'President', '社长');
-  return raw;
-}
 
 export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpenLegal, onOpenDonate }) {
   const tr = useTr();
@@ -65,10 +27,6 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
   );
   const legalLinks = useMemo(() => buildLegalLinks(tr), [tr]);
 
-  const executiveContacts = useMemo(
-    () => mergeExecutiveContacts(clubConfig?.executiveContacts, CLUB_CONFIG.executiveContacts),
-    [clubConfig]
-  );
 
   const handleNav = (e, item) => {
     e.preventDefault();
@@ -86,7 +44,7 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
       <footer className="border-t border-slate-200 bg-slate-900 text-slate-300">
         {/* pb-28 md:pb-24: chừa chỗ cho thanh điều hướng mobile và nút "Hỏi Bé Lửa AI" nổi ở góc phải dưới */}
         <div className="mx-auto max-w-7xl px-4 pb-28 pt-12 sm:px-6 md:pb-24 lg:px-8">
-          <div className="grid gap-8 md:grid-cols-12">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
             <div className="md:col-span-5">
               <div className="flex items-center gap-3">
                 <img
@@ -106,9 +64,6 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
                   <p className="mt-1 text-xs text-slate-400">{clubConfig.slogan}</p>
                 </div>
               </div>
-              <p className="mt-4 text-xs leading-relaxed text-slate-400">
-                {clubConfig.description}
-              </p>
               <NewsletterForm />
             </div>
 
@@ -147,38 +102,23 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
                 <p className="mt-0.5 text-slate-400">{clubConfig.fundAccount.owner}</p>
               </div>
 
-              {executiveContacts.length > 0 && (
-                <div className="mt-3 rounded-2xl border border-slate-800 bg-slate-800/40 p-3.5 text-xs">
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
-                    {tr('Liên hệ Ban Điều hành Gen 4.0', 'Gen 4.0 Executive contacts', 'Gen 4.0 执行委员会联系')}
-                  </p>
-                  <ul className="mt-2.5 space-y-2">
-                    {executiveContacts.map((person) => {
-                      const roleText = executiveRoleLabel(person, tr);
-                      return (
-                        <li key={person.id || person.phone} className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-slate-200" translate="no">
-                              {person.name}
-                            </p>
-                            {roleText && (
-                              <p className="truncate text-[11px] text-slate-400">{roleText}</p>
-                            )}
-                          </div>
-                          <a
-                            href={`tel:${String(person.phone || '').replace(/\s+/g, '')}`}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-800/90 px-2 py-1 font-mono font-bold text-brand-on-dark transition hover:bg-slate-700 hover:text-white"
-                            translate="no"
-                          >
-                            <Phone className="h-3 w-3" aria-hidden="true" />
-                            <span>{person.phone}</span>
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
+              <div className="mt-3 rounded-2xl border border-slate-800 bg-slate-800/40 p-3.5 text-xs" data-testid="footer-official-contact">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
+                  {tr('Liên hệ chính thức', 'Official contact', '官方联系方式')}
+                </p>
+                <p className="mt-2 leading-relaxed text-slate-300">
+                  {tr(
+                    'Tụi mình không đăng số điện thoại cá nhân. Bạn nhắn Fanpage hoặc gửi email, Ban Điều hành sẽ trả lời.',
+                    'We do not publish personal phone numbers. Message the Fanpage or send an email and the Executive Board will reply.',
+                    '我们不公开个人电话。请给粉丝专页留言或发送邮件，执行委员会会回复。'
+                  )}
+                </p>
+                {clubConfig.socials?.email ? (
+                  <a href={`mailto:${clubConfig.socials.email}`} className="mt-2 inline-flex items-center gap-1 break-all font-semibold text-brand-on-dark hover:text-white" translate="no">
+                    {clubConfig.socials.email}
+                  </a>
+                ) : null}
+              </div>
 
               <div className="mt-3 flex flex-wrap gap-2">
                 {clubConfig.socials?.facebook && (
@@ -235,21 +175,19 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
                 © {getVnYear()} {clubConfig.fullName}
               </span>
             </p>
-            <p className="flex items-center gap-1 text-slate-400">
-              <HeartHandshake className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-              <span>{tr('Thiện nguyện và sao kê công khai', 'Charity with public statements', '公益与公开收支明细')}</span>
-            </p>
           </div>
         </div>
       </footer>
 
       {policyModalTab && (
-        <PolicyDialog
-          activeTab={policyModalTab}
-          onTabChange={setLocalLegalTab}
-          onClose={() => setLocalLegalTab(null)}
-          clubConfig={clubConfig}
-        />
+        <Suspense fallback={null}>
+          <PolicyDialog
+            activeTab={policyModalTab}
+            onTabChange={setLocalLegalTab}
+            onClose={() => setLocalLegalTab(null)}
+            clubConfig={clubConfig}
+          />
+        </Suspense>
       )}
     </>
   );

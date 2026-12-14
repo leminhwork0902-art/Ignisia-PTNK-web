@@ -6,7 +6,7 @@ import { useTr } from '../lib/tr';
  * Hiệu ứng theo mùa, vẽ bằng một canvas phủ toàn màn hình nhưng KHÔNG chặn bấm chuột / chạm (pointer-events: none).
  *  - Mùa Giáng sinh (html[data-season='xmas'], 1/12 đến hết 24/1): tuyết rơi hồng nhạt.
  *  - Mùa Tết (html[data-season='tet']): hoa mai vàng và hoa đào hồng rơi.
- *  - Ngoài mùa: lửa rơi (ngọn lửa và tàn lửa nhỏ), hợp với linh vật ngọn lửa của câu lạc bộ.
+ *  - Ngoài mùa: lửa rơi (ngọn lửa và tàn lửa nhỏ), hợp với linh vật ngọn lửa của câu lạc bộ. Mặc định tắt, người xem tự bật.
  *
  * Giữ web nhẹ và dễ đọc:
  *  - Không vẽ nếu người dùng bật "giảm chuyển động" của hệ điều hành hoặc chế độ tiết kiệm dữ liệu.
@@ -17,11 +17,15 @@ import { useTr } from '../lib/tr';
 
 const STORAGE_KEY = 'ignisia_fx';
 
-function readPref() {
+// Hạt tuyết (Giáng sinh) và hoa (Tết) mặc định bật. Hạt lửa rơi ngoài mùa lễ mặc định TẮT cho trang bớt rối;
+// ai thích thì bật bằng nút nhỏ ở góc trái dưới, lựa chọn được nhớ.
+function readPref(kind) {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) !== 'off';
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (kind === 'fire') return saved === 'on';
+    return saved !== 'off';
   } catch {
-    return true;
+    return kind !== 'fire';
   }
 }
 
@@ -284,7 +288,7 @@ export default function SeasonFx() {
   const tr = useTr();
   const canvasRef = useRef(null);
   const [kind] = useState(currentKind);
-  const [enabled, setEnabled] = useState(readPref);
+  const [enabled, setEnabled] = useState(() => readPref(kind));
   const [blocked, setBlocked] = useState(() => prefersReducedMotion() || saveDataOn());
 
   // Theo dõi cài đặt "giảm chuyển động" của hệ điều hành (đổi giữa chừng cũng được).

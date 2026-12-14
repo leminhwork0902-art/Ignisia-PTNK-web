@@ -23,6 +23,7 @@ import {
   mentionsCampaign,
   normalizeText,
   pickLang,
+  redactPhones,
   squeeze,
   vnToday,
 } from './chatText.js';
@@ -80,7 +81,10 @@ export async function fetchPublicSnapshot({
     first('campaigns?select=id,title,code,category,location,goal,raised,supporters,days_left,summary,created_at&order=created_at.desc&limit=30'),
     first('club_settings?select=config&id=eq.default&limit=1'),
     first(`club_schedule?select=id,title,date,start_time,end_time,location,department,status,description&date=gte.${today}&order=date.asc&limit=40`),
-    first('transactions?select=tx_type,amount&order=tx_date.desc&limit=1000'),
+    first(
+      'transactions?select=tx_type,amount,tx_date&order=tx_date.desc&limit=1000',
+      'transactions?select=tx_type,amount&order=tx_date.desc&limit=1000'
+    ),
     first(
       'org_members?select=id,department,role,secondary_role,full_name,is_public&limit=300',
       'org_members?select=id,department,role,secondary_role,full_name&limit=300'
@@ -146,18 +150,8 @@ function pickClub(cfg) {
       instagramHandmade: link(so.instagramHandmade, B.socials.instagramHandmade),
       email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(so.email || '')) ? String(so.email) : B.socials.email,
     },
-    executiveContacts: (Array.isArray(c.executiveContacts) && c.executiveContacts.length
-      ? c.executiveContacts
-      : B.executiveContacts || []
-    )
-      .filter(isPlain)
-      .slice(0, 6)
-      .map((p) => ({
-        name: str(p.name, 80),
-        role: str(p.role, 80),
-        phone: str(p.phone, 24),
-      }))
-      .filter((p) => p.name && p.phone),
+    // Không đưa số điện thoại cá nhân vào dữ liệu của Bé Lửa (quyết định Câu 7 và 158): chỉ email, Fanpage và form.
+    executiveContacts: [],
   };
 }
 
@@ -180,6 +174,10 @@ function normCampaign(row, detail, today) {
     summary: str(row.summary, 240),
     createdAt: str(row.created_at, 40),
     itemType: str(d.itemType, 20) || 'project',
+    soldOut: d.soldOut === true || d.ticketPhase === 'sold_out',
+    ticketPhase: ['early_bird', 'regular', 'sold_out'].includes(d.ticketPhase) ? d.ticketPhase : '',
+    earlyBirdEndDate: isIsoDate(d.earlyBirdEndDate) ? d.earlyBirdEndDate : '',
+    statusLabel: str(d.statusLabel, 60),
     endDate,
     eventDate,
     eventTime: str(d.eventTime, 40),
@@ -275,6 +273,8 @@ export function normalizeSnapshot(raw, today = vnToday()) {
       }
     });
     stats.balance = stats.totalIn - stats.totalOut;
+    const dates = raw.transactions.map((x) => (x && isIsoDate(String(x.tx_date || '').slice(0, 10)) ? String(x.tx_date).slice(0, 10) : '')).filter(Boolean).sort();
+    stats.latestDate = dates.length ? dates[dates.length - 1] : '';
   }
 
   const leaders = Array.isArray(raw.members)
@@ -322,13 +322,29 @@ export function snapshotIsUsable(raw) {
 
 const TYPE_LABEL = { workshop: 'Workshop', project: 'Chiến dịch', publication: 'Ấn phẩm', merch_workshop: 'Workshop / Ấn phẩm' };
 
-function campaignLine(c) {
+/** Tình trạng vé / đơn: hàm thuần cho Node (không import workshopStatus vì tệp đó dùng import không đuôi). */
+export function ticketStatusText(c, today) {
+  if (!c) return '';
+  const label = String(c.statusLabel || '').toLowerCase();
+  if (c.soldOut || c.ticketPhase === 'sold_out' || /sold out|hết vé|hết hàng/.test(label)) return 'HẾT VÉ / HẾT HÀNG, không còn nhận đăng ký';
+  if (c.endDate && isIsoDate(today) && c.endDate < today) return 'đã đóng';
+  if (c.ticketPhase === 'early_bird' || (c.earlyBirdEndDate && isIsoDate(today) && today <= c.earlyBirdEndDate)) {
+    return `đang mở Early Bird${c.earlyBirdEndDate ? ` đến ${c.earlyBirdEndDate}` : ''}`;
+  }
+  if (c.ticketPhase === 'regular') return 'đang mở vé Regular';
+  return '';
+}
+
+function campaignLine(c, today) {
   const kind = TYPE_LABEL[c.itemType] || 'Chiến dịch';
   const parts = [`${c.title} [${kind}${c.location ? `, ${c.location}` : ''}]`];
   if (c.goal) parts.push(`mục tiêu ${formatVnd(c.goal)}, đã quyên ${formatVnd(c.raised)}`);
+  else if (c.raised) parts.push(`đã gây quỹ ${formatVnd(c.raised)}`);
   if (c.eventDate) parts.push(`diễn ra ${c.eventDate}${c.eventTime ? ` ${c.eventTime}` : ''}${c.eventAddress ? ` tại ${c.eventAddress}` : ''}`);
   if (c.endDate) parts.push(`còn ${c.daysLeft} ngày (hạn ${c.endDate})`);
   else if (c.daysLeft) parts.push(`còn khoảng ${c.daysLeft} ngày`);
+  const ticket = ticketStatusText(c, today);
+  if (ticket) parts.push(`tình trạng vé: ${ticket}`);
   if (c.code) parts.push(`mã ${c.code}`);
   if (c.registrationUrl) parts.push(`đăng ký: ${c.registrationUrl}`);
   let line = `  + ${parts.join('; ')}.`;
@@ -351,14 +367,14 @@ function baseLines(s, today, lang) {
   );
   if (s.stats) {
     lines.push(
-      `Sao kê công khai: tổng thu ${formatVnd(s.stats.totalIn)} (${s.stats.inCount} giao dịch), tổng chi ${formatVnd(s.stats.totalOut)} (${s.stats.outCount} giao dịch), số dư ${formatVnd(s.stats.balance)}. Cập nhật từ Google Sheets mỗi 15 phút.`
+      `Sao kê công khai: tổng thu ${formatVnd(s.stats.totalIn)} (${s.stats.inCount} giao dịch), tổng chi ${formatVnd(s.stats.totalOut)} (${s.stats.outCount} giao dịch), số dư ${formatVnd(s.stats.balance)}.${s.stats.latestDate ? ` Giao dịch mới nhất trong sao kê: ngày ${s.stats.latestDate}.` : ''} Cập nhật từ Google Sheets mỗi 15 phút.`
     );
   }
   if (s.campaigns) {
     const open = sortOpen(s.campaigns.filter((c) => isOpenCampaign(c)));
     if (open.length) {
       lines.push(`Chiến dịch và workshop đang mở (${open.length}):`);
-      open.slice(0, 6).forEach((c) => lines.push(campaignLine(c)));
+      open.slice(0, 6).forEach((c) => lines.push(campaignLine(c, today)));
     } else {
       lines.push('Chiến dịch và workshop đang mở: chưa có (có thể ủng hộ quỹ chung với nội dung IGNISIA UNG HO QUYCHUNG).');
     }
@@ -481,13 +497,9 @@ function extraSections(s, lang, today) {
       id: 'contacts',
       ...T(
         ['so dien thoai', 'sdt', 'hotline', 'dien thoai', 'goi', 'lien he', 'ban dieu hanh', 'phone', 'call', 'contact', '电话', '联系'],
-        () =>
-          s.club.executiveContacts && s.club.executiveContacts.length
-            ? [
-                'Đầu mối liên hệ công khai Ban Điều Hành (trên chân trang web):',
-                ...s.club.executiveContacts.map((p) => `  + ${p.name}${p.role ? ` (${p.role})` : ''}: ${p.phone}`),
-              ]
-            : []
+        () => [
+          'Liên hệ chính thức: email, Fanpage và biểu mẫu trên web. CLB không đăng số điện thoại cá nhân của thành viên; ai hỏi số điện thoại thì từ chối lịch sự và hướng về email hoặc Fanpage.',
+        ]
       ),
     },
     {
@@ -505,7 +517,7 @@ function extraSections(s, lang, today) {
                 'Chiến dịch, workshop và ấn phẩm đã thực hiện:',
                 ...closed.map(
                   (c) =>
-                    `  + ${c.genLabel ? `[${c.genLabel}] ` : ''}${c.title}${c.goal ? `: đã quyên ${formatVnd(c.raised)} / mục tiêu ${formatVnd(c.goal)}` : ''}${c.postReportSummary ? ` — ${squeeze(c.postReportSummary, 140)}` : ''}`
+                    `  + ${c.genLabel ? `[${c.genLabel}] ` : ''}${c.title}${c.goal ? `: đã quyên ${formatVnd(c.raised)} / mục tiêu ${formatVnd(c.goal)}` : c.raised ? `: đã gây quỹ ${formatVnd(c.raised)}` : ''}${c.postReportSummary ? ` — ${squeeze(c.postReportSummary, 140)}` : ''}`
                 ),
               ]
             : [];
@@ -568,5 +580,6 @@ export function buildServerContext({ snapshot, question, previous = '', lang = '
     parts.push(text);
     used += text.length + 1;
   }
-  return parts.join('\n').slice(0, maxChars);
+  // Lưới an toàn cuối cùng: dù bài đăng hay nội dung chiến dịch có chứa số điện thoại cá nhân, Bé Lửa cũng không nhìn thấy (quyết định Câu 7 và 158).
+  return redactPhones(parts.join('\n')).slice(0, maxChars);
 }

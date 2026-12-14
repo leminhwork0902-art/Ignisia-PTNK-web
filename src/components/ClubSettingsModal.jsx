@@ -69,6 +69,7 @@ export default function ClubSettingsModal({
   isOpen,
   initialConfig,
   leadsNeedingAdmin = [],
+  fundLocked = false,
   onClose,
   onSave,
   onReset,
@@ -197,7 +198,8 @@ export default function ClubSettingsModal({
         phone: String(item.phone || '').trim(),
       }))
       .filter((item) => item.name || item.phone);
-    onSave({ ...form, executiveContacts: cleanedContacts });
+    void cleanedContacts;
+    onSave({ ...form, executiveContacts: [] });
     onClose();
   };
 
@@ -221,11 +223,6 @@ export default function ClubSettingsModal({
     { key: 'socials', label: 'Liên hệ & MXH', icon: Globe },
     { key: 'admins', label: 'Phân quyền Admin', icon: ShieldCheck },
   ];
-
-  const envAdminEmails = (import.meta.env.VITE_ADMIN_EMAILS || '')
-    .split(',')
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
@@ -530,7 +527,7 @@ export default function ClubSettingsModal({
                 <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <label className="text-xs font-bold text-slate-800">Ảnh mã QR Quyên góp</label>
-                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-brand ring-1 ring-slate-200 hover:bg-orange-50">
+                    <label className={`inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-brand ring-1 ring-slate-200 ${fundLocked ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-orange-50'}`}>
                       {uploadingField === 'qrImage' ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
                       ) : (
@@ -540,7 +537,7 @@ export default function ClubSettingsModal({
                       <input
                         type="file"
                         accept="image/*"
-                        disabled={Boolean(uploadingField)}
+                        disabled={Boolean(uploadingField) || fundLocked}
                         className="hidden"
                         onChange={(e) => handleImageFileUpload('qrImage', e.target.files?.[0])}
                       />
@@ -549,6 +546,7 @@ export default function ClubSettingsModal({
                   <input
                     type="text"
                     value={form.qrImage}
+                    disabled={fundLocked}
                     onChange={(e) => setForm({ ...form, qrImage: e.target.value })}
                     className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-brand"
                   />
@@ -559,6 +557,11 @@ export default function ClubSettingsModal({
                       className="mt-3 h-20 w-20 rounded-2xl border border-slate-200 bg-white object-contain"
                     />
                   )}
+                  {fundLocked && (
+                    <p className="mt-2 text-[11px] font-semibold text-amber-800">
+                      {tr('Ảnh mã QR chỉ Ban Điều hành và Trưởng/Phó ban Dev được đổi.', 'Only the executive board and the Dev lead and vice lead can change the QR image.', '二维码图片仅限执行委员会和开发部正副部长更改。')}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -566,6 +569,15 @@ export default function ClubSettingsModal({
 
           {activeTab === 'bank' && (
             <div className="space-y-4">
+              {fundLocked && (
+                <div data-testid="fund-locked-note" className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-900">
+                  {tr(
+                    'Chỉ Chủ nhiệm, 2 Phó Chủ nhiệm và Trưởng ban, Phó ban Dev mới được đổi tài khoản nhận quỹ và ảnh mã QR. Bạn xem được nhưng không sửa được ở đây.',
+                    'Only the President, the two Vice Presidents and the Dev lead and vice lead can change the fund account and the QR image. You can view them here but not edit.',
+                    '只有社长、两位副社长以及开发部正副部长可以更改基金账户和二维码图片。你可以在这里查看，但不能修改。'
+                  )}
+                </div>
+              )}
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-800">
                 <span className="inline-flex items-center gap-1.5 font-bold">
                   <CheckCircle2 className="h-4 w-4 text-emerald-700" />
@@ -580,6 +592,7 @@ export default function ClubSettingsModal({
                   type="text"
                   required
                   value={form.fundAccount.owner}
+                  disabled={fundLocked}
                   onChange={(e) =>
                     setForm({
                       ...form,
@@ -597,6 +610,7 @@ export default function ClubSettingsModal({
                   type="text"
                   required
                   value={form.fundAccount.bank}
+                  disabled={fundLocked}
                   onChange={(e) =>
                     setForm({
                       ...form,
@@ -614,6 +628,7 @@ export default function ClubSettingsModal({
                   type="text"
                   required
                   value={form.fundAccount.accountNumber}
+                  disabled={fundLocked}
                   onChange={(e) =>
                     setForm({
                       ...form,
@@ -630,6 +645,7 @@ export default function ClubSettingsModal({
                 <input
                   type="text"
                   value={form.fundAccount.defaultSyntax}
+                  disabled={fundLocked}
                   onChange={(e) =>
                     setForm({
                       ...form,
@@ -725,100 +741,9 @@ export default function ClubSettingsModal({
                 </div>
               </div>
 
-              {/* Danh bạ SĐT Ban Điều hành */}
-              <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
-                    <Phone className="h-3.5 w-3.5 text-brand" />
-                    <span>Đầu mối liên hệ Ban Điều hành ({(form.executiveContacts || []).length})</span>
-                  </p>
-                  <span className="text-[11px] text-slate-500">Hiển thị ở Chân trang &amp; Bé Lửa AI</span>
-                </div>
-
-                {(form.executiveContacts || []).length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-slate-200 bg-white p-3 text-center text-xs text-slate-500">
-                    Chưa có đầu mối liên hệ nào. Thêm bên dưới hoặc khôi phục mặc định.
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {(form.executiveContacts || []).map((person, idx) => (
-                      <div
-                        key={person.id || idx}
-                        className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-12"
-                      >
-                        <input
-                          type="text"
-                          value={person.name || ''}
-                          onChange={(e) => handleUpdateContact(idx, 'name', e.target.value)}
-                          placeholder="Họ và tên"
-                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-brand sm:col-span-4"
-                        />
-                        <input
-                          type="text"
-                          value={person.role || ''}
-                          onChange={(e) => handleUpdateContact(idx, 'role', e.target.value)}
-                          placeholder="Chức vụ (VD: President • Chủ nhiệm)"
-                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-brand sm:col-span-4"
-                        />
-                        <input
-                          type="tel"
-                          value={person.phone || ''}
-                          onChange={(e) => handleUpdateContact(idx, 'phone', e.target.value)}
-                          placeholder="Số điện thoại"
-                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-mono text-xs outline-none focus:border-brand sm:col-span-3"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveContact(idx)}
-                          aria-label="Xóa liên hệ"
-                          className="inline-flex items-center justify-center rounded-lg bg-red-50 px-2 py-1.5 text-red-600 transition hover:bg-red-100 sm:col-span-1"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Form thêm đầu mối mới */}
-                <div className="grid grid-cols-1 gap-2 border-t border-slate-200/80 pt-3 sm:grid-cols-12">
-                  <input
-                    type="text"
-                    value={newContact.name}
-                    onChange={(e) => setNewContact((p) => ({ ...p, name: e.target.value }))}
-                    placeholder="Họ tên mới..."
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-brand sm:col-span-4"
-                  />
-                  <input
-                    type="text"
-                    value={newContact.role}
-                    onChange={(e) => setNewContact((p) => ({ ...p, role: e.target.value }))}
-                    placeholder="Chức vụ..."
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-brand sm:col-span-4"
-                  />
-                  <input
-                    type="tel"
-                    value={newContact.phone}
-                    onChange={(e) => setNewContact((p) => ({ ...p, phone: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleAddContact();
-                      }
-                    }}
-                    placeholder="SĐT..."
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-brand sm:col-span-2"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddContact}
-                    className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:col-span-2"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Thêm</span>
-                  </button>
-                </div>
-              </div>
+              <p className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-xs leading-relaxed text-slate-600">
+                Web không đăng số điện thoại cá nhân của Ban Điều hành. Người ngoài liên hệ qua email và Fanpage ở trên.
+              </p>
             </div>
           )}
 
@@ -930,14 +855,6 @@ export default function ClubSettingsModal({
                   </div>
                 )}
               </div>
-              {envAdminEmails.length > 0 && (
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
-                  <span className="font-bold text-slate-700">
-                    Email Admin cố định từ biến môi trường (.env):
-                  </span>{' '}
-                  <span className="font-mono">{envAdminEmails.join(', ')}</span>
-                </div>
-              )}
             </div>
           )}
 
