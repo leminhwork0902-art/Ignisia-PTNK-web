@@ -822,6 +822,45 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
                 </p>
               </div>
 
+              <div>
+                <p className="block text-xs font-bold text-slate-600">
+                  {tr('Đơn vị tác động (tùy chọn)', 'Impact unit (optional)', '影响单位（可选）')}
+                </p>
+                <div className="mt-1 grid gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={form.impactUnitLabel}
+                    maxLength={40}
+                    onChange={(e) => setForm({ ...form, impactUnitLabel: e.target.value })}
+                    placeholder={tr('VD: suất ăn', 'e.g. meal', '例如：一份餐')}
+                    aria-label={tr('Tên đơn vị tác động', 'Impact unit name', '影响单位名称')}
+                    aria-invalid={Boolean(fieldErrors.impactUnit)}
+                    className={`w-full rounded-xl border px-3.5 py-2 text-sm outline-none ${errCls('impactUnit')}`}
+                    data-testid="campaign-impact-label"
+                  />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={form.impactUnitCost}
+                    onChange={(e) => setForm({ ...form, impactUnitCost: e.target.value })}
+                    onBlur={() => reformatMoney('impactUnitCost')}
+                    placeholder={tr('Đơn giá mỗi đơn vị, VD: 25.000', 'Price per unit, e.g. 25,000', '每单位单价，例如 25,000')}
+                    aria-label={tr('Đơn giá của đơn vị tác động (đồng)', 'Impact unit price (VND)', '影响单位单价（越南盾）')}
+                    aria-invalid={Boolean(fieldErrors.impactUnit)}
+                    className={`w-full rounded-xl border px-3.5 py-2 text-sm outline-none ${errCls('impactUnit')}`}
+                    data-testid="campaign-impact-cost"
+                  />
+                </div>
+                {fieldError('impactUnit')}
+                <p className="mt-1 text-xs text-slate-500">
+                  {tr(
+                    'Chỉ để quy đổi cho dễ hình dung ("50.000 đ ≈ 2 suất ăn"). Chỉ hiện khi điền đủ cả hai ô, và chỉ ghi đơn giá thật của chiến dịch.',
+                    'Only a way to picture an amount ("50,000 VND ≈ 2 meals"). It shows only when both boxes are filled, so enter the campaign\'s real unit price.',
+                    '仅用于方便理解金额（“50,000 越南盾 ≈ 2 份餐”）。两项都填写才会显示，请填写项目的真实单价。'
+                  )}
+                </p>
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-600">{tr('Mục tiêu (VNĐ)', 'Goal (VND)', '目标（越南盾）')}</label>

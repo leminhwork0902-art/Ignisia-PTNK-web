@@ -13,6 +13,7 @@ import handler, {
   parseFeedXml,
   runSync,
   tiktokIdToIso as apiTiktokIdToIso,
+  isAllowedOrigin,
 } from '../api/sync-social.js';
 import { detectPlatform, normalizeSourceUrl } from '../src/lib/socialUtil.js';
 import { rowsSignature, sortTimelineDesc, tiktokIdToIso, tiktokVideoId, withDerivedTime } from '../src/lib/socialTimeline.js';
@@ -430,10 +431,79 @@ test('handler: chỉ nhận GET/POST, trả JSON không cache', async () => {
   };
   await handler({ method: 'DELETE', headers: {} }, res);
   assert.equal(code, 405);
-  await handler({ method: 'POST', headers: {} }, res);
+  await handler({ method: 'POST', headers: { host: 'ignisia.example', origin: 'https://ignisia.example' } }, res);
   assert.equal(code, 200);
   assert.equal(headers['Cache-Control'], 'no-store');
   assert.equal(typeof body.inserted, 'number');
+});
+
+test('handler: người lạ không có Origin hợp lệ bị chặn, cron có CRON_SECRET thì được qua', async () => {
+  __resetForTests();
+  const savedSecret = process.env.CRON_SECRET;
+  const savedExtra = process.env.ALLOWED_ORIGINS;
+  process.env.CRON_SECRET = 'bi-mat-thu-nghiem-0123456789';
+  delete process.env.ALLOWED_ORIGINS;
+  const make = () => {
+    const out = { code: 0, body: null };
+    return {
+      out,
+      res: {
+        setHeader() {},
+        status(c) { out.code = c; return this; },
+        json(b) { out.body = b; return this; },
+      },
+    };
+  };
+  try {
+    // không Origin, không Referer, không bí mật
+    let r = make();
+    await handler({ method: 'POST', headers: { host: 'ignisia.example' } }, r.res);
+    assert.equal(r.out.code, 403);
+    // Origin của trang khác
+    r = make();
+    await handler({ method: 'POST', headers: { host: 'ignisia.example', origin: 'https://ke-xau.example' } }, r.res);
+    assert.equal(r.out.code, 403);
+    // bí mật sai
+    r = make();
+    await handler({ method: 'GET', headers: { host: 'ignisia.example', authorization: 'Bearer sai-bi-mat' } }, r.res);
+    assert.equal(r.out.code, 403);
+    // bí mật đúng (cron) đi qua dù không có Origin
+    __resetForTests();
+    r = make();
+    await handler({ method: 'GET', headers: { host: 'ignisia.example', authorization: 'Bearer bi-mat-thu-nghiem-0123456789' } }, r.res);
+    assert.equal(r.out.code, 200);
+    // chính trang web (Origin cùng host)
+    __resetForTests();
+    r = make();
+    await handler({ method: 'POST', headers: { host: 'ignisia.example', origin: 'https://ignisia.example' } }, r.res);
+    assert.equal(r.out.code, 200);
+  } finally {
+    if (savedSecret === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = savedSecret;
+    if (savedExtra !== undefined) process.env.ALLOWED_ORIGINS = savedExtra;
+  }
+});
+
+test('isAllowedOrigin: cùng host, Referer thay Origin, tên miền khai thêm; thiếu cả hai thì chặn', () => {
+  const h = { host: 'a.example' };
+  assert.equal(isAllowedOrigin({ headers: { ...h, origin: 'https://a.example' } }, {}), true);
+  assert.equal(isAllowedOrigin({ headers: { ...h, referer: 'https://a.example/bang-tin?x=1' } }, {}), true);
+  assert.equal(isAllowedOrigin({ headers: { ...h, origin: 'https://b.example' } }, {}), false);
+  assert.equal(isAllowedOrigin({ headers: { ...h, origin: 'https://b.example' } }, { ALLOWED_ORIGINS: 'https://b.example, https://c.example' }), true);
+  assert.equal(isAllowedOrigin({ headers: h }, {}), false);
+  assert.equal(isAllowedOrigin({ headers: { ...h, origin: 'khong-phai-url' } }, {}), false);
+});
+
+test('mapGraphPost: một bài chỉ giữ tối đa 20 ảnh', () => {
+  const many = Array.from({ length: 35 }, (_, i) => ({ media: { image: { src: `https://scontent.fbcdn.net/${i}.jpg` } } }));
+  const post = mapGraphPost({
+    id: '9_9',
+    message: 'Album dài',
+    created_time: '2026-12-05T03:00:00+0000',
+    permalink_url: 'https://www.facebook.com/ignisiaptnk/posts/pfbidlong',
+    attachments: { data: [{ media_type: 'album', subattachments: { data: many } }] },
+  });
+  assert.equal(post.images.length, 20);
 });
 
 /* ------------------------------------------------------------------ phía trình duyệt */

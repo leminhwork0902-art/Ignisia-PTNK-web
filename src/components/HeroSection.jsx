@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Copy, HeartHandshake } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { getHeroPhoto } from '../data/heroPhotos';
@@ -10,6 +10,7 @@ import AdminEditButton from './content/AdminEditButton';
 import { useEditAccess } from '../lib/editAccess';
 import { TIER } from '../lib/permissions';
 import { useLanguage } from '../lib/i18n';
+import { useTr } from '../lib/tr';
 import FeaturedCampaigns from './FeaturedCampaigns';
 import { formatVnd as formatVND } from '../lib/format';
 
@@ -25,7 +26,10 @@ export default function HeroSection({
   onNavigatePage,
 }) {
   const { t, lang } = useLanguage();
+  const tr = useTr();
   const [copiedAccount, setCopiedAccount] = useState(false);
+  const copyTimer = useRef(0);
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
   const photo = getHeroPhoto();
 
   // Số liệu lịch sử nhập tay (nếu Ban Điều hành bật) được CỘNG thêm vào số tự tính từ sao kê.
@@ -42,7 +46,8 @@ export default function HeroSection({
     try {
       await navigator.clipboard.writeText(acc);
       setCopiedAccount(true);
-      setTimeout(() => setCopiedAccount(false), 2000);
+      clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopiedAccount(false), 2000);
     } catch {
       // ignore clipboard restriction
     }
@@ -55,11 +60,17 @@ export default function HeroSection({
     { key: 'about', label: `${t('hero.cardAboutTitle')} ${clubConfig.generation} (${membersCount})` },
   ];
 
-  const ledgerFigures = [
-    { label: t('hero.statOut'), value: noLedgerYet ? t('hero.pendingShort') : formatVND(manual.totalOut, lang) },
-    { label: t('hero.statBalance'), value: noLedgerYet ? t('hero.pendingShort') : formatVND(manual.balance, lang) },
-    { label: t('hero.statTransparency'), value: `${transactionsCount} ${t('hero.statPublic')}` },
-  ];
+  // Chưa có sao kê thì hai ô "tổng chi" và "số dư" cùng ghi "chưa cập nhật": gộp thành một ô cho đỡ lặp.
+  const ledgerFigures = noLedgerYet
+    ? [
+        { label: tr('Tổng chi và số dư quỹ', 'Total spent and fund balance', '总支出与基金结余'), value: t('hero.pendingShort') },
+        { label: t('hero.statTransparency'), value: `${transactionsCount} ${t('hero.statPublic')}` },
+      ]
+    : [
+        { label: t('hero.statOut'), value: formatVND(manual.totalOut, lang) },
+        { label: t('hero.statBalance'), value: formatVND(manual.balance, lang) },
+        { label: t('hero.statTransparency'), value: `${transactionsCount} ${t('hero.statPublic')}` },
+      ];
 
   return (
     <>
@@ -78,7 +89,7 @@ export default function HeroSection({
           className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-slate-950/80 via-slate-950/45 to-slate-950/5 lg:block"
         />
         <div className="mx-auto flex min-h-[30rem] max-w-7xl flex-col justify-end px-4 pb-10 pt-16 sm:min-h-[34rem] sm:px-6 lg:min-h-[36rem] lg:px-8 lg:pb-14">
-          <h1 className="max-w-2xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+          <h1 className="max-w-2xl text-3xl font-extrabold leading-[1.25] tracking-tight sm:text-5xl sm:leading-[1.2]">
             {t('hero.h1')}
           </h1>
 
@@ -129,7 +140,7 @@ export default function HeroSection({
             onNavigatePage={onNavigatePage}
           />
 
-          <dl className="mt-12 grid grid-cols-1 gap-x-8 gap-y-5 border-y border-slate-200 py-6 sm:grid-cols-3" data-testid="hero-ledger">
+          <dl className={`mt-12 grid grid-cols-1 gap-x-8 gap-y-5 border-y border-slate-200 py-6 ${ledgerFigures.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`} data-testid="hero-ledger">
             {ledgerFigures.map((f) => (
               <div key={f.label}>
                 <dt className="text-sm text-slate-600">{f.label}</dt>
@@ -138,6 +149,9 @@ export default function HeroSection({
             ))}
           </dl>
 
+          <p className="sr-only" role="status" aria-live="polite">
+            {copiedAccount ? t('hero.copied') : ''}
+          </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">
             <span className="font-semibold">{t('hero.accountLabel')}</span>
             <span>{clubConfig.fundAccount.owner}</span>
@@ -146,7 +160,7 @@ export default function HeroSection({
             <button
               type="button"
               onClick={handleCopyAccount}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-slate-700 transition hover:border-brand hover:text-brand"
+              className={`inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-slate-700 transition hover:border-brand hover:text-brand ${copiedAccount ? 'ring-2 ring-brand/40' : ''}`}
               title={t('hero.copyAccount')}
             >
               {copiedAccount ? (

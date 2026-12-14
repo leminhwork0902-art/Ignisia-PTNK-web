@@ -95,8 +95,8 @@ export const CANONICAL_PLACES = [
     noteEn: 'The Dong Hoa campus inside the VNU-HCM urban area. The club ran Booth 19 at Club Day 2026 and the “Thời Niên Khiếu” booth here.',
     noteZh: '位于越南国家大学胡志明市分校城区内的东和校区。社团在这里设立了 2026 年社团日 19 号展位和“Thời Niên Khiếu”展位。',
     trips: [
-      { date: '2026-09-12', gen: 'gen4', title: 'Club Day 2026 – Gian hàng 19' },
-      { date: '2026-03-21', gen: 'gen3', title: 'Gian hàng “Thời Niên Khiếu” (30 năm PTNK)' },
+      { date: '2026-08-26', gen: 'gen3', title: 'Club Day 2026 – Gian hàng 19' },
+      { date: '2026-11-10', gen: 'gen4', title: 'Gian hàng “Thời Niên Khiếu” (30 năm PTNK)' },
     ],
     keywords: ['dong hoa', 'co so 2', 'thu duc', 'linh trung', 'dhqg', 'gian hang 19', 'thoi nien khieu'],
   },
@@ -188,7 +188,7 @@ export const CANONICAL_PLACES = [
   {
     slug: 'mai-am-truyen-tin',
     group: 'shelter',
-    gens: ['gen4'],
+    gens: ['gen3'],
     title: 'Mái ấm Truyền Tin (Quận Bình Tân)',
     address: 'Mái ấm Truyền Tin, Quận Bình Tân, TP. Hồ Chí Minh',
     mapQuery: 'Mái ấm Truyền Tin, Quận Bình Tân, TP. Hồ Chí Minh',
@@ -198,7 +198,7 @@ export const CANONICAL_PLACES = [
     noteEn: 'Truyen Tin shelter, Binh Tan District. The “Hè trong nắng – Ấm trong tim” trip took place here on 20 Jun 2026. Profits from the @ignisia.handmade bracelet project also go to this shelter.',
     noteZh: '平新郡 Truyền Tin 收容所。2026 年 6 月 20 日“Hè trong nắng – Ấm trong tim”活动在这里举行。@ignisia.handmade 手链项目的利润也捐给这家收容所。',
     trips: [
-      { date: '2026-06-20', gen: 'gen4', title: 'Hè trong nắng – Ấm trong tim' },
+      { date: '2026-06-20', gen: 'gen3', title: 'Hè trong nắng – Ấm trong tim' },
     ],
     keywords: ['mai am truyen tin', 'truyen tin', 'binh tan'],
   },
@@ -256,7 +256,7 @@ export const CANONICAL_PLACES = [
   {
     slug: 'trung-tam-long-dat',
     group: 'shelter',
-    gens: ['gen3'],
+    gens: ['gen2'],
     title: 'Trung tâm Điều dưỡng Thương binh Long Đất (BR-VT)',
     address: 'Trung tâm Điều dưỡng Thương binh và Người có công Long Đất, Huyện Long Đất, Bà Rịa – Vũng Tàu',
     mapQuery: 'Trung tâm Điều dưỡng Thương binh Long Đất, Bà Rịa - Vũng Tàu',
@@ -266,7 +266,7 @@ export const CANONICAL_PLACES = [
     noteEn: 'Long Dat Nursing Center for Wounded Veterans and Meritorious People, Ba Ria - Vung Tau. For the 80th National Day on 2 Sep 2025 the club brought pot sets and rice cookers, asked after the veterans’ health, sang and talked with them.',
     noteZh: '巴地头顿省隆土伤残军人和有功人员疗养中心。2025 年 9 月 2 日国庆 80 周年之际，社团送去锅具和电饭煲，探望伤残军人，与他们一起唱歌聊天。',
     trips: [
-      { date: '2025-09-02', gen: 'gen3', title: 'Tri ân Thương bệnh binh nhân 80 năm Quốc khánh 2/9' },
+      { date: '2025-09-02', gen: 'gen2', title: 'Tri ân Thương bệnh binh nhân 80 năm Quốc khánh 2/9' },
     ],
     keywords: ['long dat', 'thuong binh', 'ba ria', 'vung tau'],
   },

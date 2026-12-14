@@ -40,6 +40,7 @@ import { useLanguage } from '../lib/i18n';
 import { pickLang, useTr } from '../lib/tr';
 import { formatDateIso, formatVnd as formatVND } from '../lib/format';
 import { campaignFigures, transactionsOfCampaign } from '../lib/campaignFacts';
+import CampaignTransparencyBar from './CampaignTransparencyBar';
 import { inferCampaignType } from '../lib/campaignFilter';
 import { safeUrl } from '../lib/safeUrl';
 import CampaignEngagement from './CampaignEngagement';
@@ -1365,6 +1366,7 @@ export default function CampaignDetailModal({
                       </span>
                     </p>
                   ) : null}
+                  <CampaignTransparencyBar campaign={campaign} transactions={transactions} className="mt-4" />
                 </div>
               )}
 

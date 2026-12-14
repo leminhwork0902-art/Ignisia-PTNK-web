@@ -6,11 +6,11 @@
 const T = (vi, en, zh) => ({ vi, en, zh });
 
 export const JOURNEY_SEED = [
-  /* ============================== GEN 1.0 (08/2023 – 08/2024 | BENIGNITY PTNK) ============================== */
+  /* ============================== GEN 1.0 (08/2023 – 09/2024 | BENIGNITY PTNK) ============================== */
   {
     id: 'moc-2023-08',
-    happenedOn: '2023-08-15',
-    approx: true,
+    happenedOn: '2023-08-08',
+    approx: false,
     gen: 'gen1',
     kind: 'visit',
     amount: 0,
@@ -18,15 +18,15 @@ export const JOURNEY_SEED = [
     campaignId: 'camp-moc-2023',
     title: T('Chuyến đi thiện nguyện đầu tiên “MỘC”', 'First charity trip “Moc”', '首次公益之行“Moc”'),
     note: T(
-      'Chuyến thiện nguyện mở đầu hành trình Benignity PTNK (tiền thân Ignisia PTNK) vào giữa tháng 08/2023 (mốc ngày ước lượng theo hồ sơ Gen 1.0).',
-      'The very first charity trip marking the founding of Benignity PTNK (predecessor of Ignisia PTNK) in mid-August 2023 (estimated date from Gen 1.0 archive).',
-      '2023 年 8 月中旬开启 Benignity PTNK（Ignisia PTNK 前身）历程的首场公益行（日期按第一届资料估算）。'
+      'Ngày 08/08/2023, 16 thành viên Benignity PTNK (tiền thân Ignisia PTNK) tự tay làm 200 ổ bánh mì chả lụa kèm nước suối rồi chở đi phát cho người dân Sài Gòn. Đó là chuyến đi đầu tiên của câu lạc bộ.',
+      'On 8 August 2023, 16 members of Benignity PTNK (predecessor of Ignisia PTNK) made 200 pork-roll sandwiches with bottled water and delivered them around Saigon. It was the club’s first trip.',
+      '2023 年 8 月 8 日，Benignity PTNK（Ignisia PTNK 前身）的 16 名成员亲手制作 200 个猪肉卷面包并附上瓶装水，骑车送给西贡的民众。这是社团的第一次公益行。'
     ),
     gifts: null,
   },
   {
     id: 'laocong-2023-11-16',
-    happenedOn: '2023-11-16',
+    happenedOn: '2023-11-13',
     approx: false,
     gen: 'gen1',
     kind: 'support',
@@ -35,14 +35,14 @@ export const JOURNEY_SEED = [
     campaignId: 'camp-tri-an-lao-cong-2023',
     title: T('Tri ân cô chú lao công PTNK', 'Appreciation gifts for PTNK custodians', '感恩 PTNK 校园清洁阿姨与叔叔'),
     note: T(
-      'Trao quà và lời cảm ơn tới đội ngũ cô chú lao công đang chăm lo từng góc lớp tại Trường Phổ thông Năng khiếu.',
-      'Delivered thank-you gifts and letters to the custodial staff caring for High School for the Gifted (PTNK).',
-      '向辛勤维护天才高中校园整洁的清洁员工送上礼物与感谢信。'
+      'Nhân Ngày Thế giới Tử tế 13/11/2023, CLB trao quà và lời cảm ơn tới các cô chú lao công, bảo vệ đang chăm lo trường lớp tại Trường Phổ thông Năng khiếu.',
+      'On World Kindness Day, 13 November 2023, the club gave thank-you gifts to the custodial and security staff who look after the High School for the Gifted (PTNK).',
+      '2023 年 11 月 13 日世界善意日，社团向悉心照料天才高中校园的清洁与保安叔叔阿姨送上礼物和感谢。'
     ),
     gifts: null,
   },
 
-  /* ============================== GEN 2.0 (09/2024 – 07/2025) ============================== */
+  /* ============================== GEN 2.0 (09/2024 – 09/2025 | BENIGNITY PTNK) ============================== */
   {
     id: 'solace-2024-12-07',
     happenedOn: '2024-12-07',
@@ -137,12 +137,12 @@ export const JOURNEY_SEED = [
     gifts: null,
   },
 
-  /* ============================== GEN 3.0 (08/2025 – 05/2026) ============================== */
+  /* ============================== GEN 3.0 (09/2025 – 09/2026 | ĐỔI TÊN SANG IGNISIA PTNK 10/2025) ============================== */
   {
     id: 'longdat-2025-09-02',
     happenedOn: '2025-09-02',
     approx: false,
-    gen: 'gen3',
+    gen: 'gen2',
     kind: 'visit',
     amount: 0,
     meals: 0,
@@ -157,7 +157,7 @@ export const JOURNEY_SEED = [
   },
   {
     id: 'rebrand-ignisia-2025-10-20',
-    happenedOn: '2025-10-20',
+    happenedOn: '2025-10-23',
     approx: false,
     gen: 'gen3',
     kind: 'milestone',
@@ -197,7 +197,7 @@ export const JOURNEY_SEED = [
     kind: 'publication',
     amount: 0,
     meals: 0,
-    campaignId: 'merch-photobooth-ptnk-2025',
+    campaignId: '',
     title: T('Khung ảnh Photobooth Photo Time x PTNK', 'Photo Time x PTNK Photobooth Frame', 'Photo Time x PTNK 联名自拍相框'),
     note: T(
       'Ấn phẩm khung ảnh chụp hình hợp tác cùng Photo Time dành riêng cho cộng đồng học sinh PTNK trong tháng 11/2025.',
@@ -226,7 +226,7 @@ export const JOURNEY_SEED = [
   {
     id: 'pinocchia-2025-12',
     happenedOn: '2025-12-27',
-    approx: true,
+    approx: false,
     gen: 'gen3',
     kind: 'workshop',
     amount: 10000000,
@@ -258,21 +258,20 @@ export const JOURNEY_SEED = [
     gifts: null,
   },
 
-  /* ============================== GEN 4.0 (06/2026 – NAY | IGNISIA PTNK) ============================== */
-  {
+    {
     id: 'he-trong-nang-2026-06-20',
     happenedOn: '2026-06-20',
     approx: false,
-    gen: 'gen4',
+    gen: 'gen3',
     kind: 'visit',
     amount: 0,
     meals: 0,
     campaignId: 'camp-he-trong-nang-2026',
     title: T('Hè trong nắng – Ấm trong tim (Mái ấm Truyền Tin)', 'Summer Sunshine – Truyen Tin Shelter', '夏日暖阳 · 传信之家公益行'),
     note: T(
-      'Chuyến đi thiện nguyện mở màn Gen 4.0 tại Mái ấm Truyền Tin (Q. Bình Tân), tổ chức trò chơi và trao nhu yếu phẩm cho các em nhỏ.',
-      'Opening Gen 4.0 charity trip to Truyen Tin Shelter (Binh Tan District) with games and essential gifts for the children.',
-      '第四届首场公益行，赴平新郡传信之家与孩子们互动并捐赠生活用品。'
+      'Chuyến đi mùa hè 2026 tại Mái ấm Truyền Tin (Q. Bình Tân): giao lưu, chơi trò chơi cùng các em nhỏ và trao quà, với sự đồng hành của nhà tài trợ hiện kim USAS Global.',
+      'A summer 2026 trip to Truyen Tin Shelter (Binh Tan District): games and time with the children and gifts, supported by cash sponsor USAS Global.',
+      '2026 年夏季前往平新郡传信之家：与孩子们互动、做游戏并赠送礼物，现金赞助商 USAS Global 同行支持。'
     ),
     gifts: null,
   },
@@ -280,7 +279,7 @@ export const JOURNEY_SEED = [
     id: 'vong-tay-handmade-2026-07-07',
     happenedOn: '2026-07-07',
     approx: false,
-    gen: 'gen4',
+    gen: 'gen3',
     kind: 'publication',
     amount: 0,
     meals: 0,
@@ -297,7 +296,7 @@ export const JOURNEY_SEED = [
     id: 'club-day-2026-08-26',
     happenedOn: '2026-08-26',
     approx: false,
-    gen: 'gen4',
+    gen: 'gen3',
     kind: 'publication',
     amount: 0,
     meals: 0,
@@ -310,6 +309,7 @@ export const JOURNEY_SEED = [
     ),
     gifts: null,
   },
+  /* ============================== GEN 4.0 (10/2026 – NAY | IGNISIA PTNK) ============================== */
   {
     id: 'thoi-nien-khieu-2026-11-10',
     happenedOn: '2026-11-10',

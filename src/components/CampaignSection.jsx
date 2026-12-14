@@ -9,6 +9,7 @@ import {
   Code2,
   Edit3,
   ExternalLink,
+  FileCheck2,
   HandHeart,
   Heart,
   Lock,
@@ -22,6 +23,7 @@ import {
   Users,
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
+import { campaignTransparency } from '../lib/campaignTransparency';
 import { MERCH_WORKSHOP_CATEGORIES, hasAcceptanceReport, isCampaignEnded, isMerchOrWorkshopItem, isMerchSoldOut } from '../lib/campaignState';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { formatDateIso } from '../lib/format';
@@ -47,6 +49,7 @@ export { MERCH_WORKSHOP_CATEGORIES, hasAcceptanceReport, isCampaignEnded, isMerc
 export default function CampaignSection({
   clubConfig = CLUB_CONFIG,
   campaigns = [],
+  transactions = [],
   onOpenDonate,
   onSelectCampaign,
   onOpenLogin,
@@ -394,6 +397,8 @@ export default function CampaignSection({
                 const ended = isCampaignEnded(camp);
                 const soldOut = isMerchSoldOut(camp);
                 const accepted = hasAcceptanceReport(camp);
+                // Huy hiệu "Đã có chứng từ" chỉ hiện khi có hóa đơn thật mà chưa có hồ sơ nghiệm thu (đã nghiệm thu thì có huy hiệu riêng).
+                const hasProof = !accepted && campaignTransparency(camp, transactions).hasProof;
                 const isMedia = kind === 'media_support';
                 const isOpenReg = !ended && (kind === 'workshop' || kind === 'merch');
                 // Nhãn trạng thái tự động của workshop / ấn phẩm: Early Bird, Regular, Hết vé, Pre-order.
@@ -433,14 +438,14 @@ export default function CampaignSection({
                           <CheckCircle2 className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 fill-emerald-500 text-white" />
                         </div>
 
-                        <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold shadow-sm ${gen.badgeClass}`}>
+                        <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-extrabold shadow-sm ${gen.badgeClass}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${gen.dotClass}`} aria-hidden="true" />
                           {gen.label}
                         </span>
 
                         {showWs ? (
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold shadow-sm ${ws.badgeClass}`}
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-extrabold shadow-sm ${ws.badgeClass}`}
                             data-testid="ws-status"
                             data-status={ws.code}
                           >
@@ -449,7 +454,7 @@ export default function CampaignSection({
                           </span>
                         ) : kind === 'merch' ? (
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold shadow-sm ${
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold shadow-sm ${
                               soldOut ? 'bg-slate-900/85 text-slate-100' : 'bg-emerald-500/95 text-white'
                             }`}
                           >
@@ -459,7 +464,7 @@ export default function CampaignSection({
                           </span>
                         ) : (
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold shadow-sm ${
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold shadow-sm ${
                               ended ? 'bg-slate-900/85 text-slate-100' : 'bg-emerald-500/95 text-white'
                             }`}
                           >
@@ -483,11 +488,22 @@ export default function CampaignSection({
 
                         {accepted && (
                           <span
-                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800 shadow-sm"
+                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2.5 py-1 text-xs font-extrabold text-emerald-800 shadow-sm"
                             title={tr('Đã công bố hồ sơ nghiệm thu & sao kê', 'Published acceptance report & statement', '已公布验收报告与收支明细')}
                           >
                             <Award className="h-3 w-3 text-emerald-700" />
                             <span>{tr('Đã nghiệm thu', 'Audited', '已验收')}</span>
+                          </span>
+                        )}
+
+                        {hasProof && (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2.5 py-1 text-xs font-extrabold text-emerald-800 shadow-sm"
+                            title={tr('Đã công khai chứng từ chi tiêu của chiến dịch', 'Spending receipts have been published', '已公开该项目的支出凭证')}
+                            data-testid="proof-badge"
+                          >
+                            <FileCheck2 className="h-3 w-3 text-emerald-700" />
+                            <span>{tr('Đã có chứng từ', 'Receipts published', '已有凭证')}</span>
                           </span>
                         )}
                       </div>

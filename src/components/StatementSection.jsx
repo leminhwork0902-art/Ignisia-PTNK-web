@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart,
   Bar,
@@ -31,6 +31,7 @@ import { getTodayVn } from '../lib/time';
 import { buildReport, filterTransactions, parseMoney, summarize } from '../lib/statementTools';
 import { useTr } from '../lib/tr';
 import StatementReport from './StatementReport';
+import MyTransactionLookup from './MyTransactionLookup';
 import { assignTransactionCampaign, campaignOptions } from '../lib/assignCampaign';
 import { confirmDialog, noticeDialog } from '../lib/dialog';
 import { useEditAccess } from '../lib/editAccess';
@@ -46,6 +47,8 @@ const formatShortVND = (num) => {
   return num;
 };
 
+const REFRESH_COOLDOWN_S = 10;
+
 export default function StatementSection({
   transactions = [],
   isLive,
@@ -57,6 +60,34 @@ export default function StatementSection({
 }) {
   const { t, lang } = useLanguage();
   const tr = useTr();
+  // Nút làm mới nghỉ vài giây sau mỗi lần bấm để không ai bấm dồn làm chậm máy chủ.
+  const [cooldown, setCooldown] = useState(0);
+  const cooldownTimer = useRef(0);
+  useEffect(() => () => clearInterval(cooldownTimer.current), []);
+  const handleRefreshClick = () => {
+    if (!onRefresh || cooldown > 0) return;
+    onRefresh();
+    setCooldown(REFRESH_COOLDOWN_S);
+    clearInterval(cooldownTimer.current);
+    cooldownTimer.current = setInterval(() => {
+      setCooldown((c) => {
+        if (c <= 1) {
+          clearInterval(cooldownTimer.current);
+          return 0;
+        }
+        return c - 1;
+      });
+    }, 1000);
+  };
+  // Mã tra cứu truyền từ hộp thoại ủng hộ (?ma=...), chỉ lấy ký tự bình thường và tối đa 80 ký tự.
+  const lookupFromUrl = useMemo(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return String(new URLSearchParams(window.location.search).get('ma') || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 80);
+    } catch {
+      return '';
+    }
+  }, []);
   const canAssign = useEditAccess().tier === TIER.ADMIN && isSupabaseConfigured && Boolean(supabase);
   const [assigning, setAssigning] = useState('');
   const [query, setQuery] = useState('');
@@ -233,6 +264,11 @@ export default function StatementSection({
                   : 'border border-slate-200 bg-slate-100 text-slate-600'
               }`}
             >
+              <span
+                className={`h-2 w-2 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                aria-hidden="true"
+                data-testid="stmt-status-dot"
+              />
               <Database className="h-3.5 w-3.5" />
               <span>{isLive ? t('stmt.liveBadge') : t('stmt.emptyBadge')}</span>
             </span>
@@ -257,14 +293,32 @@ export default function StatementSection({
             </button>
             <button
               type="button"
-              onClick={onRefresh}
-              disabled={loading}
+              onClick={handleRefreshClick}
+              disabled={loading || cooldown > 0}
+              aria-disabled={loading || cooldown > 0}
+              data-testid="stmt-refresh"
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-brand hover:text-brand disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>{t('stmt.refresh')}</span>
+              <span>
+                {t('stmt.refresh')}
+                {cooldown > 0 ? ` (${cooldown}s)` : ''}
+              </span>
             </button>
           </div>
+        </div>
+        <p className="mt-3 flex flex-wrap items-center gap-x-2 text-xs text-slate-600" data-testid="stmt-synced-at">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-amber-500'}`} aria-hidden="true" />
+          {lastUpdated
+            ? tr(`Cập nhật lúc ${lastUpdated} (giờ Việt Nam).`, `Updated at ${lastUpdated} (Vietnam time).`, `更新于 ${lastUpdated}（越南时间）。`)
+            : tr('Đang tải sao kê…', 'Loading the statement…', '正在加载收支明细…')}
+          {!isLive && lastUpdated
+            ? ` ${tr('Chưa lấy được dữ liệu thật từ máy chủ nên đang hiện dữ liệu mẫu hoặc bản đã lưu.', 'Live data could not be loaded, so sample or saved data is shown.', '暂时无法获取实时数据，当前显示示例或已保存的数据。')}`
+            : ''}
+        </p>
+
+        <div className="mt-6">
+          <MyTransactionLookup transactions={transactions} campaigns={campaignList} initialQuery={lookupFromUrl} />
         </div>
 
         {/* Biểu đồ */}

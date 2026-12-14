@@ -51,6 +51,7 @@ Tất cả tệp nằm trong `supabase/`. Chạy bằng **Supabase, SQL Editor, 
 | 5 | `dot-12c-bot-questions.sql` | Bé Lửa gửi câu hỏi về cho CLB, xem hạn mức hỏi AI | `dot-12c-bot-questions-rollback.sql` (**xóa bảng câu hỏi**) |
 | 6 | `dot-12d-fund-lock.sql` | Khóa tài khoản quỹ và ảnh mã QR ở tầng cơ sở dữ liệu, bắt buộc OTP mới | `dot-12d-fund-lock-rollback.sql` |
 | 7 | `dot-12e-rate-limit.sql` | Giới hạn tốc độ dùng chung cho `api/chat.js` và `api/translate.js` | `dot-12e-rate-limit-rollback.sql` |
+| 8 | `dot-13-doi-chieu-du-lieu.sql` | Sửa ngày và nhiệm kỳ (Gen) của chiến dịch, hành trình, câu hỏi thường gặp, ghi chú Bé Lửa cho khớp bài đăng Facebook và booklet (xem `docs/DOI_CHIEU_SO_LIEU_CHIEN_DICH.md`) | `dot-13-rollback.sql` |
 
 Tệp `supabase/dot-12a-bot-knowledge` (không có đuôi `.sql`) là bản cũ còn sót, khác nội dung với bản đúng. Hãy xóa nó, đừng dán vào SQL Editor.
 
@@ -69,6 +70,10 @@ Tệp chỉ cập nhật dòng còn **nguyên số seed cũ** (bảng chiến d�
 - Mọi lần đổi phải đi qua hàm `set_fund_config()` kèm mã OTP gửi về email còn mới (mặc định 10 phút). Bước này đọc mục `amr` trong JWT của Supabase. **Thử trên bản Preview trước**: đăng nhập, vào cài đặt quỹ, đổi thử một ký tự rồi đổi lại. Nếu không qua được bước OTP, tạm tắt riêng bước này bằng `update public.fund_lock_config set require_fresh_otp = false;` (quy tắc năm người vẫn giữ), rồi báo lại cho mình.
 - Chưa chạy tệp này thì web quay về cách lưu cũ, không hỏng.
 - SQL Editor và khóa service role không bị chặn, dùng cho bảo trì.
+
+### Riêng `dot-13-doi-chieu-du-lieu.sql`
+
+Mỗi câu lệnh chỉ đổi dòng còn **nguyên như bản seed cũ**, nên chạy lại nhiều lần vẫn an toàn và dòng bạn đã sửa tay trên web được giữ nguyên (từng trường được xét riêng). Nếu sau này bạn dán lại `dot-11.sql` hoặc `dot-11-bot-knowledge.sql` thì chạy lại tệp này một lần để đưa ngày và nhiệm kỳ về đúng.
 
 ### Riêng `dot-12e-rate-limit.sql`
 

@@ -95,7 +95,7 @@ export default function SlideshowPage({ campaigns = [], clubConfig = CLUB_CONFIG
           {s.kind === 'intro' && (
             <>
               <img src={logo} alt="" className="h-[14vmin] w-[14vmin] rounded-full object-cover" />
-              <h1 className="mt-[3vh] text-[clamp(2.2rem,6vw,5.5rem)] font-black leading-[1.05]">{s.title}</h1>
+              <h1 className="mt-[3vh] text-[clamp(2.2rem,6vw,5.5rem)] font-black leading-[1.18]">{s.title}</h1>
               <p className="mt-[2vh] max-w-[34ch] text-[clamp(1.1rem,2.4vw,2.2rem)] leading-snug text-slate-200">
                 {tr('Câu lạc bộ thiện nguyện của học sinh Trường Phổ thông Năng khiếu. Mọi khoản thu và chi đều công khai.', 'The charity club of students at the High School for the Gifted. Every donation and expense is public.', '天才高中学生公益社团。所有收支均公开。')}
               </p>
@@ -106,7 +106,7 @@ export default function SlideshowPage({ campaigns = [], clubConfig = CLUB_CONFIG
               <p className="text-[clamp(0.9rem,1.6vw,1.4rem)] font-extrabold tracking-[0.14em] text-orange-300">
                 {s.ended ? tr('ĐÃ DIỄN RA', 'COMPLETED', '已结束') : tr('ĐANG DIỄN RA', 'HAPPENING NOW', '进行中')}
               </p>
-              <h2 className="mt-[1.5vh] text-[clamp(2rem,5.2vw,4.8rem)] font-black leading-[1.08]">{s.title}</h2>
+              <h2 className="mt-[1.5vh] text-[clamp(2rem,5.2vw,4.8rem)] font-black leading-[1.2]">{s.title}</h2>
               {s.text ? <p className="mt-[2.5vh] max-w-[38ch] text-[clamp(1rem,2.1vw,1.9rem)] leading-snug text-slate-200">{s.text}</p> : null}
               {s.fund && (
                 <div className="mt-[3.5vh] max-w-[34rem]" data-testid="slide-fund">
@@ -125,7 +125,7 @@ export default function SlideshowPage({ campaigns = [], clubConfig = CLUB_CONFIG
           )}
           {s.kind === 'closing' && (
             <>
-              <h2 className="text-[clamp(2.2rem,5.6vw,5rem)] font-black leading-[1.08]">{tr('Mọi khoản thu và chi đều công khai', 'Every donation and expense is public', '所有收支均公开')}</h2>
+              <h2 className="text-[clamp(2.2rem,5.6vw,5rem)] font-black leading-[1.2]">{tr('Mọi khoản thu và chi đều công khai', 'Every donation and expense is public', '所有收支均公开')}</h2>
               <p className="mt-[3vh] max-w-[36ch] text-[clamp(1.1rem,2.3vw,2.1rem)] leading-snug text-slate-200">
                 {tr('Quét mã để xem sao kê, chiến dịch đang mở và hồ sơ nghiệm thu.', 'Scan to see the ledger, open campaigns and handover reports.', '扫码查看收支明细、进行中的项目和验收资料。')}
               </p>

@@ -8,6 +8,8 @@ Disallow: /chinh-sua-ho-so
 Disallow: /cai-dat-tai-khoan
 Disallow: /ung-ho-cua-toi
 Disallow: /bang-xep-hang
+Disallow: /trinh-chieu
+Disallow: /nhung/
 
 # Hai tên miền cùng trỏ về một bản triển khai; mỗi tệp sơ đồ trang liệt kê đúng địa chỉ của tên miền đó.
 Sitemap: https://ignisia-ptnk.org/sitemap-org.xml

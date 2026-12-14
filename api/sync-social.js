@@ -23,8 +23,7 @@ const THROTTLE_MS = 5 * 60 * 1000; // gọi dồn dập từ trang web chỉ ch�
 const FORCE_MIN_MS = 30 * 1000; // gọi bằng CRON_SECRET: tối thiểu 30 giây giữa hai lần
 const DEFAULT_BUDGET_MS = 8000; // hàm Vercel mặc định chỉ được chạy vài giây
 const MAX_NEW_PER_RUN = 6; // mỗi lần chỉ thêm tối đa số bài này (đủ kịp chép ảnh); phần còn lại để lần sau
-// Dòng 26 — thay const MAX_IMAGES = 10; thành:
-const MAX_IMAGES = 200;
+const MAX_IMAGES = 20; // một bài tối đa 20 ảnh: đủ cho album thật, không để một bài làm đầy bộ nhớ và hạn mức Cloudinary
 const MAX_TEXT = 5000;
 const GRAPH_LIMIT = 25;
 const FETCH_TIMEOUT_MS = 6000;
@@ -520,6 +519,34 @@ export async function runSync({ env = process.env, fetchImpl = globalThis.fetch,
   return state.running;
 }
 
+/**
+ * Chỉ nhận lời gọi từ chính trang web (cùng tên miền, hoặc tên miền khai trong ALLOWED_ORIGINS).
+ * Lời gọi mang đúng CRON_SECRET (cron, GitHub Actions) được bỏ qua bước này.
+ */
+export function isAllowedOrigin(req, env = process.env) {
+  const headers = req?.headers || {};
+  const host = String(headers.host || '').toLowerCase();
+  const origin = String(headers.origin || '').toLowerCase();
+  const referer = String(headers.referer || '').toLowerCase();
+  const extra = String(env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim().toLowerCase())
+    .filter(Boolean);
+  const matches = (rawUrl) => {
+    if (!rawUrl) return false;
+    try {
+      const parsed = new URL(rawUrl);
+      if (host && parsed.host.toLowerCase() === host) return true;
+      return extra.includes(parsed.origin.toLowerCase());
+    } catch {
+      return false;
+    }
+  };
+  if (origin) return matches(origin);
+  if (referer) return matches(referer);
+  return false;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -529,6 +556,9 @@ export default async function handler(req, res) {
   const authHeader = String(req.headers?.authorization || '');
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   const force = isValidSecret(bearer, String(process.env.CRON_SECRET || '').trim());
+  if (!force && !isAllowedOrigin(req)) {
+    return res.status(403).json({ ok: false, error: 'Truy cập không hợp lệ.' });
+  }
   const result = await runSync({ force });
   return res.status(200).json(result);
 }

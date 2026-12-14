@@ -19,6 +19,7 @@ import { getContentAdmin, startContent } from './lib/contentApp';
 import { getSection } from './data/contentRegistry';
 import NotFoundPage from './components/NotFoundPage';
 import { confirmDialog, noticeDialog } from './lib/dialog';
+import { deleteConfirmed } from './lib/dbGuard';
 import { parseUnsubToken, unsubscribeNewsletter } from './lib/newsletter';
 import { EditAccessProvider, useEditGuard } from './lib/editAccess';
 import { TIER, computeTier, needsAdminListWarning, proposalSentMessage } from './lib/permissions';
@@ -1332,6 +1333,12 @@ export default function App() {
     const text =
       kind === 'proposal'
         ? proposalErrorMessage(err, tr)
+        : kind === 'delete'
+          ? tr(
+              'Chưa xóa được trên máy chủ (mạng lỗi, phiên hết hạn hoặc tài khoản chưa đủ quyền). Chưa có gì bị xóa, bạn đăng nhập lại bằng tài khoản có quyền rồi thử lại.',
+              'Could not delete on the server (network error, expired session or not enough permission). Nothing was deleted, so sign in with an account that has permission and retry.',
+              '未能在服务器上删除（网络错误、会话过期或权限不足）。没有任何内容被删除，请用有权限的账号重新登录后重试。'
+            )
         : kind === 'internal'
           ? internalApi.internalErrorMessage(err, tr)
           : kind === 'keep'
@@ -1413,7 +1420,7 @@ export default function App() {
       tone: 'danger',
     });
     if (!ok) return;
-    await runEdit(kind, { target, summary, payload: { id: target }, apply });
+    await runEdit(kind, { target, summary, payload: { id: target }, apply, failKind: 'delete' });
   };
 
   const handleSaveClubConfig = async (updatedConfig) => {
@@ -1799,6 +1806,8 @@ export default function App() {
       activities: Array.isArray(savedItem.activities) ? savedItem.activities : [],
       expenseBreakdown: Array.isArray(savedItem.expenseBreakdown) ? savedItem.expenseBreakdown : [],
       sponsors: Array.isArray(savedItem.sponsors) ? savedItem.sponsors : [],
+      impactUnitLabel: savedItem.impactUnitLabel || '',
+      impactUnitCost: Number(savedItem.impactUnitCost) > 0 ? Number(savedItem.impactUnitCost) : 0,
       postReport: savedItem.postReport || null,
     };
     if (isSupabaseConfigured && supabase) {
@@ -1856,12 +1865,13 @@ export default function App() {
   };
 
   const applyDeleteCampaign = async (id) => {
+    // Máy chủ xác nhận trước, giao diện cập nhật sau (RLS chặn thì delete trả 0 dòng mà không báo lỗi).
+    if (isSupabaseConfigured && supabase) {
+      await deleteConfirmed(supabase, 'campaigns', id);
+    }
     setRawCampaigns((prev) => prev.filter((c) => c.id !== id));
     if (selectedCampaignId === id) {
       handleCloseCampaignDetail();
-    }
-    if (isSupabaseConfigured && supabase) {
-      await dbOk(supabase.from('campaigns').delete().eq('id', id));
     }
   };
 
@@ -1976,10 +1986,10 @@ export default function App() {
   };
 
   const applyDeleteMember = async (id) => {
-    setOrgMembers((prev) => prev.filter((m) => m.id !== id));
     if (isSupabaseConfigured && supabase) {
-      await dbOk(supabase.from('org_members').delete().eq('id', id));
+      await deleteConfirmed(supabase, 'org_members', id);
     }
+    setOrgMembers((prev) => prev.filter((m) => m.id !== id));
   };
 
   const handleSaveMember = (savedMember) =>
@@ -2038,10 +2048,10 @@ export default function App() {
   };
 
   const applyDeleteScheduleItem = async (id) => {
-    setScheduleItems((prev) => prev.filter((s) => s.id !== id));
     if (isSupabaseConfigured && supabase) {
-      await dbOk(supabase.from('club_schedule').delete().eq('id', id));
+      await deleteConfirmed(supabase, 'club_schedule', id);
     }
+    setScheduleItems((prev) => prev.filter((s) => s.id !== id));
   };
 
   const handleSaveScheduleItem = (savedItem) => {
@@ -2412,6 +2422,7 @@ export default function App() {
                 <CampaignSection
                   clubConfig={displayClubConfig}
                   campaigns={campaigns}
+                  transactions={transactions}
                   editMode={editMode('campaign')}
                   onOpenDonate={openDonate}
                   onSelectCampaign={handleOpenCampaignDetail}

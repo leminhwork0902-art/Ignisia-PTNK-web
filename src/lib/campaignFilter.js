@@ -18,7 +18,7 @@ export const CAMPAIGN_GENS = [
   {
     id: 'gen4',
     label: 'Gen 4.0',
-    period: '06/2026 – nay',
+    period: '10/2026 – nay',
     badgeClass: 'border-red-200 bg-red-50 text-red-700',
     dotClass: 'bg-red-500',
     ringClass: 'ring-red-100',
@@ -27,7 +27,7 @@ export const CAMPAIGN_GENS = [
   {
     id: 'gen3',
     label: 'Gen 3.0',
-    period: '08/2025 – 05/2026',
+    period: '09/2025 – 09/2026',
     badgeClass: 'border-orange-200 bg-orange-50 text-orange-700',
     dotClass: 'bg-orange-500',
     ringClass: 'ring-orange-100',
@@ -36,7 +36,7 @@ export const CAMPAIGN_GENS = [
   {
     id: 'gen2',
     label: 'Gen 2.0',
-    period: '09/2024 – 07/2025',
+    period: '09/2024 – 09/2025',
     badgeClass: 'border-rose-200 bg-rose-50 text-rose-700',
     dotClass: 'bg-rose-500',
     ringClass: 'ring-rose-100',
@@ -45,7 +45,7 @@ export const CAMPAIGN_GENS = [
   {
     id: 'gen1',
     label: 'Gen 1.0',
-    period: '08/2023 – 08/2024',
+    period: '08/2023 – 09/2024',
     badgeClass: 'border-amber-200 bg-amber-50 text-amber-800',
     dotClass: 'bg-amber-500',
     ringClass: 'ring-amber-100',
@@ -99,9 +99,10 @@ export function inferCampaignGen(c) {
 
   const iso = String(c.eventDate || c.happenedOn || c.endDate || c.date || '').slice(0, 10);
   if (/^\d{4}-\d{2}/.test(iso)) {
-    if (iso >= '2026-06-01') return 'gen4';
-    if (iso >= '2025-08-01') return 'gen3';
-    if (iso >= '2024-09-01') return 'gen2';
+    // Mốc đổi nhiệm kỳ theo lịch tuyển thành viên: Gen 2 đóng đơn 15/09/2024, Gen 3 đóng đơn 15/09/2025, Gen 4 tuyển 17/09–10/10/2026.
+    if (iso >= '2026-10-01') return 'gen4';
+    if (iso >= '2025-09-16') return 'gen3';
+    if (iso >= '2024-09-16') return 'gen2';
     return 'gen1';
   }
 

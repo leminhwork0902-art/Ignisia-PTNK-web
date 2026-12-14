@@ -351,7 +351,13 @@ export default function TrustedOrgsPage({ campaigns = [] }) {
                 'Could not remove. Make sure supabase/dot-10.sql has been run and you are signed in as Executive / Dev.',
                 '无法移除。请确认已运行 supabase/dot-10.sql，并以执行委员会 / 技术组账号登录。'
               )
-            : tr('Chưa gỡ được.', 'Could not remove.', '无法移除。'),
+            : r.error === 'denied'
+              ? tr(
+                  'Máy chủ không nhận thay đổi này (tài khoản chưa đủ quyền hoặc phiên đã hết hạn). Chưa có gì bị gỡ, bạn đăng nhập lại bằng tài khoản Ban Điều hành rồi thử lại.',
+                  'The server did not accept this change (not enough permission or the session expired). Nothing was removed. Sign in again as Executive and retry.',
+                  '服务器未接受此更改（权限不足或会话已过期）。没有任何内容被移除，请用执行委员会账号重新登录后重试。'
+                )
+              : tr('Chưa gỡ được.', 'Could not remove.', '无法移除。'),
         tone: 'warning',
       });
       return;

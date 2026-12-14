@@ -240,8 +240,11 @@ export async function saveRow(client, table, row, { isNew, key = 'id' } = {}) {
 export async function removeRow(client, table, value, key = 'id') {
   if (!client) return { ok: false, error: 'missing' };
   try {
-    const { error } = await client.from(table).delete().eq(key, value);
-    return error ? { ok: false, error: errKey(error) } : { ok: true };
+    // .select(key): RLS chặn thì Supabase trả 0 dòng mà không báo lỗi, nên đếm dòng để không báo "đã xóa" oan.
+    const { data, error } = await client.from(table).delete().eq(key, value).select(key);
+    if (error) return { ok: false, error: errKey(error) };
+    if (Array.isArray(data) && data.length === 0) return { ok: false, error: 'denied' };
+    return { ok: true };
   } catch {
     return { ok: false, error: 'other' };
   }
