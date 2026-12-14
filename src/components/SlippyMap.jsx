@@ -20,8 +20,10 @@ import {
 // ghim ở đúng tọa độ nên không bao giờ lệch khi kéo hay phóng. Không dùng khung nhúng của bên thứ ba.
 // Đổi nhà cung cấp ô nền (khi lượng truy cập lớn) bằng biến VITE_MAP_TILE_URL, ví dụ https://tiles.example.com/{z}/{x}/{y}.png
 // rồi thêm tên miền đó vào img-src trong vercel.json.
+// Chỉ được viết đúng dạng import.meta.env.VITE_TEN_BIEN: Vite thay từng biến theo tên. Nếu đọc import.meta.env trần
+// (ví dụ `import.meta.env && ...`), Vite đóng gói TOÀN BỘ biến VITE_* vào mã gửi cho khách. tests/security.test.mjs chặn lỗi này.
 const TILE_URL =
-  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_MAP_TILE_URL) ||
+  import.meta.env.VITE_MAP_TILE_URL ||
   'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 const tileUrlOf = (z, x, y) => TILE_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y);

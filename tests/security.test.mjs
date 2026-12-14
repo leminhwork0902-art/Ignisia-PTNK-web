@@ -24,3 +24,14 @@ test('mã nguồn trình duyệt không đọc import.meta.env.VITE_ADMIN_EMAILS
     .filter((f) => /import\.meta\.env\.VITE_ADMIN_EMAILS/.test(readFileSync(f, 'utf8')));
   assert.deepEqual(bad, []);
 });
+
+test('mã nguồn trình duyệt không đọc import.meta.env trần (Vite sẽ đóng gói mọi biến VITE_* vào mã gửi cho khách)', () => {
+  // Chỉ chấp nhận import.meta.env.TÊN (Vite thay từng tên). Dạng trần, `import.meta.env[...]`, `{ ...import.meta.env }` hay
+  // `import.meta.env && ...` làm Vite chép nguyên cả đối tượng env, gồm cả biến lẽ ra phải bỏ khỏi bản gửi cho khách.
+  const stripComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const bad = walk(join(ROOT, 'src'))
+    .filter((f) => /\.(jsx?|mjs)$/.test(f))
+    .filter((f) => /import\.meta\.env(?!\.[A-Za-z_])/.test(stripComments(readFileSync(f, 'utf8'))))
+    .map((f) => f.replace(ROOT, ''));
+  assert.deepEqual(bad, [], 'đọc import.meta.env trần ở: ' + bad.join(', '));
+});
