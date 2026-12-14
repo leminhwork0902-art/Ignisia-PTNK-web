@@ -18,6 +18,7 @@
  *   - Một nguồn lỗi không làm hỏng nguồn khác. Phản hồi không chứa khóa, mã truy cập hay địa chỉ có mã.
  */
 import crypto from 'node:crypto';
+import { dedupePosts, duplicatesExisting } from '../src/lib/socialDedupe.js';
 
 const THROTTLE_MS = 5 * 60 * 1000; // gọi dồn dập từ trang web chỉ chạy thật tối đa 5 phút một lần
 const FORCE_MIN_MS = 30 * 1000; // gọi bằng CRON_SECRET: tối thiểu 30 giây giữa hai lần
@@ -61,7 +62,9 @@ export function normalizeSourceUrl(url) {
   }
   const qs = keep.toString();
   const path = u.pathname.replace(/\/+$/, '') || '/';
-  return `https://${host}${path}${qs ? `?${qs}` : ''}`;
+  // Link giả của lần nhập từ tệp JSON (#fb_<mã>) PHẢI giữ phần mã, nếu không mọi bài như vậy cùng một khóa và chung tim, bình luận.
+  const marker = /^#fb_[0-9a-f]+$/i.test(u.hash) ? u.hash.toLowerCase() : '';
+  return `https://${host}${path}${qs ? `?${qs}` : ''}${marker}`;
 }
 
 export function detectPlatform(url) {
@@ -390,6 +393,23 @@ async function existingUrls(cfg, fetchImpl, urls) {
   return have;
 }
 
+// Bài Facebook đã có trong cơ sở dữ liệu (cả bài đang ẩn, vì khóa service role bỏ qua RLS) để so trùng nội dung.
+// Lỗi đọc thì trả rỗng: thà thêm một bài có thể trùng còn hơn chặn cả đợt nhập (trùng sẽ được lọc ở bảng tin và dot-14c).
+async function recentFacebookPosts(cfg, fetchImpl) {
+  try {
+    const qs = new URLSearchParams({
+      select: 'platform,content,posted_at,images,source_url',
+      platform: 'in.(facebook_post,facebook_video)',
+      order: 'posted_at.desc.nullslast',
+      limit: '600',
+    });
+    const r = await fetchJson(fetchImpl, `${cfg.url}/rest/v1/social_posts?${qs.toString()}`, { headers: sbHeaders(cfg) });
+    return r.ok && Array.isArray(r.json) ? r.json : [];
+  } catch {
+    return [];
+  }
+}
+
 /* ------------------------------------------------------------------ luồng chính */
 
 const state = { lastRun: 0, lastResult: null, running: null };
@@ -446,11 +466,18 @@ async function doSync(env, fetchImpl) {
   } catch (e) {
     return { ok: false, configured: true, inserted: 0, checked: all.length, sources: report, error: String(e?.message || 'db_read_error').slice(0, 40) };
   }
-  const fresh = all
-    .filter((x) => !have.has(x.url))
+  const notYet = all.filter((x) => !have.has(x.url));
+  // Bỏ bài trùng NỘI DUNG với bài đã có (cùng một bài nhưng link khác dạng, ví dụ link giả #fb_ của lần nhập từ tệp JSON)
+  // và bài trùng nhau ngay trong đợt này.
+  const stored = notYet.some((x) => x.platform === 'facebook_post' || x.platform === 'facebook_video')
+    ? await recentFacebookPosts(cfg, fetchImpl)
+    : [];
+  const unique = dedupePosts(notYet).kept.filter((x) => !duplicatesExisting(x, stored));
+  const skippedDuplicates = notYet.length - unique.length;
+  const fresh = unique
     .sort((a, b) => (Date.parse(b.postedAt) || 0) - (Date.parse(a.postedAt) || 0))
     .slice(0, MAX_NEW_PER_RUN);
-  if (fresh.length === 0) return { ok: true, configured: true, inserted: 0, checked: all.length, sources: report };
+  if (fresh.length === 0) return { ok: true, configured: true, inserted: 0, checked: all.length, skippedDuplicates, sources: report };
 
   const cloudOn = Boolean(String(env.VITE_CLOUDINARY_CLOUD_NAME || '').trim() && String(env.VITE_CLOUDINARY_UPLOAD_PRESET || '').trim());
   const rows = [];

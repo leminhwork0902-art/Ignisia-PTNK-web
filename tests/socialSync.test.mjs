@@ -245,7 +245,7 @@ function makeEnv(extra = {}) {
   };
 }
 
-function makeFetch({ graph, existing = [], dbWriteStatus = 201, rss = {}, cloud = true } = {}) {
+function makeFetch({ graph, existing = [], stored = [], storedStatus = 200, dbWriteStatus = 201, rss = {}, cloud = true } = {}) {
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
     const u = String(url);
@@ -263,6 +263,8 @@ function makeFetch({ graph, existing = [], dbWriteStatus = 201, rss = {}, cloud 
     }
     if (u.includes('/rest/v1/social_posts') && (init.method || 'GET') === 'GET') {
       const params = new URL(u).searchParams;
+      // Truy vấn đọc bài Facebook đã có để so trùng nội dung (không lọc theo source_url)
+      if (!params.has('source_url')) return reply(storedStatus, storedStatus < 300 ? stored : { message: 'boom' });
       const inList = params.get('source_url') || '';
       return reply(
         200,
@@ -554,4 +556,36 @@ test('requestSocialSync: true khi có bài mới; tự ngừng gọi khi máy ch
   );
   assert.equal(store.get(SYNC_OFF_KEY), undefined, 'lỗi mạng thoáng qua thì lần sau thử lại');
   delete globalThis.sessionStorage;
+});
+
+test('Facebook Graph: bài trùng NỘI DUNG với bài đã có (link giả #fb_) thì không thêm lần nữa', async () => {
+  __resetForTests();
+  const graph = () => ({
+    ok: true,
+    status: 200,
+    text: async () =>
+      JSON.stringify({
+        data: [
+          { id: '1_a', message: 'Giáng sinh yêu thương cùng IGNISIA tặng quà cho các em nhỏ', created_time: '2025-12-20T10:00:00+0000', permalink_url: 'https://www.facebook.com/ignisiaptnk/posts/pfbidDUP1' },
+          { id: '1_b', message: 'Bài thật sự mới về workshop mùa hè xanh của câu lạc bộ', created_time: '2026-12-06T10:00:00+0000', permalink_url: 'https://www.facebook.com/ignisiaptnk/posts/pfbidNEW2' },
+        ],
+      }),
+  });
+  const stored = [
+    { platform: 'facebook_post', source_url: 'https://facebook.com/ignisiaptnk#fb_1a2b3c', posted_at: '2026-01-15T08:00:00Z', images: [], content: 'Giáng sinh yêu thương cùng IGNISIA tặng quà cho các em nhỏ' },
+  ];
+  const { fetchImpl, calls } = makeFetch({ graph, stored });
+  const r = await runSync({ env: makeEnv({ FB_PAGE_ID: '1', FB_PAGE_TOKEN: 't' }), fetchImpl });
+  assert.equal(r.ok, true);
+  assert.equal(r.inserted, 1);
+  const rows = JSON.parse(calls.find((c) => c.init.method === 'POST').init.body);
+  assert.deepEqual(rows.map((x) => x.source_url), ['https://facebook.com/ignisiaptnk/posts/pfbidNEW2']);
+});
+
+test('Facebook Graph: đọc danh sách bài đã có bị lỗi thì vẫn thêm bài mới (không chặn cả đợt)', async () => {
+  __resetForTests();
+  const { fetchImpl } = makeFetch({ graph: GRAPH_OK, storedStatus: 500 });
+  const r = await runSync({ env: makeEnv({ FB_PAGE_ID: '1', FB_PAGE_TOKEN: 't' }), fetchImpl });
+  assert.equal(r.ok, true);
+  assert.equal(r.inserted, 3);
 });

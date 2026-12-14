@@ -54,6 +54,7 @@ Tất cả tệp nằm trong `supabase/`. Chạy bằng **Supabase, SQL Editor, 
 | 8 | `dot-13-doi-chieu-du-lieu.sql` | Sửa ngày và nhiệm kỳ (Gen) của chiến dịch, hành trình, câu hỏi thường gặp, ghi chú Bé Lửa cho khớp bài đăng Facebook và booklet (xem `docs/DOI_CHIEU_SO_LIEU_CHIEN_DICH.md`) | `dot-13-rollback.sql` |
 | 9 | `dot-14-thu-quyen-ghi-anon.sql` | Thu hồi quyền ghi (INSERT, UPDATE, DELETE, TRUNCATE...) của khách chưa đăng nhập ở 11 bảng; quyền đọc giữ nguyên | `dot-14-rollback.sql` |
 | 10 | `dot-14b-go-policy-cu.sql` | Gỡ 9 chính sách ghi cũ không kiểm tra TOTP ở 5 bảng (chỉ khi chính sách chuẩn `is_club_admin()` còn đó) | `dot-14b-rollback.sql` |
+| 11 | `dot-14c-an-bai-trung.sql` | Ẩn (không xóa) 59 bài Facebook bị nhập hai lần trên bảng tin; giữ bản có link thật | `dot-14c-rollback.sql` (đưa đúng 59 bài về hiện lại) |
 
 Tệp `supabase/dot-12a-bot-knowledge` (không có đuôi `.sql`) là bản cũ còn sót, khác nội dung với bản đúng. Hãy xóa nó, đừng dán vào SQL Editor.
 
@@ -84,6 +85,12 @@ Chỉ thu hồi quyền **ghi** của vai trò `anon` ở 11 bảng (`campaigns`
 ### Riêng `dot-14b-go-policy-cu.sql`
 
 Trên dự án thật còn các chính sách ghi từ trước khi có TOTP (`Admin manage ...`, `Managers write ...`, gọi `is_ignisia_admin()` và `is_ignisia_manager()`), không nằm trong `supabase/*.sql`. Hai hàm đó chỉ so email nên một tài khoản chưa nhập mã TOTP vẫn ghi được `campaigns`, `club_settings`, `club_schedule`, `org_members` và `club_access_config`. Tệp này gỡ chúng, chỉ khi chính sách chuẩn của từng bảng vẫn còn (thiếu thì dừng, không gỡ gì). Chạy sau khi mọi quản trị viên đã có tài khoản đều bật TOTP (`dot-2-aal2-check.sql`). Hai hàm cũ vẫn giữ vì `is_ignisia_member()` còn dùng.
+
+### Riêng `dot-14c-an-bai-trung.sql`
+
+Cùng một bài Facebook từng được nhập hai lần: một bản có link thật (`.../posts/pfbid...`) và một bản từ tệp JSON có link giả dạng `https://www.facebook.com/ignisiaptnk#fb_<mã>` (bấm vào chỉ ra trang Fanpage). Tệp này chỉ chuyển `status` của bản trùng sang `hidden`, không xóa dòng nào, không đụng TikTok, bài "Tin từ CLB", tim và bình luận trên web. Quy tắc nhận diện nằm ở đầu tệp và giống hệt `src/lib/socialDedupe.js`. Đã chạy trên dự án thật ngày 14/12/2026 (59 bài); chạy lại không làm gì thêm. Bình luận Facebook của bản bị ẩn **không** được gộp sang bản giữ lại vì hai nguồn viết tên người bình luận khác nhau, gộp sẽ lặp.
+
+Hoàn tác `dot-14c-rollback.sql` đưa đúng 59 bài về `published`, có tạm tắt trigger "bài mới" để chuông thông báo không nhận 59 dòng "Bài mới".
 
 ### Riêng `dot-12e-rate-limit.sql`
 
@@ -130,6 +137,13 @@ from pg_policies
 where schemaname = 'public' and cmd in ('ALL', 'INSERT', 'UPDATE', 'DELETE')
   and (coalesce(qual, '') ~ 'is_ignisia_(admin|manager)' or coalesce(with_check, '') ~ 'is_ignisia_(admin|manager)')
   and tablename <> 'club_internal_data';
+
+-- dot-14c-an-bai-trung.sql: không còn nhóm bài Facebook đang hiển thị mà trùng nội dung (kết quả phải là 0 dòng)
+select left(regexp_replace(lower(content), '[^[:alnum:]]+', '', 'g'), 45) as dau_van_tay, count(*) as so_ban
+from public.social_posts
+where platform in ('facebook_post', 'facebook_video') and status = 'published'
+  and length(regexp_replace(lower(coalesce(content, '')), '[^[:alnum:]]+', '', 'g')) >= 20
+group by 1 having count(*) > 1;
 ```
 
 ## Nếu có sự cố

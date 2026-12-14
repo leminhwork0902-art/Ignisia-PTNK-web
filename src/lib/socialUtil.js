@@ -53,7 +53,9 @@ export function normalizeSourceUrl(url) {
   }
   const qs = keep.toString();
   const path = u.pathname.replace(/\/+$/, '') || '/';
-  return `https://${host}${path}${qs ? `?${qs}` : ''}`;
+  // Link giả của lần nhập từ tệp JSON (#fb_<mã>) PHẢI giữ phần mã, nếu không mọi bài như vậy cùng một khóa và chung tim, bình luận.
+  const marker = /^#fb_[0-9a-f]+$/i.test(u.hash) ? u.hash.toLowerCase() : '';
+  return `https://${host}${path}${qs ? `?${qs}` : ''}${marker}`;
 }
 
 function fnv1a(str) {

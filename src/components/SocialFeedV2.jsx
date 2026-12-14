@@ -27,6 +27,7 @@ import Avatar from './Avatar';
 import FbComments from './FbComments';
 import SocialProfiles, { ProfileAvatarLink } from './SocialProfiles';
 import { postTimeMs, rowsSignature, sortTimelineDesc, withDerivedTime } from '../lib/socialTimeline';
+import { dedupePosts } from '../lib/socialDedupe';
 import { AUTO_REFRESH_MS, requestSocialSync } from '../lib/socialSyncClient';
 import CommentThread, { CommentCountLabel } from './CommentThread';
 import HeartButton from './HeartButton';
@@ -705,10 +706,14 @@ export default function SocialFeedV2({
 
   // Mới nhất lên trước (theo ngày đăng gốc, không có thì theo ngày tạo). Bài cũ không có ngày xếp sau cùng.
   // Bài chưa duyệt / đã ẩn chỉ hiện với Ban điều hành và chính tác giả (máy chủ cũng đã lọc, đây là lớp phòng thêm).
-  const visibleDb = useMemo(
-    () => dbPosts.filter((p) => p.status === 'published' || isAdmin || (p.authorId && me?.id && p.authorId === me.id)),
-    [dbPosts, isAdmin, me?.id]
-  );
+  const visibleDb = useMemo(() => {
+    const shown = dbPosts.filter((p) => p.status === 'published' || isAdmin || (p.authorId && me?.id && p.authorId === me.id));
+    // Lớp phòng thêm: cùng một bài Facebook nhập hai lần (link thật và link giả #fb_) thì chỉ hiện một bản.
+    // Chỉ so các bài đã đăng; bài chờ duyệt hoặc đã ẩn giữ nguyên để Ban điều hành còn thấy và xử lý.
+    const { kept } = dedupePosts(shown.filter((p) => p.status === 'published'));
+    const keptSet = new Set(kept);
+    return shown.filter((p) => p.status !== 'published' || keptSet.has(p));
+  }, [dbPosts, isAdmin, me?.id]);
   // Dòng thời gian chung: mới nhất lên trước, bài chưa biết ngày (link Facebook cũ) xếp sau cùng theo thứ tự cũ.
   const all = useMemo(() => sortTimelineDesc([...visibleDb, ...legacyPosts]), [visibleDb, legacyPosts]);
   // Mục "Tất cả" chỉ xếp những bài BIẾT ngày đăng, để thứ tự thời gian luôn đúng. Link Facebook cũ chưa có ngày
