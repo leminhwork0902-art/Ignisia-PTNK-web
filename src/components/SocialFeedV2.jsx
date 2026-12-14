@@ -48,6 +48,7 @@ import { cleanComments, isVeryLongText, linkifySegments, videoEmbedUrl } from '.
 import { cleanImageDescription } from '../lib/imageDescription';
 import {
   NATIVE_PLATFORM,
+  facebookVideoId,
   legacyKeyForUrl,
   normalizeSourceUrl,
   safeHttpUrl,
@@ -594,6 +595,7 @@ export default function SocialFeedV2({
   const [notice, setNotice] = useState('');
   // Thông báo ngắn sau khi lưu / xóa / duyệt bài (hiện cho mọi người có quyền, không chỉ quản trị viên).
   const [banner, setBanner] = useState(null);
+  const [showHidden, setShowHidden] = useState(false);
   const stopBulk = useRef(false);
   const loadSeq = useRef(0);
   const lastSig = useRef('');
@@ -686,11 +688,18 @@ export default function SocialFeedV2({
 
   const legacyPosts = useMemo(() => {
     const covered = new Set(dbPosts.map((p) => legacyKeyForUrl(p.url)).filter(Boolean));
+    // Một video có thể có hai kiểu link (/videos/<mã> trong danh sách cũ, /reel/<mã> trong bài đã nhập): coi là một.
+    dbPosts.forEach((p) => {
+      const vid = facebookVideoId(p.url);
+      if (vid) covered.add(`v:${vid}`);
+    });
     const out = [];
     const push = (platform, url, title, idPrefix, idx) => {
       const key = legacyKeyForUrl(url);
-      if (!key || covered.has(key)) return;
+      const vid = facebookVideoId(url);
+      if (!key || covered.has(key) || (vid && covered.has(`v:${vid}`))) return;
       covered.add(key);
+      if (vid) covered.add(`v:${vid}`);
       // Video TikTok cũ chỉ có link vẫn biết ngày đăng nhờ mã video (xem socialTimeline.js).
       out.push(withDerivedTime({ key, dbId: null, platform, url, title: title || '', content: '', images: [], thumbnail: '', legacyId: `${idPrefix}${idx}` }));
     };
@@ -706,14 +715,21 @@ export default function SocialFeedV2({
 
   // Mới nhất lên trước (theo ngày đăng gốc, không có thì theo ngày tạo). Bài cũ không có ngày xếp sau cùng.
   // Bài chưa duyệt / đã ẩn chỉ hiện với Ban điều hành và chính tác giả (máy chủ cũng đã lọc, đây là lớp phòng thêm).
+  // Ban điều hành mặc định KHÔNG thấy bài đã ẩn (ví dụ bản trùng) để danh sách và số đếm giống người xem; bấm nút để xem lại.
+  const hiddenCount = useMemo(() => (isAdmin ? dbPosts.filter((p) => p.status === 'hidden').length : 0), [dbPosts, isAdmin]);
   const visibleDb = useMemo(() => {
-    const shown = dbPosts.filter((p) => p.status === 'published' || isAdmin || (p.authorId && me?.id && p.authorId === me.id));
+    const shown = dbPosts.filter(
+      (p) =>
+        p.status === 'published' ||
+        (isAdmin && (p.status !== 'hidden' || showHidden)) ||
+        (!isAdmin && p.authorId && me?.id && p.authorId === me.id)
+    );
     // Lớp phòng thêm: cùng một bài Facebook nhập hai lần (link thật và link giả #fb_) thì chỉ hiện một bản.
     // Chỉ so các bài đã đăng; bài chờ duyệt hoặc đã ẩn giữ nguyên để Ban điều hành còn thấy và xử lý.
     const { kept } = dedupePosts(shown.filter((p) => p.status === 'published'));
     const keptSet = new Set(kept);
     return shown.filter((p) => p.status !== 'published' || keptSet.has(p));
-  }, [dbPosts, isAdmin, me?.id]);
+  }, [dbPosts, isAdmin, me?.id, showHidden]);
   // Dòng thời gian chung: mới nhất lên trước, bài chưa biết ngày (link Facebook cũ) xếp sau cùng theo thứ tự cũ.
   const all = useMemo(() => sortTimelineDesc([...visibleDb, ...legacyPosts]), [visibleDb, legacyPosts]);
   // Mục "Tất cả" chỉ xếp những bài BIẾT ngày đăng, để thứ tự thời gian luôn đúng. Link Facebook cũ chưa có ngày
@@ -955,6 +971,19 @@ export default function SocialFeedV2({
             {tr('Xếp theo thời gian, bài mới nhất ở trên cùng. Trang tự làm mới 5 phút một lần.', 'Sorted by time, newest first. The page refreshes itself every 5 minutes.', '按时间排序，最新的在最上面。页面每 5 分钟自动刷新。')}
             {updatedLabel ? ` ${tr('Cập nhật lúc', 'Updated at', '更新于')} ${updatedLabel}.` : ''}
           </p>
+          {isAdmin && hiddenCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowHidden((v) => !v)}
+              aria-pressed={showHidden}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold text-slate-600 transition hover:bg-slate-100"
+            >
+              <EyeOff className="h-3 w-3" aria-hidden="true" />
+              {showHidden
+                ? tr(`Đang hiện ${hiddenCount} bài đã ẩn, bấm để ẩn lại`, `Showing ${hiddenCount} hidden posts, click to hide them again`, `正在显示 ${hiddenCount} 篇已隐藏帖子，点击重新隐藏`)
+                : tr(`Có ${hiddenCount} bài đã ẩn (bản trùng, bài bị từ chối), bấm để xem`, `${hiddenCount} hidden posts (duplicates, declined posts), click to view`, `有 ${hiddenCount} 篇已隐藏帖子（重复帖、被拒帖），点击查看`)}
+            </button>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {tabBtn('all', <Flame className="h-3.5 w-3.5" />, tr('Tất cả', 'All', '全部'), byTab.all.length)}

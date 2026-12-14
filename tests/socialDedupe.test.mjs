@@ -107,3 +107,13 @@ test('normalizeSourceUrl: link giả #fb_<mã> giữ phần mã nên mỗi bài 
   assert.equal(apiNormalize(a), normalizeSourceUrl(a));
   assert.equal(apiNormalize('https://facebook.com/ignisiaptnk#FB_ABC123'), normalizeSourceUrl('https://facebook.com/ignisiaptnk#FB_ABC123'));
 });
+
+test('facebookVideoId: một video, hai kiểu link, cùng một mã', async () => {
+  const { facebookVideoId } = await import('../src/lib/socialUtil.js');
+  assert.equal(facebookVideoId('https://www.facebook.com/ignisiaptnk/videos/2847613575441374/'), '2847613575441374');
+  assert.equal(facebookVideoId('https://www.facebook.com/reel/2847613575441374'), '2847613575441374');
+  assert.equal(facebookVideoId('https://www.facebook.com/watch?v=2847613575441374'), '2847613575441374');
+  assert.equal(facebookVideoId('https://www.facebook.com/ignisiaptnk/posts/pfbid02abc'), '');
+  assert.equal(facebookVideoId(''), '');
+  assert.equal(facebookVideoId('https://www.tiktok.com/@ignisia.ptnk_/video/7300000000000000000'), '');
+});

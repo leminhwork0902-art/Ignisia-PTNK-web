@@ -79,6 +79,16 @@ export function legacyKeyForUrl(url) {
   return norm ? `u${fnv1a(norm)}` : '';
 }
 
+/**
+ * Mã video Facebook trong link /<trang>/videos/<mã>, /reel/<mã> hoặc /watch?v=<mã>; không phải link video thì trả ''.
+ * Chỉ dùng để nhận ra một video có hai kiểu link (link nhúng cũ /videos/ và bài đã nhập /reel/), KHÔNG dùng để tính khóa tim và bình luận.
+ */
+export function facebookVideoId(url) {
+  const norm = normalizeSourceUrl(url);
+  const m = norm.match(/^https:\/\/facebook\.com\/(?:(?:[^/?#]+\/videos|reel)\/(\d{6,})|watch\?v=(\d{6,}))$/);
+  return m ? m[1] || m[2] : '';
+}
+
 /** Bài do quản trị viên viết thẳng trên web (không có link gốc bên Facebook / TikTok). */
 export const NATIVE_PLATFORM = 'native';
 
