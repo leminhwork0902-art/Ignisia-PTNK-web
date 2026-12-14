@@ -53,6 +53,7 @@ Tất cả tệp nằm trong `supabase/`. Chạy bằng **Supabase, SQL Editor, 
 | 7 | `dot-12e-rate-limit.sql` | Giới hạn tốc độ dùng chung cho `api/chat.js` và `api/translate.js` | `dot-12e-rate-limit-rollback.sql` |
 | 8 | `dot-13-doi-chieu-du-lieu.sql` | Sửa ngày và nhiệm kỳ (Gen) của chiến dịch, hành trình, câu hỏi thường gặp, ghi chú Bé Lửa cho khớp bài đăng Facebook và booklet (xem `docs/DOI_CHIEU_SO_LIEU_CHIEN_DICH.md`) | `dot-13-rollback.sql` |
 | 9 | `dot-14-thu-quyen-ghi-anon.sql` | Thu hồi quyền ghi (INSERT, UPDATE, DELETE, TRUNCATE...) của khách chưa đăng nhập ở 11 bảng; quyền đọc giữ nguyên | `dot-14-rollback.sql` |
+| 10 | `dot-14b-go-policy-cu.sql` | Gỡ 9 chính sách ghi cũ không kiểm tra TOTP ở 5 bảng (chỉ khi chính sách chuẩn `is_club_admin()` còn đó) | `dot-14b-rollback.sql` |
 
 Tệp `supabase/dot-12a-bot-knowledge` (không có đuôi `.sql`) là bản cũ còn sót, khác nội dung với bản đúng. Hãy xóa nó, đừng dán vào SQL Editor.
 
@@ -79,6 +80,10 @@ Mỗi câu lệnh chỉ đổi dòng còn **nguyên như bản seed cũ**, nên 
 ### Riêng `dot-14-thu-quyen-ghi-anon.sql`
 
 Chỉ thu hồi quyền **ghi** của vai trò `anon` ở 11 bảng (`campaigns`, `club_access_config`, `club_internal_data`, `club_schedule`, `club_settings`, `comments`, `follows`, `org_members`, `reactions`, `social_posts`, `transactions`). Quyền đọc và ba bảng cố ý cho khách gửi dữ liệu (`chat_feedback`, `client_errors`, `push_subscriptions`) giữ nguyên, nên web trông và chạy y như cũ. Lý do: ở các bảng này RLS đang là lớp chặn duy nhất, mà `TRUNCATE` thì RLS không kiểm soát. Chạy xong, dùng câu kiểm tra ở cuối tệp này: kết quả phải chỉ còn ba bảng nói trên, mỗi bảng chỉ có `INSERT`.
+
+### Riêng `dot-14b-go-policy-cu.sql`
+
+Trên dự án thật còn các chính sách ghi từ trước khi có TOTP (`Admin manage ...`, `Managers write ...`, gọi `is_ignisia_admin()` và `is_ignisia_manager()`), không nằm trong `supabase/*.sql`. Hai hàm đó chỉ so email nên một tài khoản chưa nhập mã TOTP vẫn ghi được `campaigns`, `club_settings`, `club_schedule`, `org_members` và `club_access_config`. Tệp này gỡ chúng, chỉ khi chính sách chuẩn của từng bảng vẫn còn (thiếu thì dừng, không gỡ gì). Chạy sau khi mọi quản trị viên đã có tài khoản đều bật TOTP (`dot-2-aal2-check.sql`). Hai hàm cũ vẫn giữ vì `is_ignisia_member()` còn dùng.
 
 ### Riêng `dot-12e-rate-limit.sql`
 
@@ -118,6 +123,13 @@ from information_schema.role_table_grants
 where table_schema = 'public' and grantee = 'anon'
   and privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER')
 group by table_name order by table_name;
+
+-- dot-14b-go-policy-cu.sql: không còn dòng nào (không còn chính sách ghi cũ gọi hai hàm is_ignisia_*), trừ chính sách của club_internal_data
+select tablename, policyname
+from pg_policies
+where schemaname = 'public' and cmd in ('ALL', 'INSERT', 'UPDATE', 'DELETE')
+  and (coalesce(qual, '') ~ 'is_ignisia_(admin|manager)' or coalesce(with_check, '') ~ 'is_ignisia_(admin|manager)')
+  and tablename <> 'club_internal_data';
 ```
 
 ## Nếu có sự cố
