@@ -3,6 +3,9 @@ node_modules/
 dist/
 .vercel/
 .test-build/
+# Đầu ra của Playwright (npm run e2e): sinh lại mỗi lần chạy, không đưa lên Git.
+test-results/
+playwright-report/
 
 # Environment & local secrets
 .env

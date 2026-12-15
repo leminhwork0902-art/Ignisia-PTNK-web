@@ -31,11 +31,20 @@ export default function MyTransactionLookup({ transactions = [], campaigns = [],
   };
 
   // Mở từ hộp thoại ủng hộ với mã đã điền sẵn: tự tra một lần ngay khi sao kê đã tải xong.
+  // Đồng thời cuộn mượt tới ô này (trừ khi người dùng bật giảm chuyển động) để họ thấy ngay kết quả.
   const autoRan = useRef(false);
+  const sectionRef = useRef(null);
   useEffect(() => {
     if (autoRan.current || !initialQuery || !transactions.length) return;
     autoRan.current = true;
     setResult(findMyTransactions(transactions, String(initialQuery), { genericCodes }));
+    // Không dọn timer khi deps đổi (sao kê có thể tải lại ngay sau đó); ref rỗng thì bỏ qua.
+    setTimeout(() => {
+      const el = sectionRef.current;
+      if (!el || typeof el.scrollIntoView !== 'function') return;
+      const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }, 120);
   }, [initialQuery, transactions, genericCodes]);
 
   const onSubmit = (e) => {
@@ -103,7 +112,7 @@ export default function MyTransactionLookup({ transactions = [], campaigns = [],
   };
 
   return (
-    <section className="rounded-2xl border border-orange-200/80 bg-orange-50/50 p-4" data-testid="my-tx-lookup" aria-label={tr('Giao dịch của tôi', 'My gift', '我的捐赠')}>
+    <section ref={sectionRef} className="scroll-mt-24 rounded-2xl border border-orange-200/80 bg-orange-50/50 p-4" data-testid="my-tx-lookup" aria-label={tr('Giao dịch của tôi', 'My gift', '我的捐赠')}>
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 rounded-xl bg-white p-2 text-brand ring-1 ring-orange-200">
           <HeartHandshake className="h-4 w-4" aria-hidden="true" />

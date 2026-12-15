@@ -50,3 +50,9 @@ test('Git: không có tệp nào trong src/, api/, tests/, scripts/, e2e/, docs/
   const blocked = r.stdout.split(/\r?\n/).filter((p) => /^(src|api|tests|scripts|e2e|docs)\//.test(p));
   assert.deepEqual(blocked, [], `Các tệp này bị .gitignore chặn nên sẽ không được commit: ${blocked.join(', ')}`);
 });
+
+test('.gitignore: dữ liệu thô Facebook, bộ nhớ đệm Cloudinary và đầu ra Playwright không lên Git', () => {
+  for (const entry of ['fb-json/', '.cloudinary-social-cache.json', 'test-results/', 'playwright-report/']) {
+    assert.ok(lines.includes(entry), `.gitignore thiếu dòng ${entry}`);
+  }
+});

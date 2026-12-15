@@ -658,7 +658,7 @@ export default function StatementSection({
               {!imgFailed ? (
                 <img
                   src={previewTx.receipt}
-                  alt={`Chứng từ ${previewTx.id}`}
+                  alt={tr(`Chứng từ ${previewTx.id}`, `Receipt for ${previewTx.id}`, `交易 ${previewTx.id} 的凭证`)}
                   className="mx-auto max-h-[58vh] rounded-2xl border border-slate-200 bg-white object-contain"
                   onError={() => setImgFailed(true)}
                 />
