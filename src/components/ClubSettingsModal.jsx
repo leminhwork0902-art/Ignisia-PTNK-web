@@ -269,7 +269,7 @@ export default function ClubSettingsModal({
                 onClick={() => setActiveTab(tab.key)}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   active
-                    ? 'bg-brand text-white shadow-xs'
+                    ? 'bg-orange-700 text-white shadow-xs'
                     : 'bg-white text-slate-600 hover:bg-orange-50 hover:text-brand'
                 }`}
               >
@@ -879,7 +879,7 @@ export default function ClubSettingsModal({
               <button
                 type="submit"
                 disabled={Boolean(uploadingField)}
-                className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:bg-brand-hover disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:bg-orange-800 disabled:opacity-50"
               >
                 <Save className="h-4 w-4" />
                 <span>Lưu thông tin CLB</span>

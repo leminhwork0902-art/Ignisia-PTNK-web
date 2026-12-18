@@ -211,7 +211,7 @@ export default function AuthOtpStep({ email, onVerified, onBack, getCaptchaToken
         type="button"
         onClick={() => verify(code)}
         disabled={code.length !== OTP_LENGTH || verifying || locked > 0}
-        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-soft to-brand-deep px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-orange-700 hover:bg-orange-800 px-5 py-3 text-sm font-extrabold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
       >
         {verifying && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         {tr('Xác thực', 'Verify', '验证')}

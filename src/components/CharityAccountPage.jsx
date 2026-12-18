@@ -70,7 +70,7 @@ export default function CharityAccountPage({ clubConfig = CLUB_CONFIG, transacti
           <CopyRow label={tr('Số tài khoản', 'Account number', '账号')} value={acc.accountNumber || '—'} tr={tr} />
           <CopyRow label={tr('Nội dung chuyển khoản', 'Transfer note', '转账备注')} value={acc.defaultSyntax || 'IGNISIA UNG HO'} tr={tr} />
           <div className="flex flex-wrap items-center gap-2 pt-2">
-            <button type="button" onClick={() => onOpenDonate?.(null)} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-hover" data-testid="charity-donate">
+            <button type="button" onClick={() => onOpenDonate?.(null)} className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-orange-800" data-testid="charity-donate">
               <HandHeart className="h-4 w-4" aria-hidden="true" />
               {tr('Ủng hộ ngay', 'Donate now', '立即捐款')}
             </button>

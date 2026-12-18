@@ -164,7 +164,7 @@ export default function FaqPage({ isMember = false, onOpenChat }) {
               role="tab"
               aria-selected={cat === 'all'}
               onClick={() => setCat('all')}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${cat === 'all' ? 'bg-brand text-white' : 'bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-brand'}`}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${cat === 'all' ? 'bg-orange-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-brand'}`}
             >
               {tr('Tất cả', 'All', '全部')} <span className="opacity-70">{visible.length}</span>
             </button>
@@ -177,7 +177,7 @@ export default function FaqPage({ isMember = false, onOpenChat }) {
                   role="tab"
                   aria-selected={cat === c.id}
                   onClick={() => setCat(c.id)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${cat === c.id ? 'bg-brand text-white' : 'bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-brand'}`}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${cat === c.id ? 'bg-orange-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-brand'}`}
                 >
                   {pick(c.label, lang)} <span className="opacity-70">{counts.get(c.id)}</span>
                 </button>
@@ -196,7 +196,7 @@ export default function FaqPage({ isMember = false, onOpenChat }) {
                 : tr('Chưa có câu hỏi nào trong nhóm này.', 'No questions in this group yet.', '该分组暂无问题。')}
             </p>
             {onOpenChat && (
-              <button type="button" onClick={onOpenChat} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-extrabold text-white hover:bg-brand-hover">
+              <button type="button" onClick={onOpenChat} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-orange-800">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 {tr('Hỏi Bé Lửa', 'Ask Bé Lửa', '问问小火苗')}
               </button>
@@ -250,7 +250,7 @@ export default function FaqPage({ isMember = false, onOpenChat }) {
       {onOpenChat && results.length > 0 && (
         <div className="mt-8 flex flex-col items-center gap-2 rounded-3xl border border-orange-200 bg-orange-50/60 p-5 text-center">
           <p className="text-sm font-bold text-slate-900">{tr('Chưa thấy câu bạn cần?', 'Cannot find your question?', '没找到你的问题？')}</p>
-          <button type="button" onClick={onOpenChat} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-extrabold text-white hover:bg-brand-hover">
+          <button type="button" onClick={onOpenChat} className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-orange-800">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             {tr('Hỏi Bé Lửa AI', 'Ask Bé Lửa AI', '问问小火苗 AI')}
           </button>

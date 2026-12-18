@@ -53,7 +53,7 @@ function Row({ row, tr }) {
         <p className="truncate text-sm font-extrabold text-slate-900">
           {named ? row.name : tr('Chiến sĩ ẩn danh', 'Anonymous warrior', '匿名战士')}
           {row.is_me && (
-            <span className="ml-2 rounded-full bg-brand px-2 py-0.5 align-middle text-[10px] font-extrabold text-white">{tr('Bạn', 'You', '你')}</span>
+            <span className="ml-2 rounded-full bg-orange-700 px-2 py-0.5 align-middle text-[10px] font-extrabold text-white">{tr('Bạn', 'You', '你')}</span>
           )}
         </p>
         {row.username ? <p className="truncate text-xs text-slate-500">@{row.username}</p> : null}
@@ -299,7 +299,7 @@ export default function LeaderboardPage({ currentUser, isAdmin, onNavigatePage }
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6">
-      <div className="rounded-3xl bg-gradient-to-br from-brand-peach to-brand-apricot p-5 sm:p-6">
+      <div className="rounded-3xl bg-brand-peach p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <span className="rounded-2xl bg-white/70 p-2.5 text-brand">
             <Trophy className="h-6 w-6" aria-hidden="true" />
@@ -326,7 +326,7 @@ export default function LeaderboardPage({ currentUser, isAdmin, onNavigatePage }
               role="tab"
               aria-selected={period === p}
               onClick={() => setPeriod(p)}
-              className={`rounded-full px-4 py-1.5 text-xs font-extrabold transition ${period === p ? 'bg-brand text-white' : 'text-slate-600 hover:text-brand-deep'}`}
+              className={`rounded-full px-4 py-1.5 text-xs font-extrabold transition ${period === p ? 'bg-orange-700 text-white' : 'text-slate-600 hover:text-brand-deep'}`}
             >
               {labels[p]}
             </button>
@@ -341,7 +341,7 @@ export default function LeaderboardPage({ currentUser, isAdmin, onNavigatePage }
           <p className="text-xs font-semibold text-slate-700">
             {tr('Đăng nhập để bắt đầu tích điểm và xem hạng của bạn.', 'Sign in to start earning points and see your rank.', '登录后开始积分并查看您的名次。')}
           </p>
-          <button type="button" onClick={() => requestLogin('login')} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2 text-xs font-extrabold text-white hover:bg-brand-hover">
+          <button type="button" onClick={() => requestLogin('login')} className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-5 py-2 text-xs font-extrabold text-white hover:bg-orange-800">
             <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
             {tr('Đăng nhập', 'Sign in', '登录')}
           </button>

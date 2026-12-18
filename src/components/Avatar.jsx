@@ -41,7 +41,7 @@ export default function Avatar({ src, name = '', size = 36, className = '', onCl
       <span
         aria-hidden="true"
         style={{ ...style, fontSize: Math.max(11, Math.round(size * 0.42)) }}
-        className={`flex items-center justify-center rounded-full bg-brand font-extrabold text-white ${innerClass}`}
+        className={`flex items-center justify-center rounded-full bg-orange-700 font-extrabold text-white ${innerClass}`}
       >
         {letter}
       </span>

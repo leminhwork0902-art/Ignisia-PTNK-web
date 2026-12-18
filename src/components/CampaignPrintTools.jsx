@@ -63,7 +63,7 @@ export default function CampaignPrintTools({ campaign, transactions = [], clubCo
                 {tr('Dán đoạn này vào trang web khác', 'Paste this into another website', '粘贴到其他网站')}
               </label>
               <textarea id="embed-snippet" readOnly rows={4} value={snippet} onFocus={(e) => e.target.select()} className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-2 font-mono text-[11px] text-slate-700" data-testid="embed-snippet" />
-              <button type="button" onClick={copy} className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-extrabold text-white hover:bg-brand-hover" data-testid="embed-copy">
+              <button type="button" onClick={copy} className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-orange-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-orange-800" data-testid="embed-copy">
                 {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Code2 className="h-3.5 w-3.5" aria-hidden="true" />}
                 {copied ? tr('Đã chép', 'Copied', '已复制') : tr('Chép mã', 'Copy code', '复制代码')}
               </button>

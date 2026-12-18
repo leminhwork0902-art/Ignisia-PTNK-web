@@ -96,7 +96,7 @@ export default function MyMemberCard() {
             {tr('Đã lưu', 'Saved', '已保存')}
           </span>
         )}
-        <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2 text-xs font-bold text-white hover:bg-brand-hover disabled:opacity-60">
+        <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-5 py-2 text-xs font-bold text-white hover:bg-orange-800 disabled:opacity-60">
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           {tr('Lưu thẻ của tôi', 'Save my card', '保存我的名片')}
         </button>

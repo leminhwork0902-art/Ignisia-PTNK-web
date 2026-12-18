@@ -155,7 +155,7 @@ export default function SearchPalette({ open, onClose, index, onSelect, onSearch
                     onClick={() => choose(row)}
                     className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-3 py-2.5 text-left"
                   >
-                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-brand text-white' : 'bg-orange-100/80 text-brand'}`}>
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-orange-700 text-white' : 'bg-orange-100/80 text-brand'}`}>
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -177,7 +177,7 @@ export default function SearchPalette({ open, onClose, index, onSelect, onSearch
                     type="button"
                     tabIndex={-1}
                     onClick={() => choose(row)}
-                    className={`hidden shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition sm:inline-flex ${active ? 'bg-brand text-white' : 'bg-white text-brand ring-1 ring-orange-200 hover:bg-orange-50'}`}
+                    className={`hidden shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition sm:inline-flex ${active ? 'bg-orange-700 text-white' : 'bg-white text-brand ring-1 ring-orange-200 hover:bg-orange-50'}`}
                     aria-label={`${tr('Đi tới', 'Go to', '前往')}: ${row.title}`}
                   >
                     {tr('Đi tới', 'Go to', '前往')}

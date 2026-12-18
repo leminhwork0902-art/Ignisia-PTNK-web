@@ -211,7 +211,7 @@ export default function SidePanel({
                   onClose();
                   onOpenDonate?.(null);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover active:scale-95"
+                className="inline-flex items-center gap-2 rounded-xl bg-orange-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-orange-800 active:scale-95"
               >
                 <Heart className="h-4 w-4 fill-white" aria-hidden="true" />
                 {tr('Ủng hộ ngay', 'Donate now', '立即捐赠')}
@@ -246,7 +246,7 @@ export default function SidePanel({
             </div>
 
             {canAccessInternal && internalGroup && (
-              <div className="mt-4 rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50/70 p-3">
+              <div className="mt-4 rounded-2xl border border-orange-200 bg-orange-50 p-3">
                 <button
                   type="button"
                   onClick={() => goToPage('internal', 'all')}
@@ -261,7 +261,7 @@ export default function SidePanel({
                       </span>
                     </span>
                   </span>
-                  <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-extrabold text-white">{tr('Nội bộ', 'Internal', '内部')}</span>
+                  <span className="rounded-full bg-orange-700 px-2 py-0.5 text-[10px] font-extrabold text-white">{tr('Nội bộ', 'Internal', '内部')}</span>
                 </button>
                 <div className="mt-2.5 grid grid-cols-3 gap-1.5 border-t border-orange-200/70 pt-2.5">
                   {internalGroup.items.map((it) => {
@@ -272,7 +272,7 @@ export default function SidePanel({
                         key={it.id}
                         type="button"
                         onClick={() => goToPage(it.page, it.subTab)}
-                        className="flex flex-col items-center gap-1 rounded-xl bg-white/90 px-2 py-2 text-[10px] font-extrabold text-slate-700 shadow-2xs transition hover:bg-brand hover:text-white"
+                        className="flex flex-col items-center gap-1 rounded-xl bg-white/90 px-2 py-2 text-[10px] font-extrabold text-slate-700 shadow-2xs transition hover:bg-orange-700 hover:text-white"
                       >
                         <Icon className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
                         <span>{short}</span>

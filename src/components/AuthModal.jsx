@@ -439,15 +439,15 @@ export default function AuthModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-xs sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-6">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Hộp thoại đăng nhập"
-        className="relative grid max-h-[95vh] w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid-cols-12"
+        className="relative grid max-h-[95vh] w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-lg md:grid-cols-12"
       >
         {/* CỘT TRÁI */}
-        <div className="relative hidden flex-col justify-between bg-gradient-to-br from-brand-soft via-brand-light to-brand-deep p-8 text-white md:col-span-5 md:flex">
+        <div className="relative hidden flex-col justify-between bg-orange-700 p-8 text-white md:col-span-5 md:flex">
           <div className="flex items-center gap-2.5">
             <img
               src={optimizeCloudinaryUrl(seasonLogo(CLUB_CONFIG.logo), 'f_auto,q_auto,w_120')}
@@ -632,7 +632,7 @@ export default function AuthModal({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-full bg-gradient-to-r from-brand-light to-brand-deep py-3.5 text-sm font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95 active:scale-[0.99] disabled:opacity-50"
+                  className="w-full rounded-full bg-orange-700 hover:bg-orange-800 py-3.5 text-sm font-extrabold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-50"
                 >
                   {loading ? 'Đang xác thực...' : 'Đăng nhập'}
                 </button>
@@ -803,7 +803,7 @@ export default function AuthModal({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="mt-2 w-full rounded-full bg-gradient-to-r from-brand-light to-brand-deep py-3 text-sm font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95 disabled:opacity-50"
+                  className="mt-2 w-full rounded-full bg-orange-700 hover:bg-orange-800 py-3 text-sm font-extrabold text-white shadow-sm transition disabled:opacity-50"
                 >
                   {loading ? 'Đang tạo tài khoản...' : 'Đăng ký ngay'}
                 </button>
@@ -847,7 +847,7 @@ export default function AuthModal({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-full bg-gradient-to-r from-brand-light to-brand-deep py-3 text-sm font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95 disabled:opacity-50"
+                  className="w-full rounded-full bg-orange-700 hover:bg-orange-800 py-3 text-sm font-extrabold text-white shadow-sm transition disabled:opacity-50"
                 >
                   {loading ? 'Đang gửi...' : 'Gửi link khôi phục mật khẩu'}
                 </button>

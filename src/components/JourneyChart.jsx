@@ -88,7 +88,7 @@ export default function JourneyChart({ campaigns = [], onSelectCampaign, onOpenM
               role="tab"
               aria-selected={metric === m}
               onClick={() => setMetric(m)}
-              className={`rounded-full px-3 py-1.5 text-xs font-bold ${metric === m ? 'bg-brand text-white' : 'text-slate-600 hover:bg-orange-50'}`}
+              className={`rounded-full px-3 py-1.5 text-xs font-bold ${metric === m ? 'bg-orange-700 text-white' : 'text-slate-600 hover:bg-orange-50'}`}
               data-testid={`journey-metric-${m}`}
             >
               {metricLabel[m]}

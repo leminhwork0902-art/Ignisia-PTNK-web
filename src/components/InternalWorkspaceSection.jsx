@@ -34,7 +34,6 @@ import {
   Send,
   ShieldCheck,
   Smile,
-  Sparkles,
   Square,
   Trash2,
   Upload,
@@ -788,7 +787,7 @@ export default function InternalWorkspaceSection({
                 <button
                   type="button"
                   onClick={openCreateTask}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:bg-brand-hover"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-orange-700 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:bg-orange-800"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Giao công việc mới</span>
@@ -809,7 +808,7 @@ export default function InternalWorkspaceSection({
                   onClick={() => onChangeSubTab && onChangeSubTab(tab.id)}
                   className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-extrabold transition ${
                     active
-                      ? 'bg-brand text-white shadow-xs'
+                      ? 'bg-orange-700 text-white shadow-xs'
                       : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-orange-200 hover:bg-orange-50 hover:text-brand'
                   }`}
                 >
@@ -858,7 +857,7 @@ export default function InternalWorkspaceSection({
                     className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-orange-100"
                   />
                 ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-extrabold text-white">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-700 text-sm font-extrabold text-white">
                     {(currentUser?.fullName || 'I').charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -1116,11 +1115,11 @@ export default function InternalWorkspaceSection({
                     onClick={() => setOnlyMine((v) => !v)}
                     className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
                       onlyMine
-                        ? 'bg-brand text-white'
+                        ? 'bg-orange-700 text-white'
                         : 'border border-slate-200 bg-white text-slate-700 hover:border-orange-200 hover:text-brand'
                     }`}
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Việc của ban tôi / tôi</span>
                   </button>
                   <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
@@ -1375,7 +1374,7 @@ export default function InternalWorkspaceSection({
                                   <button
                                     type="button"
                                     onClick={() => openWorkspaceModal(task, 0)}
-                                    className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-[11px] font-extrabold text-brand transition hover:bg-brand hover:text-white"
+                                    className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-[11px] font-extrabold text-brand transition hover:bg-orange-700 hover:text-white"
                                   >
                                     <PanelTopOpen className="h-3.5 w-3.5" />
                                     <span>
@@ -1471,7 +1470,7 @@ export default function InternalWorkspaceSection({
                                         submissionResourceIdx >= 0 ? submissionResourceIdx : 0
                                       )
                                     }
-                                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-extrabold text-white transition hover:bg-emerald-700"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-extrabold text-white transition hover:bg-emerald-800"
                                   >
                                     <PanelTopOpen className="h-3 w-3" />
                                     <span>Kiểm tra bài nộp tại chỗ</span>
@@ -1564,7 +1563,7 @@ export default function InternalWorkspaceSection({
                                   </button>
                                   <button
                                     type="submit"
-                                    className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1 text-[11px] font-extrabold text-white hover:bg-brand-hover"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-orange-700 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-orange-800"
                                   >
                                     <Send className="h-3 w-3" />
                                     <span>Gửi nộp bài</span>
@@ -1667,11 +1666,11 @@ export default function InternalWorkspaceSection({
       {postModalOpen && (
         <div
           onClick={() => setPostModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-3 backdrop-blur-xs sm:p-5"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-3 sm:p-5"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg"
           >
             <div className="relative flex items-center justify-center border-b border-slate-100 px-5 py-4">
               <h2 className="text-base font-extrabold text-slate-900">Tạo bài viết</h2>
@@ -1695,7 +1694,7 @@ export default function InternalWorkspaceSection({
                     className="h-10 w-10 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-sm font-extrabold text-white">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-700 text-sm font-extrabold text-white">
                     {(currentUser?.fullName || 'I').charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -1801,7 +1800,7 @@ export default function InternalWorkspaceSection({
                     <span className="font-extrabold text-emerald-800">
                       Đính kèm hình ảnh (Lưu trực tiếp Cloudinary)
                     </span>
-                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700">
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-700 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-800">
                       {uploadingPostImage ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
                       ) : (
@@ -2012,7 +2011,7 @@ export default function InternalWorkspaceSection({
                     !postForm.imageUrl.trim() &&
                     !postForm.milestone.trim())
                 }
-                className="mt-4 w-full rounded-xl bg-brand py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                className="mt-4 w-full rounded-xl bg-orange-700 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-orange-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
               >
                 Đăng
               </button>
@@ -2024,7 +2023,7 @@ export default function InternalWorkspaceSection({
       {/* Modal Giao / Sửa công việc */}
       {taskModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-5">
-          <div className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-slate-50 shadow-2xl">
+          <div className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-slate-50 shadow-lg">
             <div className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
               <div>
                 <h2 className="text-lg font-extrabold text-slate-900">
@@ -2463,7 +2462,7 @@ export default function InternalWorkspaceSection({
                   <button
                     type="submit"
                     disabled={Boolean(uploadingTaskBlockId)}
-                    className="rounded-xl bg-brand px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-hover disabled:opacity-50"
+                    className="rounded-xl bg-orange-700 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-orange-800 disabled:opacity-50"
                   >
                     Lưu công việc
                   </button>
@@ -2495,7 +2494,7 @@ export default function InternalWorkspaceSection({
       {/* Modal Cấp quyền Email thành viên CLB */}
       {accessDrawerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-lg">
             <button
               aria-label="Đóng"
               type="button"
@@ -2556,7 +2555,7 @@ export default function InternalWorkspaceSection({
               </select>
               <button
                 type="submit"
-                className="rounded-xl bg-brand px-3 py-2 text-xs font-bold text-white hover:bg-brand-hover sm:col-span-1"
+                className="rounded-xl bg-orange-700 px-3 py-2 text-xs font-bold text-white hover:bg-orange-800 sm:col-span-1"
                 title="Thêm"
               >
                 +

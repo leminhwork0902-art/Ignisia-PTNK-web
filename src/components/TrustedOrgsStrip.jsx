@@ -11,7 +11,6 @@ import {
   Handshake,
   Info,
   MapPin,
-  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -133,7 +132,7 @@ function OrgDetailModal({ org, onClose, campaigns = [] }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="org-detail-title"
@@ -142,7 +141,7 @@ function OrgDetailModal({ org, onClose, campaigns = [] }) {
       }}
       data-testid="org-detail-modal"
     >
-      <div className="relative max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6">
+      <div className="relative max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-lg sm:p-6">
         <button
           type="button"
           onClick={onClose}
@@ -213,7 +212,7 @@ function OrgDetailModal({ org, onClose, campaigns = [] }) {
 
           {relationText ? (
             <div className="flex items-start gap-2.5 rounded-2xl border border-orange-100 bg-orange-50/50 px-3.5 py-2.5">
-              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
               <div>
                 <dt className="text-[11px] font-bold uppercase tracking-wide text-brand">
                   {org.group === 'ptnk_clubs'
@@ -285,7 +284,7 @@ function OrgDetailModal({ org, onClose, campaigns = [] }) {
               href={org.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95"
+              className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95"
             >
               {org.group === 'ptnk_clubs'
                 ? tr('Xem trên ClubList', 'View on ClubList', '在 ClubList 查看')
@@ -364,7 +363,7 @@ function StripRow({ id, icon: Icon, badgeColor, title, subtitle, count, items, o
                   {o.shortName || o.name}
                 </span>
                 {fieldText ? (
-                  <span className="line-clamp-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                  <span className="line-clamp-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                     {fieldText}
                   </span>
                 ) : null}
@@ -468,14 +467,14 @@ export default function TrustedOrgsStrip({ onNavigatePage, campaigns = [] }) {
         <p className="flex flex-wrap items-center gap-3">
           <span>
             {tr('Nguồn ĐHQG-HCM', 'VNU-HCM source', '国大信息来源')}:{' '}
-            <a href={VNU_SYSTEM_SOURCE.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-semibold underline-offset-2 hover:underline">
+            <a href={VNU_SYSTEM_SOURCE.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center gap-0.5 font-semibold underline-offset-2 hover:underline">
               vnuhcm.edu.vn
               <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
             </a>
           </span>
           <span>
             {tr('Nguồn CLB PTNK', 'PTNK clubs source', '社团名单来源')}:{' '}
-            <a href={TRUSTED_ORGS_SOURCE.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-semibold underline-offset-2 hover:underline">
+            <a href={TRUSTED_ORGS_SOURCE.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center gap-0.5 font-semibold underline-offset-2 hover:underline">
               {TRUSTED_ORGS_SOURCE.name}
               <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
             </a>

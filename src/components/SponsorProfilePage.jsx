@@ -24,7 +24,7 @@ export default function SponsorProfilePage({ campaigns = [], onNavigatePage }) {
         <p className="mt-2 text-sm text-slate-600">
           {tr('Trang chỉ có khi đơn vị được ghi tên trong một chiến dịch. Bạn có thể xem những đơn vị đang đồng hành ở trang Nhà tài trợ.', 'A page exists only once a partner is named on a campaign. See the current partners on the Sponsors page.', '仅当合作方在某个项目中署名时才会有页面。可在“赞助合作”页查看现有合作方。')}
         </p>
-        <button type="button" onClick={() => onNavigatePage?.('sponsor')} className="mt-5 min-h-11 rounded-full bg-brand px-6 py-2.5 text-xs font-extrabold text-white hover:bg-brand-hover">
+        <button type="button" onClick={() => onNavigatePage?.('sponsor')} className="mt-5 min-h-11 rounded-full bg-orange-700 px-6 py-2.5 text-xs font-extrabold text-white hover:bg-orange-800">
           {tr('Xem trang Nhà tài trợ', 'See the Sponsors page', '查看赞助合作页')}
         </button>
       </div>

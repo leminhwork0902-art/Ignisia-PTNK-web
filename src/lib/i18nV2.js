@@ -55,9 +55,9 @@ export const EXTRA_AUTO_PHRASES = {
   },
 
   // Mô tả tổ chức tin tưởng và tiểu sử thành viên (dữ liệu seed, Đợt 12)
-  'Sân chơi học thuật hoàn toàn miễn phí với tài liệu chuyên sâu cho học sinh THCS và THPT Chuyên.': {
-    en: 'A completely free academic playground with in-depth materials for middle school and specialized high school students.',
-    zh: '完全免费的学术平台，为初中生和专业高中生提供深入的学习资料。',
+  'Sân chơi học thuật miễn phí, kèm tài liệu nâng cao cho học sinh THCS và THPT Chuyên.': {
+    en: 'A free academic playground with advanced study materials for middle school and specialized high school students.',
+    zh: '免费的学术平台，为初中生和专业高中生提供进阶学习资料。',
   },
   'Dự án học đường kết nối doanh nghiệp với học sinh để phát triển kỹ năng nghề nghiệp.': {
     en: 'A school project that connects businesses with students to build career skills.',

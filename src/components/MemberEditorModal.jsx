@@ -375,7 +375,7 @@ export default function MemberEditorModal({ isOpen, initialMember, canEditEmail 
             <button
               type="submit"
               disabled={uploading}
-              className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 hover:bg-brand-hover disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 hover:bg-orange-800 disabled:opacity-60"
             >
               {proposeMode ? <Send className="h-4 w-4" /> : <Save className="h-4 w-4" />}
               <span>{proposeMode ? tr('Gửi đề xuất', 'Send proposal', '提交提案') : tr('Lưu thông tin', 'Save', '保存')}</span>

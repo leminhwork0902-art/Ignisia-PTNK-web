@@ -21,7 +21,7 @@ function Btn({ onClick, icon: Icon, children, tone = 'plain', disabled, id, busy
       disabled={disabled || Boolean(busy)}
       className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold disabled:opacity-60 ${
         tone === 'primary'
-          ? 'bg-brand text-white hover:bg-brand-hover'
+          ? 'bg-orange-700 text-white hover:bg-orange-800'
           : tone === 'danger'
             ? 'border border-red-200 bg-white text-red-600 hover:bg-red-50'
             : 'border border-slate-200 bg-white text-slate-700 hover:border-brand'

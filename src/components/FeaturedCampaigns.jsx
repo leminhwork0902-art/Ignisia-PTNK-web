@@ -66,7 +66,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
           <button
             type="button"
             onClick={() => onNavigatePage && onNavigatePage('campaigns', 'list')}
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-brand"
+            className="inline-flex min-h-8 items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-brand"
           >
             <span>{tr('Xem tất cả', 'View all', '查看全部')}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -100,7 +100,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
             <button
               type="button"
               onClick={goAll}
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-brand"
+              className="inline-flex min-h-8 items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-brand"
             >
               <span>{tr('Xem tất cả', 'View all', '查看全部')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -233,7 +233,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
             </div>
 
             {count > 1 && (
-              <div className="mt-3 flex justify-center gap-1.5" role="tablist">
+              <div className="mt-1 flex justify-center gap-0.5" role="tablist">
                 {slides.map((s, i) => (
                   <button
                     key={s.id}
@@ -242,8 +242,10 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
                     aria-selected={i === index}
                     aria-label={s.title}
                     onClick={() => setIndex(i)}
-                    className={`h-1.5 rounded-full transition-all ${i === index ? 'w-6 bg-brand' : 'w-1.5 bg-slate-300'}`}
-                  />
+                    className="flex h-8 min-w-8 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+                  >
+                    <span aria-hidden="true" className={`block h-1.5 rounded-full transition-all ${i === index ? 'w-6 bg-brand' : 'w-1.5 bg-slate-300'}`} />
+                  </button>
                 ))}
               </div>
             )}
@@ -261,7 +263,7 @@ export default function FeaturedCampaigns({ campaigns = [], onSelectCampaign, on
             <button
               type="button"
               onClick={goAll}
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-brand"
+              className="inline-flex min-h-8 items-center gap-1.5 text-sm font-bold text-slate-500 transition hover:text-brand"
             >
               <span>{tr('Xem tất cả', 'View all', '查看全部')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

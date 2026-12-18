@@ -129,7 +129,7 @@ export default function AboutOrgPage({
       <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
         <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
           {/* Ảnh bìa thumbnail chính thức của CLB */}
-          <div className="relative h-48 w-full overflow-hidden bg-gradient-to-r from-brand via-orange-500 to-glow-400 sm:h-64 md:h-72">
+          <div className="relative h-48 w-full overflow-hidden bg-brand sm:h-64 md:h-72">
             <img
               src={optimizeCloudinaryUrl(clubConfig.banner, 'f_auto,q_auto,w_1200')}
               alt={`Ảnh bìa ${clubConfig.fullName}`}
@@ -212,7 +212,7 @@ export default function AboutOrgPage({
                 <button
                   type="button"
                   onClick={() => onOpenDonate(null)}
-                  className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:bg-brand-hover"
+                  className="inline-flex items-center gap-2 rounded-full bg-orange-700 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:bg-orange-800"
                 >
                   <HeartHandshake className="h-4 w-4" />
                   <span>Đồng hành &amp; Ủng hộ quỹ</span>
@@ -335,7 +335,7 @@ export default function AboutOrgPage({
                   onClick={() => setSelectedDept(dept)}
                   className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                     active
-                      ? 'bg-brand text-white shadow-sm shadow-orange-200'
+                      ? 'bg-orange-700 text-white shadow-sm shadow-orange-200'
                       : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-orange-200 hover:bg-orange-50 hover:text-brand'
                   }`}
                 >
@@ -382,7 +382,7 @@ export default function AboutOrgPage({
                     flashId === member.id ? 'ring-4 ring-brand/50' : ''
                   }`}
                 >
-                  <div className={`h-2 w-full bg-gradient-to-r ${visual.topBar}`} />
+                  <div className={`h-2 w-full ${visual.topBar}`} />
                   <div className="flex flex-1 flex-col p-5">
                     {(showMemberTools || (isClubMember && member.isPublic === false)) && (
                       <div className="mb-3 flex items-center justify-between gap-1.5">

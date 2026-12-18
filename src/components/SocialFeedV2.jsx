@@ -335,7 +335,7 @@ const PostCard = memo(function PostCard({ post, clubConfig, isAdmin, canDeleteOw
                 <button
                   type="button"
                   onClick={() => onApprove(post)}
-                  className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-white hover:bg-emerald-700"
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1 text-white hover:bg-emerald-800"
                 >
                   <Check className="h-3 w-3" aria-hidden="true" />
                   {tr('Duyệt', 'Approve', '通过')}
@@ -375,7 +375,7 @@ const PostCard = memo(function PostCard({ post, clubConfig, isAdmin, canDeleteOw
                 href={SOCIAL_PROFILES[profilePlatform].url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block truncate text-sm font-extrabold text-slate-900 hover:text-brand hover:underline"
+                className="block min-h-6 truncate text-sm font-extrabold leading-6 text-slate-900 hover:text-brand hover:underline"
               >
                 {post.author || clubConfig.name}
               </a>
@@ -469,7 +469,7 @@ const PostCard = memo(function PostCard({ post, clubConfig, isAdmin, canDeleteOw
               type="button"
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
-              className="mt-1 text-xs font-bold text-slate-500 hover:text-brand"
+              className="mt-1 min-h-6 text-xs font-bold text-slate-600 hover:text-brand"
             >
               {expanded ? tr('Thu gọn', 'See less', '收起') : tr('Xem thêm', 'See more', '展开')}
             </button>
@@ -930,7 +930,7 @@ export default function SocialFeedV2({
       onClick={() => onChangeTab && onChangeTab(id)}
       className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-bold transition ${
         activeTab === id
-          ? 'bg-brand text-white shadow-xs'
+          ? 'bg-orange-700 text-white shadow-xs'
           : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-200 hover:text-brand'
       }`}
     >

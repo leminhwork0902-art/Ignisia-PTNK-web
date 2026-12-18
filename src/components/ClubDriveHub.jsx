@@ -61,7 +61,7 @@ export default function ClubDriveHub({ accessInfo }) {
   return (
     <div className="mt-6 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
       {/* CỤC TRÊN CÙNG: INS | TOÀN CLB | DRIVE TỔNG */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-6 py-5 text-white">
+      <div className="bg-slate-900 px-6 py-5 text-white">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="flex items-start gap-3.5 sm:items-center">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-orange-400/30 bg-brand/20 text-brand">
@@ -102,7 +102,7 @@ export default function ClubDriveHub({ accessInfo }) {
                 href={safeUrl(ROOT_CLUB_DRIVE.url)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-brand-hover"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-orange-700 px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-orange-800"
               >
                 <span>Mở Drive Tổng CLB</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -128,7 +128,7 @@ export default function ClubDriveHub({ accessInfo }) {
                 onClick={() => setActiveSectionId(sec.id)}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   selected
-                    ? 'bg-brand text-white shadow-sm'
+                    ? 'bg-orange-700 text-white shadow-sm'
                     : allowed
                     ? 'bg-white/10 text-white hover:bg-white/20'
                     : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200'
@@ -162,7 +162,7 @@ export default function ClubDriveHub({ accessInfo }) {
                 href={safeUrl(activeSection.folderUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-extrabold text-brand transition hover:bg-brand hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-extrabold text-brand transition hover:bg-orange-700 hover:text-white"
               >
                 <Folder className="h-3.5 w-3.5" />
                 <span>Mở thư mục Drive {activeSection.shortName}</span>

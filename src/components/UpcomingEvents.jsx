@@ -127,7 +127,7 @@ export default function UpcomingEvents({ scheduleItems = [], campaigns = [], tod
                     <button
                       type="button"
                       onClick={() => (ev.type === 'campaign' ? onOpenCampaign?.(ev.camp) : onOpenSchedule?.(ev.id))}
-                      className="line-clamp-2 text-left text-sm font-extrabold text-slate-900 hover:text-brand"
+                      className="line-clamp-2 min-h-6 text-left text-sm font-extrabold text-slate-900 hover:text-brand"
                     >
                       {ev.title}
                     </button>

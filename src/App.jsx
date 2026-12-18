@@ -2379,7 +2379,7 @@ export default function App() {
                   }}
                   className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
                     campaignSubTab === 'list'
-                      ? 'bg-brand text-white shadow-xs'
+                      ? 'bg-orange-700 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-brand'
                   }`}
                 >
@@ -2396,7 +2396,7 @@ export default function App() {
                   }}
                   className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
                     campaignSubTab === 'schedule'
-                      ? 'bg-brand text-white shadow-xs'
+                      ? 'bg-orange-700 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-brand'
                   }`}
                 >

@@ -18,7 +18,6 @@ import {
   Plus,
   Save,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -225,7 +224,7 @@ function LinkedChips({ item, onSelectCampaign, onOpenSchedule, tr }) {
             key={`c-${c.id}`}
             type="button"
             onClick={() => onSelectCampaign(c)}
-            className="inline-flex max-w-full items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-extrabold text-brand hover:bg-orange-100"
+            className="inline-flex min-h-6 max-w-full items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-extrabold text-brand hover:bg-orange-100"
           >
             <HeartHandshake className="h-3 w-3 shrink-0" />
             <span className="truncate">{c.title}</span>
@@ -652,7 +651,7 @@ export default function CharityMapSection({
       id="ban-do-thien-nguyen"
       className={
         featuredHome
-          ? 'border-b border-orange-100/80 bg-gradient-to-b from-orange-50/60 via-white to-slate-50/40 py-8 sm:py-10'
+          ? 'border-b border-orange-100/80 bg-orange-50/40 py-8 sm:py-10'
           : 'bg-slate-50/50 py-10'
       }
     >
@@ -662,7 +661,6 @@ export default function CharityMapSection({
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1 text-xs font-extrabold text-brand">
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75" />
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand" />
                 </span>
                 <span>{tr(`Bản đồ thiện nguyện · ${mapLocations.length} địa điểm`, `Charity map · ${mapLocations.length} places`, `公益地图 · ${mapLocations.length} 个地点`)}</span>
@@ -751,7 +749,7 @@ export default function CharityMapSection({
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-xs transition ${
                     editLocked
                       ? 'border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
-                      : 'bg-brand text-white hover:bg-brand-hover'
+                      : 'bg-orange-700 text-white hover:bg-orange-800'
                   }`}
                 >
                   {editLocked ? <Lock className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
@@ -872,7 +870,7 @@ export default function CharityMapSection({
                     onClick={() => chooseMode('hcmc')}
                     className={`inline-flex flex-1 items-center justify-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition sm:flex-none sm:py-1 ${
                       mapMode === 'hcmc' && !customPlaceQuery
-                        ? 'bg-brand text-white shadow-2xs'
+                        ? 'bg-orange-700 text-white shadow-2xs'
                         : 'text-slate-600 hover:text-brand'
                     }`}
                     title={tr('Phóng vào bán kính xuất hiện nhiều hoạt động nhất của CLB tại TP.HCM', 'Zoom into the core HCMC activity cluster', '缩放至社团活动最集中的胡志明市区域')}
@@ -979,7 +977,7 @@ export default function CharityMapSection({
                         <button
                           type="button"
                           onClick={() => onSelectCampaign(activeLocation.campaignObj)}
-                          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand-hover"
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-orange-700 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-orange-800"
                         >
                           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{tr('Xem chiến dịch', 'View campaign', '查看项目')}</span>
@@ -1090,7 +1088,7 @@ export default function CharityMapSection({
                       <div className="flex items-center gap-1">
                         {isSelected && (
                           <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${st.activePill}`}>
-                            <Sparkles className="h-2.5 w-2.5" />
+                            <MapPin className="h-2.5 w-2.5" aria-hidden="true" />
                             <span>{tr('Đang ghim', 'Pinned', '已选中')}</span>
                           </span>
                         )}
@@ -1160,7 +1158,7 @@ export default function CharityMapSection({
                       </div>
                     )}
 
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5">
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
                       {item.campaignObj && onSelectCampaign && (
                         <button
                           type="button"
@@ -1168,7 +1166,7 @@ export default function CharityMapSection({
                             e.stopPropagation();
                             onSelectCampaign(item.campaignObj);
                           }}
-                          className="inline-flex items-center gap-1 rounded-full bg-brand px-3 py-1 text-[11px] font-extrabold text-white transition hover:bg-brand-hover"
+                          className="inline-flex items-center gap-1 min-h-9 rounded-full bg-orange-700 px-3 py-1 text-[11px] font-extrabold text-white transition hover:bg-orange-800"
                         >
                           <Eye className="h-3 w-3" />
                           <span>{tr('Chi tiết chiến dịch', 'Campaign details', '项目详情')}</span>
@@ -1181,7 +1179,7 @@ export default function CharityMapSection({
                             e.stopPropagation();
                             onOpenDonate(item.campaignObj);
                           }}
-                          className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-3 py-1 text-[11px] font-extrabold text-brand transition hover:bg-orange-200"
+                          className="inline-flex min-h-9 items-center gap-1 rounded-full bg-orange-100 px-3 py-1 text-[11px] font-extrabold text-brand transition hover:bg-orange-200"
                         >
                           <Heart className="h-3 w-3 fill-brand" />
                           <span>{tr('Ủng hộ', 'Donate', '捐助')}</span>
@@ -1194,7 +1192,7 @@ export default function CharityMapSection({
                           handleSelectItemFromList(item);
                           chooseMode('street');
                         }}
-                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:border-blue-400 hover:text-blue-700"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:border-blue-400 hover:text-blue-700"
                       >
                         <Building2 className="h-3 w-3 text-blue-600" />
                         <span>{tr('Phóng to', 'Zoom', '放大')}</span>
@@ -1204,7 +1202,7 @@ export default function CharityMapSection({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:border-brand hover:text-brand"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:border-brand hover:text-brand"
                       >
                         <Navigation className="h-3 w-3 text-brand" />
                         <span>{tr('Chỉ đường', 'Directions', '导航')}</span>
@@ -1219,8 +1217,8 @@ export default function CharityMapSection({
       </div>
 
       {hubModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-lg">
             <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-orange-100 text-brand">
@@ -1386,7 +1384,7 @@ export default function CharityMapSection({
                 <button
                   type="submit"
                   disabled={savingHub}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-brand-hover disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-5 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-orange-800 disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>

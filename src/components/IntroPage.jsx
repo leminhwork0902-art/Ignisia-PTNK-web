@@ -191,7 +191,7 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
           <h2 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-2xl">{L(INTRO.bridge.title)}</h2>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-700 sm:text-base">{L(INTRO.bridge.body)}</p>
           <div className="mt-4 flex flex-wrap gap-2.5">
-            <button type="button" onClick={() => onNavigatePage && onNavigatePage('campaigns', 'list')} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2.5 text-xs font-extrabold text-white hover:bg-brand-hover">
+            <button type="button" onClick={() => onNavigatePage && onNavigatePage('campaigns', 'list')} className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-orange-800">
               {tr('Xem các chiến dịch', 'See the campaigns', '查看项目')}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -457,7 +457,7 @@ export default function IntroPage({ clubConfig = CLUB_CONFIG, onNavigatePage, on
         </section>
       )}
 
-      <section id="intro-join" className="rounded-3xl bg-gradient-to-br from-brand-soft via-brand-light to-brand-deep p-6 text-white sm:p-9">
+      <section id="intro-join" className="rounded-2xl bg-orange-700 p-6 text-white sm:p-9">
         <span className="float-right ml-2 flex gap-1">
           <AdminEditButton contentKey="intro.join" />
           <AdminEditButton contentKey="recruit" />

@@ -169,7 +169,7 @@ export default function TotpSettingsCard() {
                 type="button"
                 onClick={confirm}
                 disabled={busy || code.length !== OTP_LENGTH}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-soft to-brand-deep px-5 py-3 text-xs font-extrabold text-white disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-orange-700 hover:bg-orange-800 px-5 py-3 text-xs font-extrabold text-white disabled:opacity-50"
               >
                 {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                 {tr('Xác nhận và bật', 'Confirm and turn on', '确认并开启')}

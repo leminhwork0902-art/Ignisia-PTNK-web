@@ -13,7 +13,7 @@ export default function SubPageClubHeader({
     <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
       <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
         {/* Thumbnail ảnh bìa CLB */}
-        <div className="relative h-36 w-full overflow-hidden bg-gradient-to-r from-brand via-orange-500 to-glow-400 sm:h-48 md:h-56">
+        <div className="relative h-36 w-full overflow-hidden bg-brand sm:h-48 md:h-56">
           <img
             src={clubConfig.banner}
             alt={`${clubConfig.name} Banner`}

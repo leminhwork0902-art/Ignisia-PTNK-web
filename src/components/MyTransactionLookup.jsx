@@ -143,7 +143,7 @@ export default function MyTransactionLookup({ transactions = [], campaigns = [],
           className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-brand"
           data-testid="my-tx-input"
         />
-        <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-xs font-extrabold text-white hover:bg-brand-hover" data-testid="my-tx-search">
+        <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-orange-700 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-orange-800" data-testid="my-tx-search">
           <Search className="h-3.5 w-3.5" aria-hidden="true" />
           {tr('Tra cứu', 'Look up', '查询')}
         </button>

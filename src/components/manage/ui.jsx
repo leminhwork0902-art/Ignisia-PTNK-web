@@ -39,7 +39,7 @@ export function errorText(key, tr) {
 export function Btn({ onClick, children, tone = 'plain', disabled, busy, type = 'button', icon: Icon, testid }) {
   const cls =
     tone === 'primary'
-      ? 'bg-brand text-white hover:bg-brand-hover'
+      ? 'bg-orange-700 text-white hover:bg-orange-800'
       : tone === 'danger'
         ? 'border border-red-200 bg-white text-red-600 hover:bg-red-50'
         : 'border border-slate-200 bg-white text-slate-700 hover:border-brand hover:text-brand';

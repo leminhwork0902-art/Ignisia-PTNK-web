@@ -42,7 +42,7 @@ export default function CalendarFeedLink({ className = '' }) {
           '想让社团日程自动同步到手机？订阅一次即可，无需逐场添加。'
         )}
       </p>
-      <a href={webcal} className="rounded-full bg-brand px-3.5 py-1.5 font-extrabold text-white hover:bg-brand-hover" data-testid="calendar-feed-subscribe">
+      <a href={webcal} className="rounded-full bg-orange-700 px-3.5 py-1.5 font-extrabold text-white hover:bg-orange-800" data-testid="calendar-feed-subscribe">
         {tr('Đăng ký lịch', 'Subscribe', '订阅日历')}
       </a>
       <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-1.5 font-extrabold text-slate-700 hover:border-brand hover:text-brand" data-testid="calendar-feed-copy">

@@ -248,7 +248,7 @@ export default function ReceiptMasker({ onDone, onClose }) {
           <button type="button" onClick={onClose} disabled={busy} className="min-h-11 rounded-full border border-slate-200 px-5 py-2 text-xs font-bold text-slate-700">
             {tr('Hủy', 'Cancel', '取消')}
           </button>
-          <button type="button" onClick={upload} disabled={!gate.ok} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 py-2 text-xs font-extrabold text-white hover:bg-brand-hover disabled:opacity-50" data-testid="receipt-upload">
+          <button type="button" onClick={upload} disabled={!gate.ok} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-orange-700 px-5 py-2 text-xs font-extrabold text-white hover:bg-orange-800 disabled:opacity-50" data-testid="receipt-upload">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
             {busy ? tr('Đang tải lên…', 'Uploading…', '上传中…') : tr('Tải bản đã che lên', 'Upload the covered copy', '上传已遮盖的版本')}
           </button>

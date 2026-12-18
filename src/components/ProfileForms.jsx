@@ -17,7 +17,7 @@ import MonthlyReminderButton from './MonthlyReminderButton';
 const INPUT =
   'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-brand focus:ring-2 focus:ring-orange-100';
 const BTN =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-soft to-brand-deep px-10 py-3 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-orange-700 hover:bg-orange-800 px-10 py-3 text-sm font-extrabold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60';
 
 function Field({ label, required, children }) {
   return (
@@ -504,7 +504,7 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
       <h2 className="text-xl font-extrabold text-slate-900">{tr('Ủng hộ của tôi', 'My donations', '我的捐赠')}</h2>
 
-      <div className="rounded-3xl bg-gradient-to-br from-brand-peach to-brand-apricot p-5">
+      <div className="rounded-3xl bg-brand-peach p-5">
         <p className="text-sm font-extrabold text-slate-900">{tr('Đã ủng hộ và đồng hành', 'Donated and walked with us', '已捐赠并同行')}</p>
         <p className="mt-1 text-3xl font-extrabold tabular-nums text-brand-deep">{formatVnd(total, tr.lang)}</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
@@ -626,7 +626,7 @@ export function MySupport({ profile, transactions, campaigns, onOpenDonate, onNa
               <button
                 type="button"
                 onClick={() => onOpenDonate && onOpenDonate(null)}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-hover"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-800"
               >
                 <HandHeart className="h-4 w-4" aria-hidden="true" />
                 {tr('Ủng hộ ngay', 'Donate now', '立即捐赠')}

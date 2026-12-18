@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Sparkles, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
 import { MASCOT_NOEL_SRC, seasonLogo, welcomeMascotKind } from '../lib/season';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
@@ -41,7 +41,7 @@ export default function AuthWelcomeStep({ user, onEditProfile, onSkip, showClose
               height="640"
               decoding="async"
               alt={tr('Linh vật IGNISIA mừng Giáng sinh', 'The IGNISIA mascot dressed for Christmas', 'IGNISIA 圣诞吉祥物')}
-              className="animate-welcome-in h-48 w-48 rounded-[2rem] object-cover shadow-lg shadow-pink-200 ring-4 ring-white sm:h-52 sm:w-52"
+              className="animate-welcome-in h-48 w-48 rounded-[2rem] object-cover shadow-sm ring-4 ring-white sm:h-52 sm:w-52"
             />
           ) : (
             <img
@@ -53,8 +53,6 @@ export default function AuthWelcomeStep({ user, onEditProfile, onSkip, showClose
               className="animate-welcome-in h-32 w-32 rounded-full object-cover shadow-md ring-4 ring-orange-100"
             />
           )}
-          <Sparkles className="absolute -left-3 top-3 h-5 w-5 animate-pulse text-brand-soft" aria-hidden="true" />
-          <Sparkles className="absolute -right-3 bottom-6 h-4 w-4 animate-pulse text-pink-400" aria-hidden="true" />
         </div>
       </div>
 
@@ -94,7 +92,7 @@ export default function AuthWelcomeStep({ user, onEditProfile, onSkip, showClose
         <button
           type="button"
           onClick={onEditProfile}
-          className="inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-brand-soft to-brand-deep px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95"
+          className="inline-flex w-full items-center justify-center rounded-full bg-orange-700 hover:bg-orange-800 px-5 py-3 text-sm font-extrabold text-white shadow-sm transition"
         >
           {tr('Cập nhật thông tin cá nhân', 'Update my profile', '完善个人信息')}
         </button>

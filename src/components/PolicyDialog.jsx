@@ -9,7 +9,6 @@ import {
   Lock,
   Mail,
   ShieldCheck,
-  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -19,7 +18,7 @@ import { safeUrl } from '../lib/safeUrl';
 import { useTr } from '../lib/tr';
 
 const TAB_ICONS = {
-  summary: Sparkles,
+  summary: Info,
   privacy: Lock,
   rights: ShieldCheck,
   minors: Users,
@@ -59,7 +58,7 @@ function ContactBlock({ ui, clubConfig }) {
     <div className="flex flex-wrap items-center gap-2 pt-1">
       <a
         href={`mailto:${email}`}
-        className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-brand-light to-brand-deep px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-95"
+        className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 hover:bg-orange-800 px-4 py-2 text-xs font-bold text-white shadow-sm transition"
       >
         <Mail className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{ui.email}</span>
@@ -124,7 +123,7 @@ function Block({ block, ui, clubConfig, onGoto }) {
           {block.items.map((item, i) => (
             <li key={i} className="flex gap-2.5">
               <span
-                className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-[11px] font-extrabold text-white"
+                className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-orange-700 text-[11px] font-extrabold text-white"
                 aria-hidden="true"
               >
                 {i + 1}
@@ -320,7 +319,7 @@ export default function PolicyDialog({
                 onClick={() => goto(id)}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   active
-                    ? 'bg-brand text-white shadow-sm'
+                    ? 'bg-orange-700 text-white shadow-sm'
                     : 'bg-white text-slate-600 hover:bg-orange-50 hover:text-brand'
                 }`}
               >

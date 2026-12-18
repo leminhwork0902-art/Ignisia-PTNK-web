@@ -53,7 +53,7 @@ export default function ContentManagerPage({ campaigns = [], isDev = false }) {
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
             data-testid={`manage-tab-${t.id}`}
-            className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold ${tab === t.id ? 'bg-brand text-white shadow-xs' : 'border border-slate-200 bg-white text-slate-600 hover:border-brand hover:text-brand'}`}
+            className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold ${tab === t.id ? 'bg-orange-700 text-white shadow-xs' : 'border border-slate-200 bg-white text-slate-600 hover:border-brand hover:text-brand'}`}
           >
             {label(t)}
           </button>

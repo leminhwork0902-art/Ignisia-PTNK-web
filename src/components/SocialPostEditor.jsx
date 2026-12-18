@@ -1022,7 +1022,7 @@ export default function PostEditorModal({ initial, onClose, onSaved, tr }) {
           <button
             type="submit"
             disabled={working}
-            className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-hover disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-orange-800 disabled:opacity-60"
           >
             {working && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {busy === 'save'

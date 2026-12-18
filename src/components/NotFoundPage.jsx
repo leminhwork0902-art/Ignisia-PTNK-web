@@ -31,7 +31,7 @@ export default function NotFoundPage({ onNavigatePage, onOpenSearch }) {
         <button
           type="button"
           onClick={() => onNavigatePage('home')}
-          className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover"
+          className="inline-flex items-center gap-2 rounded-full bg-orange-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-orange-800"
         >
           <Home className="h-4 w-4" aria-hidden="true" />
           {tr('Về trang chủ', 'Back to home', '返回首页')}

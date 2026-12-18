@@ -22,7 +22,6 @@ import {
   Save,
   Send,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -541,7 +540,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
             <span>1. Thông tin &amp; Mục tiêu</span>
           </button>
           <button
@@ -578,7 +577,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
             onClick={() => setEditorTab('report')}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 transition ${
               editorTab === 'report'
-                ? 'bg-emerald-600 text-white shadow-2xs'
+                ? 'bg-emerald-700 text-white shadow-2xs'
                 : 'text-emerald-700 hover:bg-emerald-50'
             }`}
           >
@@ -1804,7 +1803,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
                       <span>Dán link ảnh</span>
                     </button>
                     <label
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-brand-hover ${
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-orange-700 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-orange-800 ${
                         uploadingReportTarget === 'gallery'
                           ? 'pointer-events-none opacity-60'
                           : ''
@@ -1897,7 +1896,7 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
             <button
               type="submit"
               disabled={isBusyUploading || saving}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-brand-hover disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-orange-800 disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               <span>

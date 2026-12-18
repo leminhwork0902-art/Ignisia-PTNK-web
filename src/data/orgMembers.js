@@ -39,7 +39,7 @@ export function getRoleVisual(role = 'Member') {
     return {
       label: 'President • Chủ nhiệm',
       cardBorder: 'border-amber-300 ring-1 ring-amber-200/70',
-      topBar: 'from-amber-500 via-orange-500 to-yellow-500',
+      topBar: 'bg-amber-500',
       badge: 'bg-amber-100 text-amber-800 border-amber-300',
       avatarRing: 'ring-amber-400',
       rankOrder: 1,
@@ -49,7 +49,7 @@ export function getRoleVisual(role = 'Member') {
     return {
       label: 'Vice President • Phó Chủ nhiệm',
       cardBorder: 'border-rose-300 ring-1 ring-rose-200/70',
-      topBar: 'from-rose-500 via-pink-500 to-orange-400',
+      topBar: 'bg-rose-500',
       badge: 'bg-rose-100 text-rose-800 border-rose-300',
       avatarRing: 'ring-rose-400',
       rankOrder: 2,
@@ -59,7 +59,7 @@ export function getRoleVisual(role = 'Member') {
     return {
       label: 'Head • Trưởng ban',
       cardBorder: 'border-orange-300 ring-1 ring-orange-200/60',
-      topBar: 'from-brand to-glow-500',
+      topBar: 'bg-brand',
       badge: 'bg-orange-100 text-brand-burn border-orange-300',
       avatarRing: 'ring-brand',
       rankOrder: 3,
@@ -69,7 +69,7 @@ export function getRoleVisual(role = 'Member') {
     return {
       label: 'Vice Head • Phó ban',
       cardBorder: 'border-sky-300 ring-1 ring-sky-200/60',
-      topBar: 'from-sky-500 to-cyan-500',
+      topBar: 'bg-sky-500',
       badge: 'bg-sky-100 text-sky-800 border-sky-300',
       avatarRing: 'ring-sky-400',
       rankOrder: 4,
@@ -78,7 +78,7 @@ export function getRoleVisual(role = 'Member') {
   return {
     label: 'Member • Thành viên',
     cardBorder: 'border-slate-200',
-    topBar: 'from-slate-300 to-slate-400',
+    topBar: 'bg-slate-300',
     badge: 'bg-slate-100 text-slate-700 border-slate-200',
     avatarRing: 'ring-slate-200',
     rankOrder: 5,

@@ -3277,7 +3277,7 @@ export const DOT_11_I18N_PATCH = {
     'edit.proposals.approvePublish': 'Chấp nhận & Xuất bản ngay',
     'edit.proposals.rejectWithReason': 'Từ chối (nhập lý do)',
     'edit.proposals.duplicateWarn': 'Mục này đang có một đề xuất khác chờ duyệt. Hãy kiểm tra để tránh sửa chồng chéo.',
-    'edit.proposals.saveErrorKeepOpen': 'Không thể lưu lúc này. Nội dung bạn nhập vẫn được giữ nguyên — vui lòng thử lại.',
+    'edit.proposals.saveErrorKeepOpen': 'Không thể lưu lúc này. Nội dung bạn nhập vẫn được giữ nguyên, vui lòng thử lại.',
 
     // Bảng tin Facebook & Liên kết chéo
     'social.relatedCampaignCta': '→ Xem chi tiết chiến dịch / Đăng ký tham gia',
@@ -3348,7 +3348,7 @@ export const DOT_11_I18N_PATCH = {
     'edit.proposals.approvePublish': 'Approve & Publish Now',
     'edit.proposals.rejectWithReason': 'Reject (add reason)',
     'edit.proposals.duplicateWarn': 'Another pending proposal already exists for this item. Please review before submitting.',
-    'edit.proposals.saveErrorKeepOpen': 'Could not save right now. Your draft is preserved — please try again.',
+    'edit.proposals.saveErrorKeepOpen': 'Could not save right now. Your draft is preserved. Please try again.',
 
     'social.relatedCampaignCta': '→ View Campaign Details / Register',
     'social.videoTag': 'Facebook Video',

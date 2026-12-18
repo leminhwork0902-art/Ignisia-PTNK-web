@@ -193,7 +193,7 @@ function Composer({ user, tr, placeholder, autoFocus, onSubmit, onCancel, compac
               type="button"
               onClick={send}
               disabled={sending || uploading || (!text.trim() && !image)}
-              className="rounded-full bg-brand p-1.5 text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-slate-300"
+              className="rounded-full bg-orange-700 p-1.5 text-white transition hover:bg-orange-800 disabled:cursor-not-allowed disabled:bg-slate-300"
               title={tr('Gửi bình luận', 'Send comment', '发送评论')}
               aria-label={tr('Gửi bình luận', 'Send comment', '发送评论')}
             >

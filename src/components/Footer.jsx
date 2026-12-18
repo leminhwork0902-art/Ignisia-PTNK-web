@@ -73,13 +73,13 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
               </h2>
               <ul className="mt-3 space-y-2 text-xs">
                 <li>
-                  <a href="/" onClick={(e) => handleNav(e, { page: 'home' })} className="hover:text-brand">
+                  <a href="/" onClick={(e) => handleNav(e, { page: 'home' })} className="inline-flex min-h-6 items-center hover:text-brand">
                     {tr('Tổng quan', 'Overview', '总览')}
                   </a>
                 </li>
                 {quickLinks.map((it) => (
                   <li key={it.id}>
-                    <a href={it.href || '#'} onClick={(e) => handleNav(e, it)} className="hover:text-brand">
+                    <a href={it.href || '#'} onClick={(e) => handleNav(e, it)} className="inline-flex min-h-6 items-center hover:text-brand">
                       {it.label}
                     </a>
                   </li>
@@ -114,7 +114,7 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
                   )}
                 </p>
                 {clubConfig.socials?.email ? (
-                  <a href={`mailto:${clubConfig.socials.email}`} className="mt-2 inline-flex items-center gap-1 break-all font-semibold text-brand-on-dark hover:text-white" translate="no">
+                  <a href={`mailto:${clubConfig.socials.email}`} className="mt-2 inline-flex min-h-6 items-center gap-1 break-all font-semibold text-brand-on-dark hover:text-white" translate="no">
                     {clubConfig.socials.email}
                   </a>
                 ) : null}
@@ -159,7 +159,7 @@ export default function Footer({ clubConfig = CLUB_CONFIG, onNavigatePage, onOpe
               return (
                 <React.Fragment key={l.tab}>
                   {i > 0 && <span className="text-slate-700" aria-hidden="true">•</span>}
-                  <button type="button" onClick={() => openLegal(l.tab)} className="inline-flex items-center gap-1.5 transition hover:text-brand">
+                  <button type="button" onClick={() => openLegal(l.tab)} className="inline-flex min-h-6 items-center gap-1.5 transition hover:text-brand">
                     <Icon className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
                     <span>{l.label}</span>
                   </button>

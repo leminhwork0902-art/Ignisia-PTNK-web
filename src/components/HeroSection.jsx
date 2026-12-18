@@ -113,7 +113,7 @@ export default function HeroSection({
             <button
               type="button"
               onClick={() => onOpenDonate(null)}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3.5 text-sm font-bold text-white transition hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+              className="inline-flex items-center gap-2 rounded-xl bg-orange-700 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-orange-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
             >
               <HeartHandshake className="h-5 w-5" aria-hidden="true" />
               <span>{t('hero.ctaDonate')}</span>
@@ -200,7 +200,7 @@ export default function HeroSection({
                 key={item.key}
                 type="button"
                 onClick={() => onNavigatePage && onNavigatePage(item.key)}
-                className="group inline-flex items-center gap-1 font-semibold text-brand underline-offset-4 hover:underline"
+                className="group inline-flex min-h-6 items-center gap-1 font-semibold text-brand underline-offset-4 hover:underline"
               >
                 <span>{item.label}</span>
                 <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden="true" />

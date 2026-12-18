@@ -175,7 +175,7 @@ export default function CampaignSection({
                 className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs ${
                   addLocked
                     ? 'border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
-                    : 'bg-brand text-white hover:bg-brand-hover'
+                    : 'bg-orange-700 text-white hover:bg-orange-800'
                 }`}
               >
                 {addLocked ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -247,7 +247,7 @@ export default function CampaignSection({
               onClick={() => setGenFilter('all')}
               className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 genFilter === 'all'
-                  ? 'bg-brand text-white shadow-2xs'
+                  ? 'bg-orange-700 text-white shadow-2xs'
                   : 'border border-slate-200 bg-white text-slate-600 hover:border-brand hover:text-brand'
               }`}
             >
@@ -363,7 +363,7 @@ export default function CampaignSection({
               <button
                 type="button"
                 onClick={() => onOpenDonate?.(null)}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-hover"
+                className="inline-flex items-center gap-2 rounded-xl bg-orange-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-800"
               >
                 <Heart className="h-4 w-4 fill-white" />
                 <span>{tr('Ủng hộ Quỹ chung IGNISIA', 'Support IGNISIA General Fund', '支持 IGNISIA 公共基金')}</span>
@@ -409,7 +409,7 @@ export default function CampaignSection({
                   <article
                     key={camp.id}
                     onClick={() => onSelectCampaign && onSelectCampaign(camp)}
-                    className="group flex cursor-pointer flex-col"
+                    className="group flex min-w-0 cursor-pointer flex-col"
                   >
                     <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-[28px] bg-slate-100 shadow-sm ring-1 ring-slate-200/80 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lg">
                       <SafeImg
@@ -665,7 +665,7 @@ export default function CampaignSection({
                                 });
                               }}
                               title={tr('Xem vị trí trên Bản đồ thiện nguyện', 'View on Charity Map', '在公益地图上查看')}
-                              className="inline-flex max-w-[11rem] items-center gap-1 truncate rounded-full px-1.5 py-0.5 underline-offset-2 hover:bg-orange-50 hover:underline"
+                              className="inline-flex min-h-6 max-w-[11rem] items-center gap-1 truncate rounded-full px-1.5 py-0.5 underline-offset-2 hover:bg-orange-50 hover:underline"
                             >
                               <MapPin className="h-3 w-3 shrink-0" />
                               <span className="truncate">{camp.location || camp.eventAddress || camp.recipientAddress}</span>

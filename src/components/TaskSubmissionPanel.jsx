@@ -97,7 +97,7 @@ function ReviewForm({ sub, task, tr, onDone, onCancel }) {
         <button type="button" onClick={onCancel} className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600">
           {tr('Hủy', 'Cancel', '取消')}
         </button>
-        <button type="submit" disabled={busy} className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1 text-[11px] font-extrabold text-white hover:bg-brand-hover disabled:opacity-60">
+        <button type="submit" disabled={busy} className="inline-flex items-center gap-1 rounded-lg bg-orange-700 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-orange-800 disabled:opacity-60">
           {busy && <Loader2 className="h-3 w-3 animate-spin" />}
           {tr('Gửi kết quả', 'Send result', '提交结果')}
         </button>
@@ -207,7 +207,7 @@ export default function TaskSubmissionPanel({ task, canSubmit, canReview, onChan
                         disabled={blockedSelf}
                         title={blockedSelf ? tr('Bạn không thể tự duyệt bài của mình.', 'You cannot review your own work.', '不能审核自己的提交。') : ''}
                         onClick={() => setReviewing(s.id)}
-                        className="rounded-lg bg-brand px-2.5 py-0.5 text-[11px] font-extrabold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-slate-300"
+                        className="rounded-lg bg-orange-700 px-2.5 py-0.5 text-[11px] font-extrabold text-white hover:bg-orange-800 disabled:cursor-not-allowed disabled:bg-slate-300"
                       >
                         {tr('Duyệt bài', 'Review', '审核')}
                       </button>
@@ -261,7 +261,7 @@ export default function TaskSubmissionPanel({ task, canSubmit, canReview, onChan
                 className="w-full rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-brand"
               />
               <div className="flex justify-end">
-                <button type="submit" disabled={busy} className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1 text-[11px] font-extrabold text-white hover:bg-brand-hover disabled:opacity-60">
+                <button type="submit" disabled={busy} className="inline-flex items-center gap-1 rounded-lg bg-orange-700 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-orange-800 disabled:opacity-60">
                   {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
                   {tr('Gửi nộp bài', 'Submit', '提交')}
                 </button>
@@ -306,7 +306,7 @@ export function PendingReviewQueue({ tasks, onFocusTask, reloadKey }) {
                 <span className="text-slate-500"> • {s.authorName} • {tr('lần', 'v', '第')} {s.version}</span>
               </span>
               {t && (
-                <button type="button" onClick={() => onFocusTask(t)} className="shrink-0 rounded-full bg-brand px-3 py-1 text-[11px] font-extrabold text-white hover:bg-brand-hover">
+                <button type="button" onClick={() => onFocusTask(t)} className="shrink-0 rounded-full bg-orange-700 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-orange-800">
                   {tr('Đi tới việc này', 'Go to this task', '前往该任务')}
                 </button>
               )}

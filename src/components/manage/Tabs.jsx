@@ -220,7 +220,7 @@ export function QnaTab({ campaigns = [] }) {
     <div className="space-y-4" data-testid="manage-qna">
       <div className="flex flex-wrap items-center gap-2">
         {[['pending', tr(`Chờ trả lời (${pending})`, `Awaiting (${pending})`, `待回复（${pending}）`)], ['published', tr('Đã đăng', 'Published', '已发布')], ['hidden', tr('Đã ẩn', 'Hidden', '已隐藏')], ['all', tr('Tất cả', 'All', '全部')]].map(([id, label]) => (
-          <button key={id} type="button" onClick={() => setFilter(id)} className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${filter === id ? 'bg-brand text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-brand'}`}>{label}</button>
+          <button key={id} type="button" onClick={() => setFilter(id)} className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${filter === id ? 'bg-orange-700 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-brand'}`}>{label}</button>
         ))}
       </div>
       {state.status === 'error' ? <Notice tone="warn">{errorText(state.error, tr)}</Notice> : null}
@@ -510,7 +510,7 @@ export function SponsorInquiriesTab() {
       </Notice>
       <div className="flex flex-wrap items-center gap-2">
         {chips.map((c) => (
-          <button key={c.id} type="button" onClick={() => setFilter(c.id)} data-testid={`sponsor-filter-${c.id}`} aria-pressed={filter === c.id} className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold ${filter === c.id ? 'bg-brand text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-brand hover:text-brand'}`}>
+          <button key={c.id} type="button" onClick={() => setFilter(c.id)} data-testid={`sponsor-filter-${c.id}`} aria-pressed={filter === c.id} className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold ${filter === c.id ? 'bg-orange-700 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-brand hover:text-brand'}`}>
             {c.label} <span className="tabular-nums opacity-80">{counts[c.id]}</span>
           </button>
         ))}

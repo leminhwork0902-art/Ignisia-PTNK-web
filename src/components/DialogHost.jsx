@@ -6,10 +6,10 @@ import { translateNow } from '../lib/i18n';
 import { useTr } from '../lib/tr';
 
 const TONES = {
-  default: { icon: Info, ring: 'bg-orange-50 text-brand', btn: 'bg-brand hover:bg-brand-hover' },
-  info: { icon: Info, ring: 'bg-orange-50 text-brand', btn: 'bg-brand hover:bg-brand-hover' },
+  default: { icon: Info, ring: 'bg-orange-50 text-brand', btn: 'bg-orange-700 hover:bg-orange-800' },
+  info: { icon: Info, ring: 'bg-orange-50 text-brand', btn: 'bg-orange-700 hover:bg-orange-800' },
   success: { icon: CheckCircle2, ring: 'bg-emerald-50 text-emerald-600', btn: 'bg-emerald-600 hover:bg-emerald-700' },
-  warning: { icon: AlertTriangle, ring: 'bg-amber-50 text-amber-600', btn: 'bg-brand hover:bg-brand-hover' },
+  warning: { icon: AlertTriangle, ring: 'bg-amber-50 text-amber-600', btn: 'bg-orange-700 hover:bg-orange-800' },
   danger: { icon: AlertTriangle, ring: 'bg-red-50 text-red-600', btn: 'bg-red-600 hover:bg-red-700' },
   error: { icon: XCircle, ring: 'bg-red-50 text-red-600', btn: 'bg-red-600 hover:bg-red-700' },
 };

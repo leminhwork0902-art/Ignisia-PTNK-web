@@ -211,7 +211,7 @@ export const VNU_SYSTEM_ORGS = [
       zh: '计算机科学、软件工程、信息安全、人工智能、信息系统、电子商务与集成电路设计。',
     },
     relation: {
-      vi: 'Trường thành viên chuyên sâu về CNTT tại Khu đô thị ĐHQG-HCM, gần cơ sở Đông Hòa của Trường PTNK và gắn kết với cộng đồng yêu công nghệ, chuyển đổi số thiện nguyện.',
+      vi: 'Trường thành viên chuyên về CNTT tại Khu đô thị ĐHQG-HCM, gần cơ sở Đông Hòa của Trường PTNK, gắn với cộng đồng yêu công nghệ và chuyển đổi số thiện nguyện.',
       en: 'IT-specialized VNU-HCM university located near PTNK Dong Hoa Campus, inspiring tech-driven transparency and youth initiatives.',
       zh: '位于胡志明市国家大学城、毗邻 PTNK 东和校区的信息技术专门大学。',
     },
@@ -244,7 +244,7 @@ export const VNU_SYSTEM_ORGS = [
       zh: '经济学、金融银行、会计审计、工商管理、国际商务、经济法与民法。',
     },
     relation: {
-      vi: 'Thành viên hệ thống ĐHQG-HCM đào tạo chuyên sâu về tài chính, quản trị và pháp lý — nền tảng tham chiếu cho tinh thần minh bạch tài chính và đối ngoại của Ignisia PTNK.',
+      vi: 'Thành viên hệ thống ĐHQG-HCM, đào tạo về tài chính, quản trị và pháp lý. Ignisia PTNK lấy đây làm điểm tham chiếu cho tinh thần minh bạch tài chính và đối ngoại.',
       en: 'VNU-HCM member university specializing in economics, governance, and law, reflecting the financial transparency ethos of Ignisia PTNK.',
       zh: '胡志明市国家大学经济与法律成员高校，与 Ignisia PTNK 注重财务透明与合规运营的精神契合。',
     },
@@ -380,7 +380,7 @@ export const VNU_SYSTEM_ORGS = [
       zh: '环境工程、自然资源管理与可持续发展领域的科学研究、研究生培养与技术转化。',
     },
     relation: {
-      vi: 'Đơn vị nghiên cứu trực thuộc ĐHQG-HCM, lan tỏa định hướng phát triển bền vững và trách nhiệm cộng đồng trong toàn hệ thống.',
+      vi: 'Đơn vị nghiên cứu trực thuộc ĐHQG-HCM, thúc đẩy phát triển bền vững và trách nhiệm cộng đồng trong toàn hệ thống.',
       en: 'VNU-HCM research institute championing environmental sustainability and community responsibility across the university system.',
       zh: '胡志明市国家大学直属研究机构，在体系内推动环保与可持续发展理念。',
     },
@@ -504,7 +504,7 @@ export const PARTNER_SPONSOR_ORGS = [
       zh: '为越南学生提供欧洲高校留学规划与奖学金申请指导。',
     },
     relation: {
-      vi: 'Nhà Tài Trợ Hiện Kim đồng hành trực tiếp cùng chuyến đi thăm Mái ấm Truyền Tin của Ignisia PTNK; trước đó là Nhà Tài Trợ Bạc cho Workshop Giáng sinh "Solace" (12/2024).',
+      vi: 'Nhà Tài Trợ Hiện Kim đồng hành trực tiếp cùng chuyến đi thăm Mái ấm Truyền Tin của Ignisia PTNK. Trước đó, đơn vị là Nhà Tài Trợ Bạc cho Workshop Giáng sinh "Solace" (12/2024).',
       en: 'Cash Sponsor supporting Ignisia PTNK’s charity visit to Truyen Tin Shelter, and previously Silver Sponsor of Christmas Workshop Solace (Dec 2024).',
       zh: 'Ignisia PTNK 传信庇护所探访公益行现金赞助商，曾任 2024 年 12 月 Solace 圣诞工作坊银牌赞助商。',
     },
@@ -621,7 +621,7 @@ export const PARTNER_SPONSOR_ORGS = [
       zh: '深耕胡志明市逾 14 年的多语种外语培训与留学服务机构。',
     },
     relation: {
-      vi: 'Nhà Tài Trợ Địa Điểm cho Workshop Giáng sinh "Pinocchia" (27/12/2025) của Ignisia PTNK tại 357 Lê Hồng Phong, Quận 10, mang đến không gian thủ công ấm áp gây quỹ thiện nguyện.',
+      vi: 'Nhà Tài Trợ Địa Điểm cho Workshop Giáng sinh "Pinocchia" (27/12/2025) của Ignisia PTNK tại 357 Lê Hồng Phong, Quận 10, nơi CLB tổ chức workshop thủ công gây quỹ thiện nguyện.',
       en: 'Venue Sponsor for Ignisia PTNK’s Pinocchia Christmas Workshop (Dec 27, 2025) at 357 Le Hong Phong, District 10.',
       zh: '2025 年 12 月 27 日 Pinocchia 圣诞手工坊场地赞助商，于第十郡支持社团公益筹款活动。',
     },
@@ -699,7 +699,7 @@ export const PARTNER_SPONSOR_ORGS = [
       zh: '汇聚胡志明市顶尖高校导师的优质家教平台，服务 1–12 年级单语与双语课程学生。',
     },
     relation: {
-      vi: 'Nhà Tài Trợ đồng hành cùng Ignisia PTNK tại Workshop Giáng sinh "Pinocchia" (12/2025), chung tay lan tỏa giá trị giáo dục bền vững và thiện nguyện cộng đồng.',
+      vi: 'Nhà Tài Trợ đồng hành cùng Ignisia PTNK tại Workshop Giáng sinh "Pinocchia" (12/2025), cùng hướng tới giáo dục bền vững và thiện nguyện cộng đồng.',
       en: 'Partner sponsor supporting Ignisia PTNK during Pinocchia Christmas Workshop (Dec 2025).',
       zh: '2025 年 12 月 Pinocchia 圣诞手工坊合作赞助商，助力社团公益行动。',
     },
@@ -777,7 +777,7 @@ export const PARTNER_SPONSOR_ORGS = [
       zh: '支持 PTNK 学生公益与筹款项目的合作单位。',
     },
     relation: {
-      vi: 'Nhà Tài Trợ Vàng đồng hành cùng Workshop gây quỹ "Reverie" (06/2025), góp phần lan tỏa không gian chữa lành và gây quỹ thiện nguyện.',
+      vi: 'Nhà Tài Trợ Vàng đồng hành cùng Workshop gây quỹ thiện nguyện "Reverie" (06/2025), một không gian thủ công và chữa lành.',
       en: 'Gold Sponsor supporting Workshop Reverie (Jun 2025).',
       zh: '2025 年 6 月 Reverie 慈善工作坊金牌赞助商。',
     },
@@ -1107,7 +1107,7 @@ export const TRUSTED_ORGS_SEED = [
     "field": "Cộng đồng",
     "logo": "https://rpzwnbckyawjgdhnohnp.supabase.co/storage/v1/object/public/club-images/imports/2026/08/15534703-3c55-42e4-a467-9bde1adafbec.webp",
     "href": "https://clublist.scholarbridge.tech/ptnk/the-gifted-battlefield",
-    "desc": "Sân chơi học thuật hoàn toàn miễn phí với tài liệu chuyên sâu cho học sinh THCS và THPT Chuyên.",
+    "desc": "Sân chơi học thuật miễn phí, kèm tài liệu nâng cao cho học sinh THCS và THPT Chuyên.",
     "recruiting": false,
     "sort": 1
   },

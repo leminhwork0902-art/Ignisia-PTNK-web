@@ -10,7 +10,6 @@ import {
   Search,
   Share2,
   ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
@@ -227,14 +226,14 @@ export default function DonateModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={tr('Hộp thoại quyên góp', 'Donation dialog', '捐赠对话框')}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8"
+        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-lg sm:p-8"
       >
         {/* Thông báo cho trình đọc màn hình mỗi khi chép xong */}
         <p className="sr-only" role="status" aria-live="polite">
@@ -340,7 +339,7 @@ export default function DonateModal({
                 type="button"
                 onClick={() => makeCard('download')}
                 disabled={busy === 'card'}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-xs font-extrabold text-white hover:bg-brand-hover disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-orange-700 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-orange-800 disabled:opacity-60"
               >
                 <ImageIcon className="h-4 w-4" />
                 {tr('Tải thiệp cảm ơn', 'Download thank-you card', '下载感谢卡')}
@@ -527,13 +526,13 @@ export default function DonateModal({
               <div className={`rounded-2xl border border-orange-200 bg-orange-50/70 p-3 transition ${ring('syntax')}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-700">
-                    <Sparkles className="h-3.5 w-3.5 text-brand" />
+                    <Copy className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
                     {tr('Nội dung chuyển khoản:', 'Transfer note:', '转账备注：')}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCopy(fullSyntax, 'syntax')}
-                    className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1 text-xs font-bold text-white hover:bg-brand-hover"
+                    className="inline-flex items-center gap-1 rounded-lg bg-orange-700 px-2.5 py-1 text-xs font-bold text-white hover:bg-orange-800"
                   >
                     {copiedField === 'syntax' ? (
                       <>
@@ -576,7 +575,7 @@ export default function DonateModal({
                 type="button"
                 onClick={openThanks}
                 data-testid="donate-done"
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-700"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-800"
               >
                 <Check className="h-4 w-4" />
                 {tr('Mình đã chuyển khoản', 'I have made the transfer', '我已完成转账')}

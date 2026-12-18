@@ -571,7 +571,7 @@ export default function ProposalsInbox({
                           type="button"
                           disabled={busyId === p.id}
                           onClick={() => runAction(p, onApprove)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white disabled:opacity-50"
                         >
                           <Check className="w-3.5 h-3.5" />
                           {tr('Duyệt & áp dụng', 'Approve & apply', '批准并应用')}

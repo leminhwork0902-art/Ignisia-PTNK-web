@@ -677,7 +677,7 @@ export default function StatementSection({
                     href={safeUrl(previewTx.receipt)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-brand-hover"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-orange-800"
                   >
                     <span>{t('stmt.openDrive')}</span>
                     <ExternalLink className="h-3.5 w-3.5" />

@@ -284,7 +284,7 @@ function OrgEditorModal({ initial, onClose, onSaved }) {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2 text-xs font-extrabold text-white shadow-xs hover:opacity-95 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-5 py-2 text-xs font-extrabold text-white shadow-xs hover:opacity-95 disabled:opacity-60"
           >
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
             {tr('Lưu thay đổi', 'Save changes', '保存更改')}
@@ -423,7 +423,7 @@ export default function TrustedOrgsPage({ campaigns = [] }) {
     return (
       <li
         key={o.id}
-        className="flex gap-3.5 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-brand/60 hover:shadow-sm"
+        className="flex min-w-0 gap-3.5 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-brand/60 hover:shadow-sm"
       >
         <button
           type="button"
@@ -439,7 +439,7 @@ export default function TrustedOrgsPage({ campaigns = [] }) {
             <button
               type="button"
               onClick={() => setActiveOrg(o)}
-              className="truncate text-left text-sm font-extrabold text-slate-900 hover:text-brand"
+              className="min-h-6 min-w-0 max-w-full truncate text-left text-sm font-extrabold text-slate-900 hover:text-brand"
             >
               {o.name}
             </button>
@@ -488,7 +488,7 @@ export default function TrustedOrgsPage({ campaigns = [] }) {
             <button
               type="button"
               onClick={() => setActiveOrg(o)}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 hover:text-brand"
+              className="inline-flex min-h-6 items-center gap-1 text-[11px] font-bold text-slate-700 hover:text-brand"
             >
               <Info className="h-3 w-3" aria-hidden="true" />
               {tr('Xem chi tiết', 'View details', '查看详情')}
@@ -499,7 +499,7 @@ export default function TrustedOrgsPage({ campaigns = [] }) {
                 href={o.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-brand hover:underline"
+                className="inline-flex min-h-6 items-center gap-1 text-[11px] font-bold text-brand hover:underline"
               >
                 {o.group === 'ptnk_clubs'
                   ? tr('Trang ClubList', 'ClubList', '社团页')
@@ -557,12 +557,12 @@ export default function TrustedOrgsPage({ campaigns = [] }) {
           </p>
           <p className="mt-1 text-xs text-slate-500">
             {tr('Nguồn dữ liệu:', 'Sources:', '数据来源：')}{' '}
-            <a href={VNU_SYSTEM_SOURCE.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-semibold text-brand underline-offset-2 hover:underline">
+            <a href={VNU_SYSTEM_SOURCE.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center gap-0.5 font-semibold text-brand underline-offset-2 hover:underline">
               vnuhcm.edu.vn
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
             {' · '}
-            <a href={TRUSTED_ORGS_SOURCE.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-semibold text-brand underline-offset-2 hover:underline">
+            <a href={TRUSTED_ORGS_SOURCE.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center gap-0.5 font-semibold text-brand underline-offset-2 hover:underline">
               {TRUSTED_ORGS_SOURCE.name}
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
@@ -580,7 +580,7 @@ export default function TrustedOrgsPage({ campaigns = [] }) {
             <button
               type="button"
               onClick={() => setEditingOrg({})}
-              className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95"
+              className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95"
               data-testid="orgs-add-btn"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />

@@ -457,7 +457,7 @@ export default function TaskWorkOverlay({
                       setFrameLoading(true);
                     }}
                     className={`inline-flex max-w-[190px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                      i === active ? 'bg-brand text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-orange-50 hover:text-brand'
+                      i === active ? 'bg-orange-700 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-orange-50 hover:text-brand'
                     }`}
                     data-testid="work-tab"
                   >
@@ -703,7 +703,7 @@ export default function TaskWorkOverlay({
                 <button type="button" onClick={() => setSubmitOpen(false)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700">
                   {tr('Hủy', 'Cancel', '取消')}
                 </button>
-                <button type="submit" disabled={submitBusy} className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1 text-[11px] font-extrabold text-white hover:bg-brand-hover disabled:opacity-60" data-testid="work-submit-send">
+                <button type="submit" disabled={submitBusy} className="inline-flex items-center gap-1 rounded-lg bg-orange-700 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-orange-800 disabled:opacity-60" data-testid="work-submit-send">
                   {submitBusy ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <Send className="h-3 w-3" aria-hidden="true" />}
                   {tr('Gửi nộp bài', 'Send', '提交')}
                 </button>
@@ -735,7 +735,7 @@ export default function TaskWorkOverlay({
                       aria-pressed={finished === val}
                       onClick={() => setFinished(val)}
                       className={`rounded-xl border px-3 py-2 text-xs font-extrabold transition ${
-                        finished === val ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white text-slate-800 hover:border-brand hover:bg-orange-50'
+                        finished === val ? 'border-brand bg-orange-700 text-white' : 'border-slate-300 bg-white text-slate-800 hover:border-brand hover:bg-orange-50'
                       }`}
                       data-testid={val ? 'exit-finished-yes' : 'exit-finished-no'}
                     >
@@ -785,7 +785,7 @@ export default function TaskWorkOverlay({
                   type="button"
                   onClick={confirmExit}
                   disabled={finished === null || exiting}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-extrabold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-orange-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-50"
                   data-testid="exit-confirm-btn"
                 >
                   {exiting && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}

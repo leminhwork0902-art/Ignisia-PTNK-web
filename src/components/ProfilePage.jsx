@@ -71,7 +71,7 @@ function SignInGate({ tr }) {
         <button
           type="button"
           onClick={() => requestLogin('login')}
-          className="mt-5 rounded-full bg-brand px-6 py-2.5 text-xs font-extrabold text-white hover:bg-brand-hover"
+          className="mt-5 rounded-full bg-orange-700 px-6 py-2.5 text-xs font-extrabold text-white hover:bg-orange-800"
         >
           {tr('Đăng nhập', 'Sign in', '登录')}
         </button>
@@ -254,7 +254,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
                 <button
                   type="button"
                   onClick={() => onNavigatePage && onNavigatePage('profileedit')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-sun px-4 py-2.5 text-xs font-extrabold text-white hover:bg-brand-sun-hover"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-orange-700 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-orange-800"
                 >
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                   {tr('Chỉnh sửa thông tin', 'Edit profile', '编辑资料')}
@@ -264,7 +264,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
                   type="button"
                   onClick={onFollow}
                   disabled={busy}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold ${following ? 'bg-slate-100 text-slate-700' : 'bg-brand-sun text-white hover:bg-brand-sun-hover'}`}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold ${following ? 'bg-slate-100 text-slate-700' : 'bg-orange-700 text-white hover:bg-orange-800'}`}
                 >
                   {following ? <Check className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />}
                   {following ? tr('Đang theo dõi', 'Following', '已关注') : tr('Theo dõi', 'Follow', '关注')}
@@ -350,7 +350,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
                 const Icon = b.icon;
                 return (
                   <li key={i} className={`flex items-center gap-3 rounded-2xl border p-3.5 ${b.on ? 'border-orange-200 bg-orange-50/60' : 'border-slate-200 bg-slate-50 opacity-60'}`}>
-                    <span className={`rounded-xl p-2 ${b.on ? 'bg-brand text-white' : 'bg-slate-200 text-slate-500'}`}>
+                    <span className={`rounded-xl p-2 ${b.on ? 'bg-orange-700 text-white' : 'bg-slate-200 text-slate-500'}`}>
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <span className="text-sm font-bold text-slate-800">{b.label}</span>
@@ -387,7 +387,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
                 <p className="text-sm text-slate-700">
                   {tr(`${donations.list.length} lượt ủng hộ, tổng ${formatVnd(donations.total, tr.lang)}.`, `${donations.list.length} donations, ${formatVnd(donations.total, tr.lang)} in total.`, `共 ${donations.list.length} 次捐赠，合计 ${formatVnd(donations.total, tr.lang)}。`)}
                 </p>
-                <button type="button" onClick={() => onNavigatePage && onNavigatePage('mysupport')} className="mt-3 rounded-full bg-brand px-5 py-2 text-xs font-bold text-white hover:bg-brand-hover">
+                <button type="button" onClick={() => onNavigatePage && onNavigatePage('mysupport')} className="mt-3 rounded-full bg-orange-700 px-5 py-2 text-xs font-bold text-white hover:bg-orange-800">
                   {tr('Xem chi tiết Ủng hộ của tôi', 'See My donations', '查看“我的捐赠”')}
                 </button>
               </div>
@@ -416,7 +416,7 @@ function ProfileView({ profile, isOwn, clubConfig, campaigns, transactions, onNa
         {isOwn && (
           <aside className="space-y-5">
             <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs">
-              <div className="rounded-2xl bg-gradient-to-br from-brand-sun to-brand-light p-5 text-white">
+              <div className="rounded-2xl bg-orange-700 p-5 text-white">
                 <p className="text-xs font-semibold">{tr('Đã ủng hộ và đồng hành', 'Donated and walked with us', '已捐赠并同行')}</p>
                 <p className="mt-1 text-2xl font-extrabold tabular-nums">{formatVnd(donations.total, tr.lang)}</p>
               </div>

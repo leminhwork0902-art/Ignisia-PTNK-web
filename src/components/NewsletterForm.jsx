@@ -63,7 +63,7 @@ export default function NewsletterForm() {
               className="min-w-0 flex-1 rounded-full border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white placeholder:text-slate-400 focus:border-brand focus:outline-none"
             />
             <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={trap} onChange={(ev) => setTrap(ev.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" />
-            <button type="submit" disabled={state.status === 'busy'} className="shrink-0 rounded-full bg-brand px-4 py-2 text-xs font-extrabold text-white hover:bg-brand-sun-hover disabled:opacity-60">
+            <button type="submit" disabled={state.status === 'busy'} className="shrink-0 rounded-full bg-orange-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-orange-800 disabled:opacity-60">
               {tr('Đăng ký', 'Subscribe', '订阅')}
             </button>
           </div>

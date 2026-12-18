@@ -63,7 +63,7 @@ export const INITIAL_CAMPAIGNS = [
     image: 'https://res.cloudinary.com/fmo6pfwj/image/upload/v1797052433/ignisia-ptnk/social/fb_924920799_988508017663721_2059011784749693157_n.jpg',
     imageDescription: 'Bộ ấn phẩm gây quỹ Wrapped in Wonder gồm sticker, móc khóa ngọn lửa, móc khóa cây thông và vòng tay Giáng sinh do thành viên Ignisia thiết kế.',
     summary: 'Bộ sưu tập ấn phẩm Giáng sinh tự thiết kế gồm sticker, móc khóa ngọn lửa, móc khóa cây thông và vòng tay gây quỹ cho các dự án cộng đồng cuối năm 2026.',
-    storyTitle: 'Wrapped in Wonder – Gói trọn yêu thương trong từng món phụ kiện nhỏ',
+    storyTitle: 'Wrapped in Wonder: sticker, móc khóa và vòng tay Giáng sinh gây quỹ',
     storyContent: 'Bộ sưu tập ấn phẩm gây quỹ mùa lễ hội 2026 của Ignisia PTNK gồm sticker, móc khóa ngọn lửa, móc khóa cây thông và vòng tay thiết kế riêng. Toàn bộ lợi nhuận sau chi phí sản xuất được chuyển vào quỹ thiện nguyện Gen 4.0.',
     activities: [
       { date: '24/11 – 12/12/2026', title: 'Sticker Giáng sinh', desc: '10.000đ' },
@@ -93,9 +93,9 @@ export const INITIAL_CAMPAIGNS = [
     daysLeft: 0,
     image: 'https://res.cloudinary.com/fmo6pfwj/image/upload/v1797052433/ignisia-ptnk/social/fb_925641950_987451881102668_5181673448146560508_n.jpg',
     imageDescription: 'Ấn phẩm truyền thông của Ignisia PTNK đồng hành cùng chiến dịch Thời Niên Khiếu nhân dịp 30 năm thành lập Trường Phổ thông Năng khiếu.',
-    summary: 'Hoạt động hỗ trợ truyền thông nhân dịp kỷ niệm 30 năm thành lập Trường Phổ thông Năng khiếu (11/2026), lan tỏa tinh thần gắn kết các thế hệ học sinh Năng khiếu.',
+    summary: 'Hoạt động hỗ trợ truyền thông nhân dịp kỷ niệm 30 năm thành lập Trường Phổ thông Năng khiếu (11/2026), hướng tới các thế hệ học sinh Năng khiếu.',
     storyTitle: 'Đồng hành truyền thông Chiến dịch Thời Niên Khiếu – Kỷ niệm 30 năm PTNK',
-    storyContent: 'Nhân dịp kỷ niệm 30 năm thành lập Trường Phổ thông Năng khiếu (1996–2026), Ignisia PTNK đồng hành truyền thông cùng chiến dịch Thời Niên Khiếu, lan tỏa tinh thần sẻ chia của các thế hệ học sinh Năng khiếu.',
+    storyContent: 'Nhân dịp kỷ niệm 30 năm thành lập Trường Phổ thông Năng khiếu (1996–2026), Ignisia PTNK đồng hành truyền thông cùng chiến dịch Thời Niên Khiếu, kết nối các thế hệ học sinh Năng khiếu qua tinh thần sẻ chia.',
     activities: [],
     expenseBreakdown: [],
     postReport: null,
@@ -237,7 +237,7 @@ export const INITIAL_CAMPAIGNS = [
     imageDescription: 'Không gian Workshop Pinocchia tại PNE Building 357 Lê Hồng Phong với các mẫu đèn Noel mica, viên chocobomb socola và thành viên hỗ trợ khách tham gia.',
     summary: 'Workshop làm đèn trang trí Noel và chocobomb ngày 27/12/2025 tại PNE Building (357 Lê Hồng Phong, Q.10), thu hút hơn 100 người tham dự và gây quỹ hơn 10.000.000đ.',
     storyTitle: 'Workshop Giáng sinh Pinocchia – Tự tay làm đèn Noel và Chocobomb',
-    storyContent: 'Diễn ra ngày 27/12/2025 tại Tòa nhà PNE Building (357 Lê Hồng Phong, Q.10), Workshop Pinocchia mang đến trải nghiệm làm hộp đèn Giáng sinh và viên socola nóng Chocobomb, quy tụ hơn 100 khách tham dự và 40 thành viên ban tổ chức.',
+    storyContent: 'Diễn ra ngày 27/12/2025 tại Tòa nhà PNE Building (357 Lê Hồng Phong, Q.10), Workshop Pinocchia cho khách tự tay làm hộp đèn Giáng sinh và viên socola nóng Chocobomb, quy tụ hơn 100 khách tham dự và 40 thành viên ban tổ chức.',
     activities: [],
     expenseBreakdown: [
       { label: 'Polaroid sự kiện (2 đợt)', amount: 2260000, note: '1.245.000đ + 1.015.000đ' },
@@ -287,7 +287,7 @@ export const INITIAL_CAMPAIGNS = [
     daysLeft: 0,
     image: 'https://res.cloudinary.com/fmo6pfwj/image/upload/v1797052476/ignisia-ptnk/social/fb_584538321_685625427951983_8976316387518311191_n.jpg',
     imageDescription: 'Thành viên câu lạc bộ trao quà và thăm hỏi tại Mái ấm Ánh Sáng cùng khu vực Ga Sài Gòn dịp 20/11/2025.',
-    summary: 'Hành trình tri ân và sẻ chia nhân ngày 20/11/2025 tại Mái ấm Ánh Sáng và khu vực Ga Sài Gòn.',
+    summary: 'Thăm hỏi, tặng quà tri ân nhân ngày 20/11/2025 tại Mái ấm Ánh Sáng và khu vực Ga Sài Gòn.',
     storyTitle: 'Người lái đò thầm lặng 20/11',
     storyContent: 'Nhân dịp 20/11/2025, câu lạc bộ tổ chức thăm hỏi, tặng quà tại Mái ấm Ánh Sáng và gửi những phần quà tri ân đến người lao động quanh khu vực Ga Sài Gòn.',
     activities: [],
@@ -402,7 +402,7 @@ export const INITIAL_CAMPAIGNS = [
     image: 'https://res.cloudinary.com/fmo6pfwj/image/upload/v1797052507/ignisia-ptnk/social/fb_488801576_509460268901834_3744068634995943541_n.jpg',
     imageDescription: 'Gần 40 thành viên Benignity PTNK cùng các em nhỏ tại Mái ấm Kim Chi (Chùa Long Thạnh, Long An) bên các phần quà gấu bông, bộ cờ và sữa.',
     summary: 'Chuyến đi lần 2 tại Mái ấm Kim Chi (29/03/2025) với gần 40 thành viên, trao tặng 10.000.000đ tiền mặt, gần 70 gấu bông, 25 bộ cờ, 5 thùng sữa, 50 phần bánh và hơn 100 món đồ chơi.',
-    storyTitle: 'Trao em chú gấu nhỏ – Hành trình trở lại Mái ấm Kim Chi lần 2',
+    storyTitle: 'Trao em chú gấu nhỏ: trở lại Mái ấm Kim Chi lần 2',
     storyContent: 'Chuyến đi lần 2 tại Mái ấm Kim Chi (29/03/2025) quy tụ gần 40 thành viên, trao tặng 10.000.000đ tiền mặt, gần 70 gấu bông, 25 bộ cờ, 5 thùng sữa, 50 phần bánh và hơn 100 món đồ chơi cho các em nhỏ.',
     activities: [],
     expenseBreakdown: [
@@ -414,7 +414,7 @@ export const INITIAL_CAMPAIGNS = [
     postReport: {
       isVerified: true,
       completedDate: '2025-03-29',
-      summary: 'Gần 40 thành viên tham gia; trao tặng 10.000.000 VNĐ tiền mặt cùng hàng trăm phần quà học tập, đồ chơi và nhu yếu phẩm.',
+      summary: 'Gần 40 thành viên tham gia. CLB trao tặng 10.000.000 VNĐ tiền mặt cùng hàng trăm phần quà học tập, đồ chơi và nhu yếu phẩm.',
       highlights: [
         '10.000.000 VNĐ tiền mặt hỗ trợ mái ấm',
         'Gần 70 gấu bông các loại & 50 phần bánh',
@@ -473,7 +473,7 @@ export const INITIAL_CAMPAIGNS = [
     image: 'https://res.cloudinary.com/fmo6pfwj/image/upload/v1797052527/ignisia-ptnk/social/fb_480241186_473088582539003_4004274032462168725_n.jpg',
     imageDescription: 'Đội ngũ hơn 30 thành viên Benignity PTNK tập kết 500 phần ăn, áo mưa và thùng nước suối tại Quán cơm từ thiện 98 Lê Quốc Hưng, Q.4.',
     summary: 'Hơn 30 thành viên chuẩn bị và trao tận tay 500 phần ăn, 500 áo mưa và 500 chai nước suối cho người vô gia cư và cô chú lao công tại Quận 1, 3, 4, 5, 10, Bình Thạnh, Tân Bình.',
-    storyTitle: '500 phần ăn – Yêu thương lan tỏa khắp 7 quận TP.HCM',
+    storyTitle: '500 phần ăn trao tận tay ở 7 quận TP.HCM',
     storyContent: 'Hơn 30 thành viên Benignity PTNK tự tay chuẩn bị và trao tận tay 500 phần ăn, 500 áo mưa cùng 500 chai nước suối cho người vô gia cư và cô chú lao công tại 7 quận TP.HCM.',
     activities: [],
     expenseBreakdown: [

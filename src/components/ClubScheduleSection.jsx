@@ -324,7 +324,7 @@ export default function ClubScheduleSection({
                 className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold transition active:scale-95 ${
                   addMode === 'locked'
                     ? 'border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
-                    : 'bg-brand text-white shadow-md shadow-orange-200 hover:bg-brand-hover'
+                    : 'bg-orange-700 text-white shadow-md shadow-orange-200 hover:bg-orange-800'
                 }`}
               >
                 {addMode === 'locked' ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -372,7 +372,7 @@ export default function ClubScheduleSection({
                   <span
                     className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
                       isToday
-                        ? 'bg-brand font-extrabold text-white shadow-xs'
+                        ? 'bg-orange-700 font-extrabold text-white shadow-xs'
                         : cell.inCurrentMonth
                         ? 'text-slate-800'
                         : 'text-slate-500'
@@ -493,7 +493,7 @@ export default function ClubScheduleSection({
                     }
                     className={`rounded-full px-3 py-1 text-xs font-bold transition ${
                       ev.id === activeDetailEvent.id
-                        ? 'bg-brand text-white'
+                        ? 'bg-orange-700 text-white'
                         : 'bg-slate-100 text-slate-600 hover:bg-orange-50'
                     }`}
                   >
@@ -829,7 +829,7 @@ export default function ClubScheduleSection({
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 hover:bg-brand-hover"
+                  className="inline-flex items-center gap-2 rounded-full bg-orange-700 px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 hover:bg-orange-800"
                 >
                   <Save className="h-4 w-4" />
                   <span>

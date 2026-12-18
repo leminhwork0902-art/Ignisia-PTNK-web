@@ -198,7 +198,7 @@ export default function SponsorInquiryForm() {
       {state.error ? <p className="text-xs font-semibold text-rose-600" role="alert" data-testid="sponsor-form-error">{serverMsg[state.error] || serverMsg.other}</p> : null}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={state.status === 'busy'} data-testid="sponsor-form-submit" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-6 py-2.5 text-xs font-extrabold text-white hover:bg-brand-hover disabled:opacity-60">
+        <button type="submit" disabled={state.status === 'busy'} data-testid="sponsor-form-submit" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-orange-700 px-6 py-2.5 text-xs font-extrabold text-white hover:bg-orange-800 disabled:opacity-60">
           {state.status === 'busy' ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Send className="h-3.5 w-3.5" aria-hidden="true" />}
           {state.status === 'busy' ? tr('Đang gửi', 'Sending', '发送中') : tr('Gửi lời nhắn', 'Send message', '发送留言')}
         </button>

@@ -94,7 +94,7 @@ export default function ReauthHost() {
               <button type="button" onClick={() => finish(false)} className="flex-1 rounded-full bg-slate-100 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-200">
                 {tr('Hủy', 'Cancel', '取消')}
               </button>
-              <button type="button" disabled={busy} onClick={send} className="flex-1 rounded-full bg-brand py-2.5 text-sm font-extrabold text-white hover:bg-brand-hover disabled:opacity-60">
+              <button type="button" disabled={busy} onClick={send} className="flex-1 rounded-full bg-orange-700 py-2.5 text-sm font-extrabold text-white hover:bg-orange-800 disabled:opacity-60">
                 {tr('Gửi mã', 'Send code', '发送验证码')}
               </button>
             </div>
@@ -108,7 +108,7 @@ export default function ReauthHost() {
               <button type="button" onClick={() => finish(false)} className="flex-1 rounded-full bg-slate-100 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-200">
                 {tr('Hủy', 'Cancel', '取消')}
               </button>
-              <button type="button" disabled={busy || code.length !== 6} onClick={confirm} className="flex-1 rounded-full bg-brand py-2.5 text-sm font-extrabold text-white hover:bg-brand-hover disabled:opacity-60">
+              <button type="button" disabled={busy || code.length !== 6} onClick={confirm} className="flex-1 rounded-full bg-orange-700 py-2.5 text-sm font-extrabold text-white hover:bg-orange-800 disabled:opacity-60">
                 {tr('Xác nhận', 'Confirm', '确认')}
               </button>
             </div>

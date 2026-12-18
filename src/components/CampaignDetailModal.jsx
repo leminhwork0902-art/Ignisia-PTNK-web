@@ -26,7 +26,6 @@ import {
   Quote,
   Share2,
   ShieldCheck,
-  Sparkles,
   Tag,
   Users,
   X,
@@ -108,6 +107,7 @@ export default function CampaignDetailModal({
   const [visibleExpenses, setVisibleExpenses] = useState(20);
   const [copiedShare, setCopiedShare] = useState(false);
   const [showBookletPreview, setShowBookletPreview] = useState(false);
+  const [storyExpanded, setStoryExpanded] = useState(false);
   const [lightboxState, setLightboxState] = useState({
     open: false,
     photos: [],
@@ -356,6 +356,11 @@ export default function CampaignDetailModal({
     .split('\n')
     .map((p) => p.trim())
     .filter(Boolean);
+  // Câu chuyện dài thì gập lại sau vài đoạn đầu, bấm "Xem thêm" để đọc hết (đỡ phải cuộn qua cả bài mới thấy phần dưới).
+  const STORY_PREVIEW_PARAS = 3;
+  const storyIsLong = storyParagraphs.length > STORY_PREVIEW_PARAS + 1 || storyParagraphs.join(' ').length > 1200;
+  const visibleStoryParagraphs = storyIsLong && !storyExpanded ? storyParagraphs.slice(0, STORY_PREVIEW_PARAS) : storyParagraphs;
+  const receiptCount = expenseBreakdown.filter((item) => /^https:\/\//i.test(String(item?.receiptUrl || ''))).length;
 
   const bookletHref = tx(campaign.bookletUrl || campaign.catalogUrl);
   const socialPostHref = tx(campaign.socialUrl || campaign.postUrl);
@@ -415,7 +420,7 @@ export default function CampaignDetailModal({
             )}
             <span
               className={`${wsChip && wsChip.code === 'sold_out' ? 'hidden ' : ''}inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-extrabold shadow-2xs ${
-                isEnded ? 'bg-slate-900 text-white' : 'bg-emerald-500 text-white'
+                isEnded ? 'bg-slate-900 text-white' : 'bg-emerald-700 text-white'
               }`}
             >
               {isEnded ? (
@@ -534,9 +539,9 @@ export default function CampaignDetailModal({
 
             {/* Banner mời xem Hồ sơ nghiệm thu nếu đã có */}
             {hasAcceptanceReport && activeTab !== 'updates' && (
-              <div className="flex flex-col justify-between gap-3 rounded-3xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-white p-4 shadow-2xs sm:flex-row sm:items-center sm:p-5">
+              <div className="flex flex-col justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:p-5">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-700 text-white shadow-xs">
                     <Award className="h-5 w-5" />
                   </div>
                   <div>
@@ -552,7 +557,7 @@ export default function CampaignDetailModal({
                 <button
                   type="button"
                   onClick={goReport}
-                  className="shrink-0 rounded-2xl bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-700"
+                  className="shrink-0 rounded-2xl bg-emerald-700 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-800"
                 >
                   Xem hồ sơ nghiệm thu
                 </button>
@@ -599,10 +604,22 @@ export default function CampaignDetailModal({
                     {campaign.storyTitle || `Câu chuyện về ${campaign.title}`}
                   </h2>
                   {storyParagraphs.length > 0 ? (
-                    <div className="space-y-3.5 text-sm leading-relaxed text-slate-600">
-                      {storyParagraphs.map((para, i) => (
+                    <div className="space-y-3.5 text-sm leading-relaxed text-slate-600" id="campaign-story-text">
+                      {visibleStoryParagraphs.map((para, i) => (
                         <p key={i}>{para}</p>
                       ))}
+                      {storyIsLong && (
+                        <button
+                          type="button"
+                          onClick={() => setStoryExpanded((v) => !v)}
+                          aria-expanded={storyExpanded}
+                          aria-controls="campaign-story-text"
+                          className="inline-flex min-h-[44px] items-center text-xs font-extrabold text-brand hover:underline"
+                          data-testid="story-toggle"
+                        >
+                          {storyExpanded ? tr('Thu gọn', 'Show less', '收起') : tr('Xem thêm', 'Read more', '展开全文')}
+                        </button>
+                      )}
                     </div>
                   ) : (
                     contentBlocks.length === 0 && (
@@ -622,7 +639,7 @@ export default function CampaignDetailModal({
                           <button
                             type="button"
                             onClick={() => setShowBookletPreview((v) => !v)}
-                            className="inline-flex items-center gap-1.5 rounded-2xl bg-brand px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95"
+                            className="inline-flex items-center gap-1.5 rounded-2xl bg-orange-700 px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95"
                           >
                             {showBookletPreview ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                             <span>
@@ -916,7 +933,7 @@ export default function CampaignDetailModal({
                         <button
                           type="button"
                           onClick={() => onOpenDonate(campaign)}
-                          className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-hover"
+                          className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-4 py-2 text-xs font-bold text-white hover:bg-orange-800"
                         >
                           <HeartHandshake className="h-3.5 w-3.5" />
                           Ủng hộ ngay
@@ -1021,9 +1038,9 @@ export default function CampaignDetailModal({
                   ) : (
                     <>
                       {/* Thẻ xác nhận nghiệm thu tổng thể */}
-                      <div className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/90 via-white to-orange-50/40 p-5">
+                      <div className="rounded-2xl border border-emerald-200/90 bg-emerald-50/60 p-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-extrabold text-white">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1 text-[11px] font-extrabold text-white">
                             <ShieldCheck className="h-3.5 w-3.5" />
                             <span>Chứng nhận Nghiệm thu &amp; Bàn giao</span>
                           </span>
@@ -1057,7 +1074,7 @@ export default function CampaignDetailModal({
                       {impactMetrics.length > 0 && (
                         <div>
                           <h3 className="mb-3 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                            <Sparkles className="h-4 w-4 text-brand" />
+                            <Award className="h-4 w-4 text-brand" aria-hidden="true" />
                             <span>Kết quả &amp; Tác động thực tế</span>
                           </h3>
                           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -1278,7 +1295,7 @@ export default function CampaignDetailModal({
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="flex items-start gap-2.5">
                   <span className="rounded-xl bg-emerald-50 p-2 text-emerald-700">
-                    <Sparkles className="h-4 w-4" />
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div>
                     <p className="text-[11px] text-slate-500">
@@ -1387,7 +1404,7 @@ export default function CampaignDetailModal({
                 <button
                   type="button"
                   onClick={handleShareCampaign}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-500 px-4 py-3 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-600"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-700 px-4 py-3 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-800"
                 >
                   {copiedShare ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
                   <span>{copiedShare ? 'Đã chép link' : 'Đồng hành gây quỹ'}</span>
@@ -1408,7 +1425,7 @@ export default function CampaignDetailModal({
                   <button
                     type="button"
                     onClick={() => onOpenDonate(campaign)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-brand-light to-brand-deep px-4 py-3 text-xs font-extrabold text-white shadow-md shadow-orange-200 transition hover:brightness-95"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-orange-700 hover:bg-orange-800 px-4 py-3 text-xs font-extrabold text-white shadow-sm transition"
                   >
                     <HeartHandshake className="h-4 w-4" />
                     <span>Ủng hộ</span>
@@ -1555,6 +1572,15 @@ export default function CampaignDetailModal({
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
+                  {receiptCount > 0 && (
+                    <p className="rounded-xl bg-emerald-50/70 px-3 py-2 text-[11px] font-semibold text-emerald-800" data-testid="expense-receipt-count">
+                      {tr(
+                        `${receiptCount}/${expenseBreakdown.length} khoản chi đã có hóa đơn công khai`,
+                        `${receiptCount}/${expenseBreakdown.length} expense items have a published receipt`,
+                        `${receiptCount}/${expenseBreakdown.length} 项支出已公开凭证`
+                      )}
+                    </p>
+                  )}
                   {expenseBreakdown.map((item, idx) => {
                     const itemAmt = Number(item.amount) || 0;
                     const itemPct =
@@ -1629,7 +1655,7 @@ export default function CampaignDetailModal({
             )}
           </div>
           {isCompanionOnly ? (
-            <button type="button" onClick={handleShareCampaign} className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white">
+            <button type="button" onClick={handleShareCampaign} className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-emerald-700 px-4 py-2.5 text-xs font-extrabold text-white">
               {copiedShare ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
               <span>{copiedShare ? tr('Đã chép link', 'Link copied', '已复制链接') : tr('Chia sẻ', 'Share', '分享')}</span>
             </button>
@@ -1639,7 +1665,7 @@ export default function CampaignDetailModal({
               <span>{tr('Xem sao kê', 'View statement', '查看流水')}</span>
             </button>
           ) : (
-            <button type="button" onClick={() => onOpenDonate(campaign)} className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-brand px-5 py-2.5 text-xs font-extrabold text-white hover:bg-brand-hover" data-testid="sticky-donate">
+            <button type="button" onClick={() => onOpenDonate(campaign)} className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-orange-700 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-orange-800" data-testid="sticky-donate">
               <HeartHandshake className="h-4 w-4" aria-hidden="true" />
               <span>{tr('Ủng hộ', 'Give', '支持')}</span>
             </button>

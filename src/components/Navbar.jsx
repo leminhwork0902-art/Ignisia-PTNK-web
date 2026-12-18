@@ -15,7 +15,6 @@ import {
   Menu,
   Search,
   ShieldCheck,
-  Sparkles,
   UserPlus,
 } from 'lucide-react';
 import { CLUB_CONFIG } from '../data/clubConfig';
@@ -385,7 +384,7 @@ export default function Navbar({
             <a
               href="/"
               onClick={(e) => handleDirectNav(e, 'home')}
-              className="flex shrink-0 items-center gap-2.5 whitespace-nowrap"
+              className="flex min-h-6 shrink-0 items-center gap-2.5 whitespace-nowrap"
             >
               <img
                 src={optimizeCloudinaryUrl(clubConfig.logo, 'f_auto,q_auto,w_120')}
@@ -442,7 +441,7 @@ export default function Navbar({
                       group.isPill
                         ? `inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-extrabold transition xl:gap-1.5 xl:px-3 ${
                             group.isActive || isOpen
-                              ? 'bg-brand text-white shadow-xs'
+                              ? 'bg-orange-700 text-white shadow-xs'
                               : 'border border-orange-200 bg-orange-50 text-brand hover:bg-orange-100'
                           }`
                         : `inline-flex items-center gap-0.5 rounded-full px-1 py-1.5 text-[13px] transition min-[1180px]:max-[1279px]:px-1.5 xl:gap-1 xl:px-2.5 xl:text-sm ${
@@ -468,7 +467,6 @@ export default function Navbar({
                       </div>
                       <div className="animate-dropdown-reveal relative overflow-hidden rounded-2xl border-2 border-orange-200/90 bg-white p-2 shadow-xl shadow-orange-100/80">
                         <div className="mb-1 flex items-center justify-center gap-1 rounded-xl bg-orange-50/70 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-brand">
-                          <Sparkles className="h-3 w-3" />
                           <span>{group.label}</span>
                         </div>
                         <div className="space-y-1">
@@ -497,8 +495,8 @@ export default function Navbar({
                                   <div
                                     className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${
                                       activeItem
-                                        ? 'bg-brand text-white'
-                                        : 'bg-orange-100/80 text-brand group-hover:bg-brand group-hover:text-white'
+                                        ? 'bg-orange-700 text-white'
+                                        : 'bg-orange-100/80 text-brand group-hover:bg-orange-700 group-hover:text-white'
                                     }`}
                                   >
                                     <Icon className="h-4 w-4" aria-hidden="true" />
@@ -745,7 +743,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => onOpenDonate(null)}
-              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-brand px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover active:scale-95 max-[359px]:px-2.5 md:px-3.5 xl:px-5"
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-orange-700 px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-orange-800 active:scale-95 max-[359px]:px-2.5 md:px-3.5 xl:px-5"
               aria-label={t('nav.donate')}
               title={t('nav.donate')}
             >

@@ -22,7 +22,7 @@ function CommentRow({ comment, tr }) {
           <p className="break-words text-xs font-bold text-slate-900">{comment.name || tr('Người dùng Facebook', 'Facebook user', 'Facebook 用户')}</p>
           {shown && <p className="mt-0.5 whitespace-pre-line break-words text-xs leading-relaxed text-slate-800">{shown}</p>}
           {long && (
-            <button type="button" onClick={() => setOpen((v) => !v)} className="mt-1 text-[11px] font-bold text-slate-500 hover:text-brand">
+            <button type="button" onClick={() => setOpen((v) => !v)} className="mt-1 min-h-6 text-[11px] font-bold text-slate-600 hover:text-brand">
               {open ? tr('Thu gọn', 'See less', '收起') : tr('Xem thêm', 'See more', '展开')}
             </button>
           )}
@@ -58,7 +58,7 @@ export default function FbComments({ comments }) {
         <button
           type="button"
           onClick={() => setCount((n) => n + STEP)}
-          className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-brand"
+          className="mt-2.5 inline-flex min-h-6 items-center gap-1 text-xs font-bold text-slate-600 hover:text-brand"
         >
           <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
           {tr(`Xem thêm bình luận (còn ${rest})`, `View more comments (${rest} left)`, `查看更多评论（还剩 ${rest} 条）`)}
@@ -68,7 +68,7 @@ export default function FbComments({ comments }) {
         <button
           type="button"
           onClick={() => setCount(FIRST)}
-          className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-brand"
+          className="mt-2.5 inline-flex min-h-6 items-center gap-1 text-xs font-bold text-slate-600 hover:text-brand"
         >
           <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
           {tr('Thu gọn bình luận', 'Collapse comments', '收起评论')}

@@ -52,7 +52,7 @@ function AnswerBox({ item, tr, onDone }) {
         data-testid="qna-answer-input"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" disabled={busy} onClick={() => run('published')} className="inline-flex items-center gap-1 rounded-full bg-brand px-3 py-1.5 text-xs font-extrabold text-white hover:bg-brand-hover disabled:opacity-60" data-testid="qna-publish">
+        <button type="button" disabled={busy} onClick={() => run('published')} className="inline-flex items-center gap-1 rounded-full bg-orange-700 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-orange-800 disabled:opacity-60" data-testid="qna-publish">
           {busy ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="h-3 w-3" aria-hidden="true" />}
           {tr('Đăng câu trả lời', 'Publish answer', '发布回答')}
         </button>
@@ -174,7 +174,7 @@ export default function CampaignQnA({ campaign }) {
           data-testid="qna-input"
         />
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-extrabold text-white hover:bg-brand-hover disabled:opacity-60" data-testid="qna-submit">
+          <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-orange-800 disabled:opacity-60" data-testid="qna-submit">
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Send className="h-3.5 w-3.5" aria-hidden="true" />}
             {user ? tr('Gửi câu hỏi', 'Ask', '提交问题') : tr('Đăng nhập để hỏi', 'Sign in to ask', '登录后提问')}
           </button>

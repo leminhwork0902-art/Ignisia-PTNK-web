@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, CalendarDays, Loader2, MapPin, Plus, Route, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, CalendarDays, Loader2, Flag, MapPin, Plus, Route } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import { useCampaignRows } from '../lib/campaignRows';
 import { useEditAccess } from '../lib/editAccess';
@@ -130,7 +130,7 @@ function AddUpdate({ campaignId, onDone, tr }) {
           type="button"
           disabled={busy}
           onClick={save}
-          className="inline-flex items-center gap-1 rounded-full bg-brand px-3 py-1.5 text-xs font-extrabold text-white disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded-full bg-orange-700 px-3 py-1.5 text-xs font-extrabold text-white disabled:opacity-60"
           data-testid="journey-save"
         >
           {busy ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : null}
@@ -287,7 +287,7 @@ export function ClubJourneyTimeline({
                 </span>
                 {it.kind === 'milestone' ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 font-bold text-violet-700">
-                    <Sparkles className="h-3 w-3" aria-hidden="true" />
+                    <Flag className="h-3 w-3" aria-hidden="true" />
                     {tr('Cột mốc lịch sử', 'Historic milestone', '历史里程碑')}
                   </span>
                 ) : null}

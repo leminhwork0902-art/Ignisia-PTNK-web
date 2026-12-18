@@ -313,7 +313,7 @@ export function CampaignVolunteerPanel({ campaign, currentUser, tier, isEnded, o
         <button
           type="button"
           onClick={() => onOpenLogin?.('login')}
-          className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+          className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800"
         >
           <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
           {tr('Đăng nhập để đăng ký hỗ trợ', 'Sign in to sign up', '登录后报名')}
@@ -350,7 +350,7 @@ export function CampaignVolunteerPanel({ campaign, currentUser, tier, isEnded, o
             type="button"
             disabled={busy}
             onClick={doSignup}
-            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />}
             {tr('Đăng ký hỗ trợ', 'Sign up to help', '报名参与')}
@@ -397,7 +397,7 @@ export function CampaignVolunteerPanel({ campaign, currentUser, tier, isEnded, o
                   </span>
                   <span className="flex shrink-0 gap-1.5">
                     {row.status !== 'confirmed' && row.status !== 'cancelled' && (
-                      <button type="button" onClick={() => doConfirm(row, 'confirmed')} className="rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700">
+                      <button type="button" onClick={() => doConfirm(row, 'confirmed')} className="rounded-full bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800">
                         {tr('Xác nhận', 'Confirm', '确认')}
                       </button>
                     )}

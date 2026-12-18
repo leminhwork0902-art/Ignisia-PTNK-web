@@ -92,7 +92,7 @@ export default function EmbedCampaign() {
           href={target}
           target="_blank"
           rel="noopener"
-          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-extrabold text-white hover:bg-brand-hover"
+          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-orange-800"
           data-testid="embed-cta"
         >
           {ended ? <ExternalLink className="h-4 w-4" aria-hidden="true" /> : <Heart className="h-4 w-4" aria-hidden="true" />}

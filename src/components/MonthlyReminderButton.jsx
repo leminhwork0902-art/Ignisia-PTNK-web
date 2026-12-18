@@ -52,7 +52,7 @@ export default function MonthlyReminderButton({ clubConfig, donorCode = '', clas
           ))}
         </select>
       </label>
-      <button type="button" onClick={onIcs} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-extrabold text-white hover:bg-brand-hover" data-testid="reminder-ics">
+      <button type="button" onClick={onIcs} className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-orange-800" data-testid="reminder-ics">
         <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
         {tr('Tải lời nhắc (.ics)', 'Download reminder (.ics)', '下载提醒 (.ics)')}
       </button>

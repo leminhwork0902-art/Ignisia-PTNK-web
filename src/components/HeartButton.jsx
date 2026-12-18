@@ -68,7 +68,7 @@ export default function HeartButton({ type, id, variant = 'chip', className = ''
       aria-pressed={mine}
       title={title}
       aria-label={title}
-      className={`mr-2 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold transition ${
+      className={`mr-2 inline-flex min-h-6 min-w-6 items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold transition ${
         mine ? 'bg-rose-50 text-rose-600' : 'text-slate-500 hover:bg-rose-50 hover:text-rose-600'
       } ${className}`}
     >

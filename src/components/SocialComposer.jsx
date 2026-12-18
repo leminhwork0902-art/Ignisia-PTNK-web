@@ -380,7 +380,7 @@ export default function SocialComposer({ clubConfig, onPosted, focusSignal = 0, 
             <button
               type="submit"
               disabled={!canPost}
-              className="inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-orange-700 px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy === 'post' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {busy === 'post'
