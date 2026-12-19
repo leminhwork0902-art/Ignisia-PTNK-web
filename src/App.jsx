@@ -75,6 +75,11 @@ const WelcomeOverlay = lazy(() => import('./components/WelcomeOverlay'));
 const LeaderboardPage = lazy(() => import('./components/LeaderboardPage'));
 const FaqPage = lazy(() => import('./components/FaqPage'));
 const SponsorPage = lazy(() => import('./components/SponsorPage'));
+const CompanionPage = lazy(() => import('./components/CompanionPage'));
+const EventListPanel = lazy(() => import('./components/EventListPanel'));
+const FeedHighlights = lazy(() => import('./components/FeedHighlights'));
+const CauseShortcuts = lazy(() => import('./components/CauseShortcuts'));
+const RecentDonations = lazy(() => import('./components/RecentDonations'));
 const SponsorProfilePage = lazy(() => import('./components/SponsorProfilePage'));
 const SlideshowPage = lazy(() => import('./components/SlideshowPage'));
 const TrustedOrgsPage = lazy(() => import('./components/TrustedOrgsPage'));
@@ -124,6 +129,7 @@ const PATH_TO_ROUTE = {
   '/bang-xep-hang': { page: 'leaderboard', subTab: 'list' },
   '/hoi-dap': { page: 'faq', subTab: 'list' },
   '/nha-tai-tro': { page: 'sponsor', subTab: 'list' },
+  '/dong-hanh': { page: 'companion', subTab: 'list' },
   '/trinh-chieu': { page: 'slideshow', subTab: 'list' },
   '/to-chuc-tin-tuong': { page: 'orgs', subTab: 'list' },
   '/tai-khoan-thien-nguyen': { page: 'charity', subTab: 'list' },
@@ -156,6 +162,7 @@ const PAGE_TITLES = {
   leaderboard: 'Bảng xếp hạng',
   faq: 'Hỏi đáp',
   sponsor: 'Dành cho nhà tài trợ',
+  companion: 'Đồng hành gây quỹ',
   orgs: 'Tổ chức tin tưởng',
   charity: 'Tài khoản thiện nguyện',
   manage: 'Quản lý nội dung',
@@ -167,6 +174,7 @@ const PAGE_TITLES = {
 const NEW_PAGE_TITLES = {
   faq: ['Hỏi đáp', 'FAQ', '常见问题'],
   sponsor: ['Dành cho nhà tài trợ', 'For sponsors', '赞助合作'],
+  companion: ['Đồng hành gây quỹ', 'Fundraise with us', '同行筹款'],
   orgs: ['Tổ chức tin tưởng', 'Organisations that trust us', '信任我们的组织'],
   charity: ['Tài khoản thiện nguyện', 'Charity account', '公益账户'],
   manage: ['Quản lý nội dung', 'Content management', '内容管理'],
@@ -269,6 +277,12 @@ const PAGE_SEO_META = {
     title: 'Dành cho nhà tài trợ | IGNISIA PTNK',
     description:
       'Các hình thức đồng hành cùng IGNISIA PTNK: tài trợ chiến dịch, hiện vật, truyền thông. Mọi khoản đều được công khai trên trang sao kê.',
+  },
+  companion: {
+    path: '/dong-hanh',
+    title: 'Đồng hành gây quỹ | IGNISIA PTNK',
+    description:
+      'Chọn một chiến dịch của IGNISIA PTNK, viết lời kêu gọi của bạn rồi chia sẻ link và mã QR. Tiền ủng hộ vào thẳng tài khoản quỹ của câu lạc bộ.',
   },
   orgs: {
     path: '/to-chuc-tin-tuong',
@@ -577,6 +591,7 @@ export default function App() {
     return INITIAL_INTERNAL_ANNOUNCEMENTS;
   });
 
+  const [causePick, setCausePick] = useState('all'); // lĩnh vực chọn ở trang chủ, dùng một lần khi mở danh sách chiến dịch
   const [donateState, setDonateState] = useState({ open: false, campaign: null });
 
   // Ngày hiện tại theo giờ Việt Nam. Đổi khi qua nửa đêm để số ngày còn lại được tính lại.
@@ -1806,6 +1821,9 @@ export default function App() {
       activities: Array.isArray(savedItem.activities) ? savedItem.activities : [],
       expenseBreakdown: Array.isArray(savedItem.expenseBreakdown) ? savedItem.expenseBreakdown : [],
       sponsors: Array.isArray(savedItem.sponsors) ? savedItem.sponsors : [],
+      causes: Array.isArray(savedItem.causes) ? savedItem.causes : [],
+      socialUrl: savedItem.socialUrl || '',
+      postUrl: savedItem.postUrl || '',
       impactUnitLabel: savedItem.impactUnitLabel || '',
       impactUnitCost: Number(savedItem.impactUnitCost) > 0 ? Number(savedItem.impactUnitCost) : 0,
       postReport: savedItem.postReport || null,
@@ -2165,7 +2183,8 @@ export default function App() {
   };
 
   /* ------------------------------------------------ Điều hướng từ ô tìm kiếm / liên kết chéo */
-  const openDonate = (camp) => setDonateState({ open: true, campaign: camp });
+  const openDonate = (camp, companion = null) =>
+    setDonateState({ open: true, campaign: camp, companion: companion?.code ? companion : null });
   const openAuth = (mode, redirect) => setAuthModal({ open: true, mode, redirectToCreate: redirect });
 
   // Dữ liệu nền cho ô tìm kiếm (câu hỏi thường gặp, trang Giới thiệu, bài đăng, CLB, hành trình được nạp thêm trong SearchPaletteHost).
@@ -2218,6 +2237,17 @@ export default function App() {
   const openScheduleAt = (id) => {
     setFocusTarget(id ? { kind: 'schedule', id } : null);
     openScheduleTab();
+  };
+
+  // Rời danh sách chiến dịch thì bỏ lĩnh vực đã chọn ở trang chủ, lần mở sau hiện đủ.
+  useEffect(() => {
+    if (activePage !== 'campaigns') setCausePick('all');
+  }, [activePage]);
+
+  // Trang Đồng hành gây quỹ, chọn sẵn chiến dịch đang xem (?cd=<mã>).
+  const openCompanion = (camp) => {
+    navigateToPage('companion');
+    if (camp) window.history.replaceState(null, '', `/dong-hanh?cd=${encodeURIComponent(toCampaignSlug(camp))}`);
   };
 
   const pendingProposals = proposalFeed.filter((p) => p.status === 'pending');
@@ -2335,6 +2365,16 @@ export default function App() {
               onOpenSchedule={openScheduleAt}
               onOpenMap={openMapAt}
             />
+            <Suspense fallback={null}>
+              <CauseShortcuts
+                campaigns={campaigns}
+                onPick={(id) => {
+                  setCausePick(id);
+                  navigateToPage('campaigns', 'list');
+                }}
+              />
+              <RecentDonations transactions={transactions} todayIso={todayVn} onNavigatePage={navigateToPage} />
+            </Suspense>
             <Suspense fallback={<PageSectionSkeleton />}>
               <CharityMapSection
                 featuredHome
@@ -2416,6 +2456,14 @@ export default function App() {
                   onDeleteItem={handleDeleteScheduleItem}
                   onOpenMap={openMapAt}
                 />
+                <EventListPanel
+                  scheduleItems={scheduleWithAddress}
+                  campaigns={campaigns}
+                  todayIso={todayVn}
+                  onOpenCampaign={handleOpenCampaignDetail}
+                  onOpenSchedule={openScheduleAt}
+                  currentUser={viewer}
+                />
               </Suspense>
             ) : (
               <Suspense fallback={<PageSectionSkeleton />}>
@@ -2424,6 +2472,7 @@ export default function App() {
                   campaigns={campaigns}
                   transactions={transactions}
                   editMode={editMode('campaign')}
+                  initialCause={causePick}
                   onOpenDonate={openDonate}
                   onSelectCampaign={handleOpenCampaignDetail}
                   onOpenLogin={(redirect) => openAuth('login', redirect)}
@@ -2501,6 +2550,15 @@ export default function App() {
                 onAddSocialEmbed={handleAddSocialEmbed}
                 onDeleteSocialEmbed={handleDeleteSocialEmbed}
               />
+              <FeedHighlights
+                campaigns={campaigns}
+                scheduleItems={scheduleWithAddress}
+                todayIso={todayVn}
+                onOpenCampaign={handleOpenCampaignDetail}
+                onOpenSchedule={openScheduleAt}
+                onNavigatePage={navigateToPage}
+                onSeeEvents={() => navigateToPage('campaigns', 'schedule')}
+              />
             </Suspense>
           </div>
         )}
@@ -2510,6 +2568,9 @@ export default function App() {
             <AboutOrgPage
               clubConfig={displayClubConfig}
               members={visiblePublicMembers}
+              campaigns={campaigns}
+              stats={stats}
+              onSelectCampaign={handleOpenCampaignDetail}
               memberEditMode={editMode('member')}
               settingsEditMode={editMode('settings')}
               isClubMember={accessInfo.isClubMember}
@@ -2565,6 +2626,25 @@ export default function App() {
             />
             <Suspense fallback={<PageSectionSkeleton />}>
               <SponsorPage clubConfig={displayClubConfig} campaigns={campaigns} onNavigatePage={navigateToPage} onOpenDonate={openDonate} />
+            </Suspense>
+          </div>
+        )}
+
+        {activePage === 'companion' && (
+          <div>
+            <SubPageClubHeader
+              clubConfig={displayClubConfig}
+              sectionLabel={tr('Đồng hành gây quỹ', 'Fundraise with us', '同行筹款')}
+              sectionSubtitle={tr('Kêu gọi bạn bè cùng góp cho chiến dịch bạn quan tâm', 'Rally friends around a campaign you care about', '号召朋友支持你关心的项目')}
+            />
+            <Suspense fallback={<PageSectionSkeleton />}>
+              <CompanionPage
+                campaigns={campaigns}
+                currentUser={viewer}
+                onOpenLogin={() => openAuth('login', false)}
+                onOpenDonate={openDonate}
+                onNavigatePage={navigateToPage}
+              />
             </Suspense>
           </div>
         )}
@@ -2684,6 +2764,7 @@ export default function App() {
       <Suspense fallback={null}>
         {selectedCampaignDetail && (
           <CampaignDetailModal
+            key={selectedCampaignDetail.id}
             campaign={selectedCampaignDetail}
             clubConfig={displayClubConfig}
             transactions={transactions}
@@ -2695,6 +2776,9 @@ export default function App() {
             onOpenMap={openMapAt}
             onOpenLogin={(mode) => openAuth(mode || 'login', false)}
             onSubmitPhoto={handleSubmitCampaignPhoto}
+            onSelectCampaign={handleOpenCampaignDetail}
+            onSeeAllCampaigns={() => navigateToPage('campaigns')}
+            onOpenCompanion={openCompanion}
           />
         )}
         {donateState.open && (
@@ -2703,6 +2787,7 @@ export default function App() {
             currentUser={viewer}
             isOpen={donateState.open}
             campaign={donateState.campaign}
+            companion={donateState.companion}
             onClose={() => setDonateState({ open: false, campaign: null })}
           />
         )}

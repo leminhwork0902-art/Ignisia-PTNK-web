@@ -184,8 +184,18 @@ export function buildNavGroups(tr, { isMember = false, isAdmin = false } = {}) {
       key: 'partners',
       label: tr('Đối tác & Cộng đồng', 'Partners & Community', '合作与社区'),
       shortLabel: tr('Đồng hành', 'Partners', '合作'),
-      pages: ['sponsor', 'orgs'],
+      pages: ['companion', 'sponsor', 'orgs'],
       items: [
+        {
+          id: 'companion',
+          label: tr('Đồng hành gây quỹ', 'Fundraise with us', '同行筹款'),
+          desc: tr('Rủ bạn bè cùng góp cho một chiến dịch', 'Invite friends to give to a campaign', '邀请朋友一起支持项目'),
+          icon: HandHeart,
+          page: 'companion',
+          subTab: null,
+          href: '/dong-hanh',
+          where: ['top', 'side', 'footer'],
+        },
         {
           id: 'sponsor',
           label: tr('Dành cho nhà tài trợ', 'For sponsors', '赞助合作'),

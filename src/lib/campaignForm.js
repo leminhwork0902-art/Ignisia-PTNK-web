@@ -7,6 +7,8 @@ import { formatMoneyInput, parseMoneyInput } from './moneyInput';
 import { getDaysLeftFromEndDate, isValidIsoDate } from './time';
 import { cleanImageDescription } from './imageDescription';
 import { cleanExpenseExtras } from './receiptMask';
+import { cleanCauses } from './campaignCauses';
+import { cleanExpenseGroup } from './expenseGroups';
 import { IMPACT_COST_MAX, IMPACT_COST_MIN, cleanImpactLabel, validateImpactFields } from './campaignImpact';
 
 export const EMPTY_POST_REPORT = {
@@ -35,6 +37,7 @@ export const EMPTY_FORM = {
   recipientAddress: '',
   recipientOrg: `Quỹ Thiện nguyện ${CLUB_CONFIG.name}`,
   sponsorsText: '',
+  causes: [],
   impactUnitLabel: '',
   impactUnitCost: '',
   registrationUrl: '',
@@ -138,6 +141,7 @@ export function buildFormFromCampaign(c) {
       amount: Number(e.amount) > 0 ? formatMoneyInput(e.amount) : str(e.amount),
       note: str(e.note),
       ...cleanExpenseExtras(e),
+      ...(cleanExpenseGroup(e.group) ? { group: cleanExpenseGroup(e.group) } : {}),
     }));
 
   return {
@@ -156,6 +160,7 @@ export function buildFormFromCampaign(c) {
     recipientAddress: str(src.recipientAddress),
     recipientOrg: str(src.recipientOrg) || EMPTY_FORM.recipientOrg,
     sponsorsText: sponsorsToText(src.sponsors),
+    causes: cleanCauses(src.causes),
     impactUnitLabel: cleanImpactLabel(src.impactUnitLabel),
     impactUnitCost: Number(src.impactUnitCost) > 0 ? formatMoneyInput(src.impactUnitCost) : '',
     registrationUrl: unwrapLink(src.registrationUrl),
@@ -276,7 +281,8 @@ export function buildCampaignPayload(form, { id, now = Date.now() } = {}) {
       const label = str(ex.label || ex.item).trim();
       const amount = parseMoneyInput(ex.amount) || 0;
       const note = str(ex.note).trim();
-      return { label, amount, ...(note ? { note } : {}), ...cleanExpenseExtras(ex) };
+      const group = cleanExpenseGroup(ex.group);
+      return { label, amount, ...(note ? { note } : {}), ...cleanExpenseExtras(ex), ...(group ? { group } : {}) };
     })
     .filter((ex) => ex.label && ex.amount > 0);
 
@@ -354,6 +360,8 @@ export function buildCampaignPayload(form, { id, now = Date.now() } = {}) {
 
   const sponsors = parseSponsorsText(form.sponsorsText);
   if (sponsors.length) payload.sponsors = sponsors;
+  const causes = cleanCauses(form.causes);
+  if (causes.length) payload.causes = causes;
   const impactLabel = cleanImpactLabel(form.impactUnitLabel);
   const impactCost = parseMoneyInput(str(form.impactUnitCost).trim());
   if (impactLabel && impactCost !== null && impactCost >= IMPACT_COST_MIN && impactCost <= IMPACT_COST_MAX) {

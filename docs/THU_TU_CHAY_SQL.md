@@ -55,6 +55,7 @@ Tất cả tệp nằm trong `supabase/`. Chạy bằng **Supabase, SQL Editor, 
 | 9 | `dot-14-thu-quyen-ghi-anon.sql` | Thu hồi quyền ghi (INSERT, UPDATE, DELETE, TRUNCATE...) của khách chưa đăng nhập ở 11 bảng; quyền đọc giữ nguyên | `dot-14-rollback.sql` |
 | 10 | `dot-14b-go-policy-cu.sql` | Gỡ 9 chính sách ghi cũ không kiểm tra TOTP ở 5 bảng (chỉ khi chính sách chuẩn `is_club_admin()` còn đó) | `dot-14b-rollback.sql` |
 | 11 | `dot-14c-an-bai-trung.sql` | Ẩn (không xóa) 59 bài Facebook bị nhập hai lần trên bảng tin; giữ bản có link thật | `dot-14c-rollback.sql` (đưa đúng 59 bài về hiện lại) |
+| 12 | `dot-15-dong-hanh.sql` | Trang đồng hành gây quỹ của từng người (mã `DHxxxxxx`, Ban Điều hành duyệt ở `/quan-ly`) và đếm lượt quan tâm sự kiện. Chỉ đọc bảng sao kê, không thêm trigger. Chưa được chạy thử trên PostgreSQL thật, nên thử trên dự án Supabase riêng trước | `dot-15-rollback.sql` (**xóa cả hai bảng**) |
 
 Tệp `supabase/dot-12a-bot-knowledge` (không có đuôi `.sql`) là bản cũ còn sót, khác nội dung với bản đúng. Hãy xóa nó, đừng dán vào SQL Editor.
 
@@ -144,6 +145,13 @@ from public.social_posts
 where platform in ('facebook_post', 'facebook_video') and status = 'published'
   and length(regexp_replace(lower(coalesce(content, '')), '[^[:alnum:]]+', '', 'g')) >= 20
 group by 1 having count(*) > 1;
+```
+
+```sql
+-- dot-15-dong-hanh.sql: cột nào null là chưa chạy
+select to_regclass('public.companions')          as trang_dong_hanh,
+       to_regclass('public.event_interests')     as quan_tam_su_kien,
+       to_regproc('public.companion_list')       as danh_sach_dong_hanh;
 ```
 
 ## Nếu có sự cố

@@ -43,6 +43,7 @@ import {
   inferCampaignType,
   searchCampaigns,
 } from '../lib/campaignFilter';
+import { CAMPAIGN_CAUSES, campaignCauses, countCauses } from '../lib/campaignCauses';
 
 export { MERCH_WORKSHOP_CATEGORIES, hasAcceptanceReport, isCampaignEnded, isMerchOrWorkshopItem, isMerchSoldOut };
 
@@ -57,6 +58,7 @@ export default function CampaignSection({
   onEditCampaign,
   onDeleteCampaign,
   onOpenMap,
+  initialCause = 'all',
 }) {
   const tr = useTr();
   const { mode } = useEditAccess();
@@ -72,6 +74,7 @@ export default function CampaignSection({
 
   const [typeFilter, setTypeFilter] = useState('all');
   const [genFilter, setGenFilter] = useState('all');
+  const [causeFilter, setCauseFilter] = useState(initialCause);
   const [statusFilter, setStatusFilter] = useState('all');
   const [visibleCount, setVisibleCount] = useState(9);
   const [query, setQuery] = useState('');
@@ -80,7 +83,10 @@ export default function CampaignSection({
 
   useEffect(() => {
     setVisibleCount(9);
-  }, [typeFilter, genFilter, statusFilter, query, sortBy]);
+  }, [typeFilter, genFilter, causeFilter, statusFilter, query, sortBy]);
+
+  const causeCounts = useMemo(() => countCauses(campaigns), [campaigns]);
+  const causeOptions = CAMPAIGN_CAUSES.filter((c) => causeCounts[c.id] > 0);
 
   const typeCounts = useMemo(() => {
     const counts = { all: campaigns.length, charity: 0, workshop: 0, merch: 0, media_support: 0 };
@@ -104,9 +110,10 @@ export default function CampaignSection({
     return campaigns.filter((c) => {
       if (typeFilter !== 'all' && inferCampaignType(c) !== typeFilter) return false;
       if (genFilter !== 'all' && inferCampaignGen(c) !== genFilter) return false;
+      if (causeFilter !== 'all' && !campaignCauses(c).includes(causeFilter)) return false;
       return true;
     });
-  }, [campaigns, typeFilter, genFilter]);
+  }, [campaigns, typeFilter, genFilter, causeFilter]);
 
   const statusCounts = useMemo(() => {
     const active = baseForStatus.filter((c) => !isCampaignEnded(c)).length;
@@ -238,6 +245,33 @@ export default function CampaignSection({
             );
           })}
         </div>
+
+        {/* Lĩnh vực hỗ trợ: chỉ hiện lĩnh vực đang có chiến dịch */}
+        {causeOptions.length > 0 && (
+          <div
+            role="group"
+            aria-label={tr('Lọc theo lĩnh vực hỗ trợ', 'Filter by cause', '按支持领域筛选')}
+            className="mt-3 flex flex-wrap items-center gap-1.5"
+            data-testid="cause-filter"
+          >
+            {[{ id: 'all', label: { vi: 'Mọi lĩnh vực', en: 'All causes', zh: '全部领域' } }, ...causeOptions].map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={causeFilter === c.id}
+                onClick={() => setCauseFilter(c.id)}
+                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                  causeFilter === c.id
+                    ? 'bg-orange-100 text-brand'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:border-brand hover:text-brand'
+                }`}
+              >
+                {tr(c.label.vi, c.label.en, c.label.zh)}
+                {c.id === 'all' ? '' : ` (${causeCounts[c.id]})`}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Bộ lọc 2: Nhiệm kỳ Gen 1.0 – Gen 4.0 & Trạng thái */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

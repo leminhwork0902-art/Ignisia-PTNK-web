@@ -47,6 +47,7 @@ function inferPageFromPath(pathname = '') {
   if (p.startsWith('/bang-xep-hang')) return 'leaderboard';
   if (p.startsWith('/hoi-dap')) return 'faq';
   if (p.startsWith('/nha-tai-tro')) return 'sponsor';
+  if (p.startsWith('/dong-hanh')) return 'companion';
   if (p.startsWith('/to-chuc-tin-tuong')) return 'orgs';
   if (p.startsWith('/noi-bo')) return 'internal';
   if (p.startsWith('/quan-ly')) return 'manage';

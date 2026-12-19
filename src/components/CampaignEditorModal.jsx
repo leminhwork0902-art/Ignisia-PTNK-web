@@ -29,6 +29,8 @@ import {
 import { optimizeCloudinaryUrl, uploadErrorMessage, uploadImageToCloudinary } from '../lib/cloudinary';
 import { confirmDialog } from '../lib/dialog';
 import { formatMoneyInput, moneyHint, parseMoneyInput } from '../lib/moneyInput';
+import { CAMPAIGN_CAUSES, cleanCauses } from '../lib/campaignCauses';
+import { EXPENSE_GROUPS } from '../lib/expenseGroups';
 import { MAX_IMAGE_DESCRIPTION } from '../lib/imageDescription';
 import { POST_IMAGE_OPTS } from '../lib/socialUpload';
 import { getDaysLeftFromEndDate, isValidIsoDate } from '../lib/time';
@@ -731,6 +733,33 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
                   />
                 </div>
               </div>
+
+              <fieldset data-testid="campaign-causes">
+                <legend className="text-xs font-bold text-slate-600">
+                  {tr('Lĩnh vực hỗ trợ (để người xem lọc; bỏ trống thì web suy ra từ tên và tóm tắt)', 'Cause (used by filters; leave empty to infer it from the title and summary)', '支持领域（用于筛选；留空则根据标题和摘要判断）')}
+                </legend>
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  {CAMPAIGN_CAUSES.map((c) => {
+                    const on = cleanCauses(form.causes).includes(c.id);
+                    return (
+                      <label key={c.id} className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3 text-xs font-bold ${on ? 'border-orange-200 bg-orange-50 text-brand' : 'border-slate-200 bg-white text-slate-700'}`}>
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          onChange={() =>
+                            setForm((prev) => {
+                              const cur = cleanCauses(prev.causes);
+                              return { ...prev, causes: cur.includes(c.id) ? cur.filter((x) => x !== c.id) : [...cur, c.id] };
+                            })
+                          }
+                          className="accent-orange-700"
+                        />
+                        {tr(c.label.vi, c.label.en, c.label.zh)}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -1563,6 +1592,20 @@ export default function CampaignEditorModal({ isOpen, initialCampaign, proposeMo
                               className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-normal outline-none focus:border-brand"
                               data-testid="expense-date"
                             />
+                          </label>
+                          <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                            {tr('Nhóm chi', 'Group', '支出分组')}
+                            <select
+                              value={item.group || ''}
+                              onChange={(e) => updateExpenseItem(idx, 'group', e.target.value)}
+                              className="max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-normal outline-none focus:border-brand"
+                              data-testid="expense-group"
+                            >
+                              <option value="">{tr('Chưa chọn', 'Not set', '未选择')}</option>
+                              {EXPENSE_GROUPS.map((g) => (
+                                <option key={g.id} value={g.id}>{tr(g.label.vi, g.label.en, g.label.zh)}</option>
+                              ))}
+                            </select>
                           </label>
                           {item.receiptUrl ? (
                             <>

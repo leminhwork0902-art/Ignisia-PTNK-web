@@ -37,6 +37,9 @@ import {
 import { useEditAccess } from '../lib/editAccess';
 import { useTr } from '../lib/tr';
 import { formatVnd } from '../lib/format';
+import MapCampaignBar from './MapCampaignBar';
+import { distanceKm, formatKm, sortByDistance } from '../lib/nearMe';
+import { campaignCauses } from '../lib/campaignCauses';
 
 // Khung nhìn "Toàn Việt Nam": đất liền từ Cao Bằng đến Cà Mau cộng hai quần đảo.
 const VIETNAM_BOUNDS = [
@@ -276,6 +279,7 @@ export default function CharityMapSection({
 
   const [groupFilter, setGroupFilter] = useState('ALL');
   const [genFilter, setGenFilter] = useState('ALL');
+  const [causeFilter, setCauseFilter] = useState('ALL');
   const [mapMode, setMapMode] = useState('hcmc');
   const [camSeq, setCamSeq] = useState(0);
   const [reveal, setReveal] = useState(null);
@@ -359,6 +363,7 @@ export default function CharityMapSection({
     return mapLocations.filter((item) => {
       if (groupFilter !== 'ALL' && item.group !== groupFilter) return false;
       if (genFilter !== 'ALL' && !(Array.isArray(item.gens) && item.gens.includes(genFilter))) return false;
+      if (causeFilter !== 'ALL' && !item.campaigns.some((c) => campaignCauses(c).includes(causeFilter))) return false;
       if (!q) return true;
       const hay = plain(
         `${item.title} ${item.locationName} ${item.note} ${item.description} ${item.slug} ${item.campaigns
@@ -367,7 +372,32 @@ export default function CharityMapSection({
       );
       return hay.includes(pq) || item.title.toLowerCase().includes(q);
     });
-  }, [mapLocations, groupFilter, genFilter, searchQuery]);
+  }, [mapLocations, groupFilter, genFilter, causeFilter, searchQuery]);
+
+  // "Gần tôi": chỉ hỏi vị trí khi người xem bấm nút; vị trí nằm trong bộ nhớ trang, không lưu và không gửi đi.
+  const [myPos, setMyPos] = useState(null);
+  const [nearState, setNearState] = useState('');
+  const listedLocations = useMemo(() => sortByDistance(filteredLocations, myPos), [filteredLocations, myPos]);
+  const toggleNear = () => {
+    if (myPos) {
+      setMyPos(null);
+      setNearState('');
+      return;
+    }
+    if (!navigator.geolocation) {
+      setNearState('failed');
+      return;
+    }
+    setNearState('asking');
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setMyPos({ lat: p.coords.latitude, lng: p.coords.longitude });
+        setNearState('');
+      },
+      (e) => setNearState(e?.code === 1 ? 'denied' : 'failed'),
+      { timeout: 10000, maximumAge: 300000 }
+    );
+  };
 
   const [selectedId, setSelectedId] = useState('');
 
@@ -820,6 +850,7 @@ export default function CharityMapSection({
               );
             })}
           </div>
+          <MapCampaignBar campaigns={campaigns} cause={causeFilter} onCause={setCauseFilter} onSelectCampaign={onSelectCampaign} />
         </div>
 
         {/* BỐ CỤC CHÍNH: Bản đồ khổ lớn bên trái — Danh sách 12+ điểm ghim bên phải */}
@@ -1038,6 +1069,41 @@ export default function CharityMapSection({
 
           {/* Danh sách 12+ điểm ghim bên phải */}
           <div className="min-w-0 space-y-3 lg:col-span-4 lg:max-h-[790px] lg:overflow-y-auto lg:pr-1">
+            {filteredLocations.length > 1 && (
+              <div data-testid="map-near">
+                <button
+                  type="button"
+                  aria-pressed={Boolean(myPos)}
+                  disabled={nearState === 'asking'}
+                  onClick={toggleNear}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition disabled:opacity-60 ${
+                    myPos
+                      ? 'bg-orange-700 text-white'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:border-brand hover:text-brand'
+                  }`}
+                >
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                  {nearState === 'asking' ? tr('Đang tìm vị trí…', 'Locating…', '正在定位…') : tr('Gần tôi nhất', 'Nearest to me', '离我最近')}
+                </button>
+                <p role="status" className="mt-1.5 text-xs text-slate-600">
+                  {myPos
+                    ? tr(
+                        'Khoảng cách ước lượng theo đường chim bay. Vị trí của bạn không được lưu.',
+                        'Estimated straight-line distances. Your location is not stored.',
+                        '距离为直线估算，你的位置不会被保存。'
+                      )
+                    : nearState === 'denied'
+                      ? tr(
+                          'Trình duyệt đang chặn vị trí. Bạn cho phép trong cài đặt trang rồi bấm lại.',
+                          'Location is blocked. Allow it in the site settings, then try again.',
+                          '浏览器已阻止定位，请在网站设置中允许后重试。'
+                        )
+                      : nearState === 'failed'
+                        ? tr('Chưa lấy được vị trí. Bạn thử lại sau nhé.', 'Could not get your location. Please try again.', '无法获取位置，请稍后重试。')
+                        : ''}
+                </p>
+              </div>
+            )}
             {filteredLocations.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
                 <MapPin className="mx-auto h-9 w-9 text-slate-300" />
@@ -1053,7 +1119,7 @@ export default function CharityMapSection({
                 </p>
               </div>
             ) : (
-              filteredLocations.map((item) => {
+              listedLocations.map((item) => {
                 const isSelected = !customPlaceQuery && activeLocation?.id === item.id;
                 const st = groupStyleOf(item.group);
                 const progressPct =
@@ -1125,7 +1191,15 @@ export default function CharityMapSection({
 
                     <p className="mt-1 flex items-start gap-1.5 text-xs font-semibold text-slate-600">
                       <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
-                      <span>{item.locationName}</span>
+                      <span>
+                        {item.locationName}
+                        {myPos && (
+                          <b className="whitespace-nowrap text-brand">
+                            {' · '}
+                            {tr('khoảng', 'about', '约')} {formatKm(distanceKm(myPos, item), tr.lang)}
+                          </b>
+                        )}
+                      </span>
                     </p>
 
                     {item.note && (

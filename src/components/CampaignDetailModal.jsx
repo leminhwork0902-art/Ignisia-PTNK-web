@@ -44,6 +44,10 @@ import { inferCampaignType } from '../lib/campaignFilter';
 import { safeUrl } from '../lib/safeUrl';
 import CampaignEngagement from './CampaignEngagement';
 import CampaignFaqPanel from './CampaignFaqPanel';
+import CampaignCompanions from './CampaignCompanions';
+import CampaignDonorList from './CampaignDonorList';
+import RelatedCampaigns from './RelatedCampaigns';
+import { summarizeExpenseGroups } from '../lib/expenseGroups';
 import MyTransactionLookup from './MyTransactionLookup';
 import SafeImg from './SafeImg';
 import {
@@ -99,11 +103,13 @@ export default function CampaignDetailModal({
   onOpenMap,
   onOpenLogin,
   onSubmitPhoto,
+  onSelectCampaign,
+  onSeeAllCampaigns,
+  onOpenCompanion,
 }) {
   const { lang } = useLanguage();
   const tr = useTr();
   const [activeTab, setActiveTab] = useState('story'); // 'story' | 'updates' | 'statement' | 'faq'
-  const [visibleDonors, setVisibleDonors] = useState(20);
   const [visibleExpenses, setVisibleExpenses] = useState(20);
   const [copiedShare, setCopiedShare] = useState(false);
   const [showBookletPreview, setShowBookletPreview] = useState(false);
@@ -116,7 +122,6 @@ export default function CampaignDetailModal({
 
   useEffect(() => {
     setActiveTab('story');
-    setVisibleDonors(20);
     setVisibleExpenses(20);
     setShowBookletPreview(false);
     setLightboxState({ open: false, photos: [], index: 0 });
@@ -360,6 +365,8 @@ export default function CampaignDetailModal({
   const STORY_PREVIEW_PARAS = 3;
   const storyIsLong = storyParagraphs.length > STORY_PREVIEW_PARAS + 1 || storyParagraphs.join(' ').length > 1200;
   const visibleStoryParagraphs = storyIsLong && !storyExpanded ? storyParagraphs.slice(0, STORY_PREVIEW_PARAS) : storyParagraphs;
+  const canCompanion = Boolean(onOpenCompanion) && !isEnded && !isCompanionOnly;
+  const expenseGroups = summarizeExpenseGroups(expenseBreakdown);
   const receiptCount = expenseBreakdown.filter((item) => /^https:\/\//i.test(String(item?.receiptUrl || ''))).length;
 
   const bookletHref = tx(campaign.bookletUrl || campaign.catalogUrl);
@@ -941,36 +948,13 @@ export default function CampaignDetailModal({
                       )}
                     </div>
                   ) : (
-                    <>
-                      <div className="divide-y divide-slate-100">
-                        {donorTransactions.slice(0, visibleDonors).map((item) => (
-                          <div
-                            key={item.id}
-                            className="flex items-center justify-between gap-3 py-3 text-xs"
-                          >
-                            <div className="min-w-0">
-                              <p className="truncate font-bold text-slate-900">{item.sender}</p>
-                              <p className="truncate text-[11px] text-slate-500">{item.note}</p>
-                              <p className="text-[10px] text-slate-500">{item.date}</p>
-                            </div>
-                            <span className="shrink-0 font-extrabold text-emerald-700">
-                              +{formatVND(item.amount, lang)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                      {donorTransactions.length > visibleDonors && (
-                        <div className="mt-4 text-center">
-                          <button
-                            type="button"
-                            onClick={() => setVisibleDonors((v) => v + 20)}
-                            className="rounded-full border border-orange-200 bg-orange-50/70 px-4 py-1.5 text-xs font-bold text-brand hover:bg-orange-100"
-                          >
-                            Xem thêm ({donorTransactions.length - visibleDonors} lượt ủng hộ nữa)
-                          </button>
-                        </div>
-                      )}
-                    </>
+                    <CampaignDonorList donations={donorTransactions} />
+                  )}
+                  {!isCompanionOnly && (
+                    <CampaignCompanions
+                      campaign={campaign}
+                      onDonate={isEnded ? undefined : (item) => onOpenDonate(campaign, item)}
+                    />
                   )}
 
                   {!isCompanionOnly && expenseTransactions.length > 0 && (
@@ -1403,11 +1387,18 @@ export default function CampaignDetailModal({
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={handleShareCampaign}
+                  onClick={canCompanion ? () => onOpenCompanion(campaign) : handleShareCampaign}
                   className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-700 px-4 py-3 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-800"
+                  data-testid="open-companion"
                 >
                   {copiedShare ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-                  <span>{copiedShare ? 'Đã chép link' : 'Đồng hành gây quỹ'}</span>
+                  <span>
+                    {copiedShare
+                      ? tr('Đã chép link', 'Link copied', '已复制链接')
+                      : canCompanion
+                        ? tr('Đồng hành gây quỹ', 'Fundraise with us', '同行筹款')
+                        : tr('Chia sẻ', 'Share', '分享')}
+                  </span>
                 </button>
                 {isEnded || isCompanionOnly ? (
                   <div
@@ -1581,6 +1572,18 @@ export default function CampaignDetailModal({
                       )}
                     </p>
                   )}
+                  {expenseGroups.length > 0 && (
+                    <dl className="grid grid-cols-2 gap-2" data-testid="expense-groups">
+                      {expenseGroups.map((g) => (
+                        <div key={g.id || 'none'} className="min-w-0 rounded-xl bg-slate-50 px-3 py-2">
+                          <dt className="text-[11px] leading-snug text-slate-600">{tr(g.label.vi, g.label.en, g.label.zh)}</dt>
+                          <dd className="text-xs font-extrabold text-slate-900">
+                            {formatVND(g.amount, lang)} <span className="font-bold text-slate-600">({g.pct}%)</span>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                   {expenseBreakdown.map((item, idx) => {
                     const itemAmt = Number(item.amount) || 0;
                     const itemPct =
@@ -1627,6 +1630,7 @@ export default function CampaignDetailModal({
             </div>
           </div>
         </div>
+        <RelatedCampaigns campaign={campaign} campaigns={campaigns} onSelect={onSelectCampaign} onSeeAll={onSeeAllCampaigns} />
       </div>
 
       {/* THANH HÀNH ĐỘNG DÍNH ĐÁY (chỉ trên điện thoại / máy tính bảng dọc) */}

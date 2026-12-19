@@ -19,6 +19,7 @@ export const SITEMAP_PATHS = [
   '/gioi-thieu',
   '/hoi-dap',
   '/nha-tai-tro',
+  '/dong-hanh',
   '/to-chuc-tin-tuong',
   '/tai-khoan-thien-nguyen',
 ];

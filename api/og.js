@@ -104,6 +104,11 @@ const STATIC_ROUTE_META = {
     description:
       'Các hình thức đồng hành cùng IGNISIA PTNK: tài trợ chiến dịch, hiện vật, truyền thông. Mọi khoản đều được công khai trên trang sao kê.',
   },
+  '/dong-hanh': {
+    title: 'Đồng hành gây quỹ | IGNISIA PTNK',
+    description:
+      'Chọn một chiến dịch của IGNISIA PTNK, viết lời kêu gọi của bạn rồi chia sẻ link và mã QR. Tiền ủng hộ vào thẳng tài khoản quỹ của câu lạc bộ.',
+  },
   '/to-chuc-tin-tuong': {
     title: 'Tổ chức tin tưởng | IGNISIA PTNK',
     description: 'Các câu lạc bộ cùng trường Phổ thông Năng khiếu đồng hành và tin tưởng IGNISIA PTNK.',

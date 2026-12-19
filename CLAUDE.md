@@ -398,6 +398,23 @@ Bốn tab, thanh **Ủng hộ** dính đáy trên điện thoại, hỏi đáp r
 - Sửa seed FAQ, nhật ký hành trình, ghi chú Bé Lửa xong phải chạy lại `node scripts/gen-faq-sql.mjs` (sinh `supabase/dot-10-seed.sql`). Dữ liệu đã nằm trong Supabase chỉ đổi khi chạy một file SQL có điều kiện như `dot-13-doi-chieu-du-lieu.sql` (chỉ sửa chỗ còn đúng giá trị seed cũ, không đè nội dung Ban Điều hành đã tự sửa; có `dot-13-rollback.sql`).
 - Những ngày chưa kiểm chứng được và các sự kiện còn thiếu được liệt kê ở `docs/DOI_CHIEU_SO_LIEU_CHIEN_DICH.md`; xác nhận xong thì sửa tại đó rồi sửa dữ liệu.
 
+## Tính năng học từ thiennguyen.app (12/2026, không cần SQL)
+
+- `/dong-hanh` (`CompanionPage.jsx`, `companion.js`): soạn lời kêu gọi cho một chiến dịch đang mở. `?cd=<mã>` chọn sẵn chiến dịch. Lời kêu gọi và mục tiêu KHÔNG đưa vào link (tránh gắn chữ lạ lên trang CLB); link chỉ mang `?ref=`. Web chưa tách tiền theo người kêu gọi, trang nói rõ điều này.
+- Lĩnh vực hỗ trợ (`campaignCauses.js`): trường `causes` của chiến dịch, bỏ trống thì suy ra từ tên và tóm tắt. Dùng ở bộ lọc danh sách, bản đồ (`MapCampaignBar.jsx`) và "Các chiến dịch khác" (`RelatedCampaigns.jsx`).
+- Nhóm khoản chi (`expenseGroups.js`): trường `group` trong từng dòng `expenseBreakdown`; chưa dòng nào có nhóm thì không hiện phần tổng theo nhóm.
+- Danh sách sự kiện dưới thời khóa biểu (`EventListPanel.jsx`, `eventList.js`). "Quan tâm" chỉ lưu trên trình duyệt (khóa `ignisia_saved_events_v1`), không có bộ đếm.
+- Trang chủ có "Ủng hộ gần đây" (`RecentDonations.jsx`, tên luôn qua `maskName`, không có giao dịch thì ẩn); danh sách ủng hộ trong chiến dịch có tìm kiếm và phân trang (`CampaignDonorList.jsx`, `donations.js`, `Pager.jsx`, `pager.js`); cuối Bảng tin có `FeedHighlights.jsx`.
+- Kiểm thử: `tests/supportTools.test.mjs`.
+
+### Phần cần `supabase/dot-15-dong-hanh.sql` (chưa chạy thì tự ẩn hoặc lùi về cách cũ)
+- Trang đồng hành của từng người: `/dong-hanh?ma=DHxxxxxx` (`companionApi.js`, `CompanionSaved.jsx`, `CompanionCard.jsx`, `CampaignCompanions.jsx`). Mã `DHxxxxxx` được `DonateModal` chèn vào nội dung chuyển khoản; số tiền do RPC `companion_list` cộng từ `transactions` lúc đọc, KHÔNG có trigger trên `transactions`. Lời kêu gọi chỉ công khai sau khi Ban Điều hành duyệt ở `/quan-ly`, thẻ "Trang đồng hành" (`CompanionsTab.jsx`); sửa lại thì về chờ duyệt, mã giữ nguyên.
+- Đếm quan tâm sự kiện: `eventInterest.js`, RPC `toggle_event_interest` và `event_interest_state` (chỉ trả con số). Khách chưa đăng nhập vẫn lưu trên trình duyệt như cũ.
+
+### Phần không cần SQL
+- "Gần tôi nhất" trên bản đồ (`nearMe.js`): chỉ hỏi vị trí khi bấm nút, tính trên trình duyệt, không lưu và không gửi đi.
+- `CauseShortcuts.jsx` (lĩnh vực ở trang chủ), `ClubImpact.jsx` (số đã làm và báo cáo ở trang Tổ chức & Nhân sự, số bằng 0 thì không hiện), sắp xếp người ủng hộ mới nhất hoặc nhiều nhất trong chi tiết chiến dịch.
+
 ## Đa ngôn ngữ, giao diện và mùa lễ
 
 ### Hai cách dịch cùng tồn tại

@@ -62,6 +62,7 @@ export default function DonateModal({
   campaign,
   onClose,
   currentUser = null,
+  companion = null, // trang đồng hành (code, name): mã nằm trong nội dung chuyển khoản để cộng đúng người kêu gọi
 }) {
   useEscapeKey(onClose, isOpen);
   const tr = useTr();
@@ -104,7 +105,7 @@ export default function DonateModal({
   const safeDonorName = toTransferNote(donorName);
   // Đợt 3: mã ủng hộ cá nhân đặt TRƯỚC tên, để nếu ngân hàng cắt bớt nội dung thì mã vẫn còn nguyên.
   const donorCode = String(myProfile?.donor_code || '').trim();
-  const fullSyntax = [baseSyntax, donorCode, safeDonorName].filter(Boolean).join(' ');
+  const fullSyntax = [baseSyntax, companion?.code, donorCode, safeDonorName].filter(Boolean).join(' ');
   const impact = impactForDonation(activeCampaign, selectedAmount);
   const campaignLabel = activeCampaign
     ? activeCampaign.title
@@ -548,6 +549,15 @@ export default function DonateModal({
                   </button>
                 </div>
                 <p className="mt-1.5 break-words font-mono text-xs font-extrabold text-slate-900">{fullSyntax}</p>
+                {companion?.code && (
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-700" data-testid="donate-companion">
+                    {tr(
+                      `Giữ nguyên mã ${companion.code} để khoản này được cộng vào trang đồng hành bạn vừa xem.`,
+                      `Keep the code ${companion.code} so this donation counts towards the fundraising page you came from.`,
+                      `请保留代码 ${companion.code}，以便此款项计入你刚才查看的同行页面。`
+                    )}
+                  </p>
+                )}
               </div>
 
               {donorCode ? (

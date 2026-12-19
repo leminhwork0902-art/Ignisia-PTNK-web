@@ -26,6 +26,7 @@ import { foldText } from '../lib/searchText';
 import { safeUrl } from '../lib/safeUrl';
 import { goToProfile } from '../lib/profileApi';
 import { useTr } from '../lib/tr';
+import ClubImpact from './ClubImpact';
 import { useEditAccess } from '../lib/editAccess';
 
 export default function AboutOrgPage({
@@ -40,6 +41,10 @@ export default function AboutOrgPage({
   onAddMember,
   onEditMember,
   onDeleteMember,
+  campaigns = [],
+  stats,
+  onSelectCampaign,
+  onNavigatePage,
 }) {
   const tr = useTr();
   const { mode } = useEditAccess();
@@ -281,6 +286,8 @@ export default function AboutOrgPage({
           </div>
         </div>
       </section>
+
+      <ClubImpact campaigns={campaigns} stats={stats} onSelectCampaign={onSelectCampaign} onNavigatePage={onNavigatePage} />
 
       {/* Bộ lọc & Danh sách thành viên */}
       <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
